@@ -525,7 +525,8 @@ shot("laugh", cut(6, 0, 0.1), (t, u) => {
   const y = gy(x, z);
   const list = spawnCrowd(t, { faceTo: [x, z], laugh: true, except: [YOU, JET] });
   const [jx, jz] = spawnSpot(JET);
-  const cam = C(x + 1.1, y + 2.6, z + 4.2 + 0.2 * u, x - 0.2, y + 1.6, z - 3.5, 40);
+  // high behind you: you small at the bottom with your bucket, the whole server round you, laughing
+  const cam = C(x + 0.6, y + 3.7, z + 6.4 + 0.25 * u, x - 0.3, y + 1.1, z - 3.6, 44);
   return {
     cam,
     content: (
@@ -735,7 +736,8 @@ const youRun = (ts: number): { x: number; pose: Pose } => {
 shot("run-portal", cut(12, 0, 0.1), (t) => {
   const r = youRun(t);
   const y = MID_LEDGE_Y;
-  const cam = C(r.x + 4.4, y + 2.6, 2.4, r.x - 3.5, y + 1.3, 0, 40);
+  // a side track along the plank: you running left toward the portal, the drop to the lava below
+  const cam = C(r.x - 1.3, y + 2.1, 7.2, r.x - 2.4, y + 1.1, 0, 40);
   return {
     cam,
     content: (

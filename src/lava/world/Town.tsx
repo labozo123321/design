@@ -447,11 +447,9 @@ export const ClockTower: React.FC<{ t: number; crack?: number; beacon?: number; 
             </mesh>
             {beacon > 0 ? (
               <Fx>
-                <group position={[0, 0.72, 0]} rotation={[0, t * 7, 0]}>
-                  <mesh position={[2.2, 0, 0]} rotation={[0, 0, Math.PI / 2]} material={glowMat("#ff3a2a", 1.6, 0.28 * beacon, true)}>
-                    <coneGeometry args={[0.9, 4.4, 16, 1, true]} />
-                  </mesh>
-                </group>
+                <mesh position={[0, 0.72, 0]} scale={0.34 + 0.08 * beacon} material={glowMat("#ff3a2a", 1.4, 0.3 * beacon, true)}>
+                  <sphereGeometry args={[1, 16, 12]} />
+                </mesh>
               </Fx>
             ) : null}
             <pointLight position={[0, 0.9, 0]} color="#ff3020" intensity={12 * beacon} distance={14} decay={1.6} />
