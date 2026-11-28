@@ -796,3 +796,45 @@ rockets. "Going up?" A wink, and a lift's ding. No real people, companies or log
 Render the picture without captions (`--props='{"noCaptions":true}'`) as a JPEG sequence in batches
 (about 2.5-4 s a frame under software GL at 864x1536), the composition `LiftCaptions` as a transparent
 PNG sequence at full size, then scale the picture to 1080x1920, lay the captions over it and mux the mix.
+
+## Lava (narrated, a block-world game story in parts, the comments vote)
+
+"POV: the floor is lava, and your power-up is a bucket of water." Part 1 of an interactive series: a
+75 s narrated story reel in the style of the block-world game videos (blocky avatars with drawn faces,
+a bright plastic island town, a sea of lava that rises every round), told in the second person with
+word-by-word captions, that ends on a choice for the comments to vote on. It opens on a flash-forward
+(one bucket of water, one choice, no way out), then: everyone spawns with a power-up (rocket boots, a
+jetpack, a grappling hook) and you get a bucket of water; round one floods the streets, round two drowns
+the houses and the jetpack guy's fuel runs out; he falls in and never shows up in the spectator box, and
+the exit portal goes dark. Round three: nineteen players on the clock tower's tiny roof, the hook kid
+shoving, Rocket Boots hanging by one hand above the lava, the tower cracking. You can't hold the bucket and
+grab her: A, pour the water on the lava and hope it turns to stone, or B, drop it and save her. A five
+second countdown, a freeze, and the vote card. Original characters and world; no game names or logos.
+
+1. **Voice:** `KOKORO_DIR=... python3 scripts/generate-lava-voice.py` (reusing Lift's narration helpers):
+   Kokoro-82M `am_michael`, one clip per sentence, every word timed from a Whisper transcript; writes
+   `out/lava/vo.wav`, `public/lava/vo.mp3` and `src/lava/vo.json`.
+2. **Picture:** `src/lava/`:
+   - `Blocky.tsx`: the avatars (a rounded cube head with a face painted on its front, a box body, stiff
+     box limbs that swing from shoulders and hips), hair and hats, the gear (jetpack and flames, rocket
+     boots, the grappling gun, the bucket), poses (run, climb, flail, laugh, scream, hang...) and the cast;
+   - `world/`: the island town (houses with ladders, an apartment block, the stepped clock tower with its
+     ledges, clocks, ladders and beacon, the plank to the exit portal, the spectator box), merged into a
+     few meshes at mount (`Merged.tsx`) so a software renderer draws it quickly; the lava (`LavaSea.tsx`, a
+     shader of drifting crust plates over molten cracks, bubbles and embers, and stone spreading where
+     water hits it); the sky, clouds, the volcano with its plume and lightning, falling ash, the lights,
+     all driven by one mood from bright day to red storm (`Sky.tsx`); smoke, splashes, crates, debris;
+   - `shots.tsx`: 44 shots on the words, with one shared story clock (the lava's level, the weather, the
+     alarm, the cracks, the portal) and shared staging for each phase, so the cuts keep continuity; a
+     camera clears any player standing in front of it;
+   - `Captions.tsx`: the captions, the five-second countdown and the A/B vote card.
+3. **Sound:** `python3 scripts/generate-lava-audio.py` writes `out/lava/mix.wav` and `public/lava/mix.mp3`:
+   the voice; an original score (a drone and heartbeat cold open, a bouncy C-major lobby tune, an urgent
+   A-minor groove that stops dead with the jetpack, eerie stillness, a driving D-minor ostinato, a ticking
+   clock through the choice, five strokes and a hit on the freeze) and synthesised sounds placed on the
+   cuts. Mastered to -14 LUFS, true peak under -1 dBTP.
+
+Render the picture without captions (`--props='{"noCaptions":true}'`) as a JPEG sequence in batches
+(about 6 s a frame per worker under software GL at 864x1536), the composition `LavaCaptions` as a
+transparent PNG sequence at full size, then scale the picture to 1080x1920, lay the captions over it and
+mux the mix. `--props='{"times":[...]}'` renders a contact sheet (frame k at times[k]) for checking shots.

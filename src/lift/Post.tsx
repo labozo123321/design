@@ -23,6 +23,8 @@ const VERT = /* glsl */ `
 class ScenePass extends Pass {
   copy: FullScreenQuad;
   normalMat = new THREE.MeshNormalMaterial();
+  /** draw the normals (only the ink lines use them) */
+  normals = true;
   constructor(
     public scene: THREE.Scene,
     public camera: THREE.Camera,
@@ -47,6 +49,11 @@ class ScenePass extends Pass {
     renderer.setRenderTarget(this.rt);
     renderer.clear();
     renderer.render(this.scene, cam);
+    if (!this.normals) {
+      renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
+      this.copy.render(renderer);
+      return;
+    }
     // normals of the solid things only
     const bg = this.scene.background;
     const fog = this.scene.fog;
@@ -261,7 +268,8 @@ export const LiftPost: React.FC<{ grade: Grade; lens: Lens; bloom: { strength: n
     const normalRT = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.UnsignedByteType });
     const target = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, depthBuffer: false });
     const composer = new EffectComposer(gl, target);
-    composer.addPass(new ScenePass(scene, camera, sceneRT, normalRT));
+    const scenePass = new ScenePass(scene, camera, sceneRT, normalRT);
+    composer.addPass(scenePass);
     const texel = new THREE.Vector2(1 / size.x, 1 / size.y);
     const inkPass = new ShaderPass(
       {
@@ -307,7 +315,7 @@ export const LiftPost: React.FC<{ grade: Grade; lens: Lens; bloom: { strength: n
     composer.addPass(gradePass);
     composer.addPass(new ShaderPass({ tDiffuse: { value: null }, resolution: { value: texel } }, FXAA_FRAG));
     composer.addPass(new OutputPass());
-    return { composer, inkPass, dof, bloomPass, blurPass, gradePass, scale: size.x / 1080 };
+    return { composer, scenePass, inkPass, dof, bloomPass, blurPass, gradePass, scale: size.x / 1080 };
   }, [gl, scene, camera]);
 
   const near = camera.near;
@@ -321,6 +329,7 @@ export const LiftPost: React.FC<{ grade: Grade; lens: Lens; bloom: { strength: n
   if (ink?.color) ip.uInk.value.set(...ink.color);
   else ip.uInk.value.set(0.03, 0.03, 0.05);
   post.inkPass.enabled = (ink?.strength ?? 0.85) > 0;
+  post.scenePass.normals = post.inkPass.enabled;
   const d = post.dof.uniforms;
   d.uNear.value = near;
   d.uFar.value = far;
