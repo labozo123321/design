@@ -430,10 +430,11 @@ export const ClockTower: React.FC<{ t: number; crack?: number; beacon?: number; 
               <mesh material={plastic("#1d1b1a", 0.4)} position={[0, 0, top.w / 2 + 0.15]} rotation={[0, 0, -handM]}>
                 <boxGeometry args={[0.06, 1.1, 0.03]} />
               </mesh>
+              {/* in the wall: in front of the clock face, behind its hands and the ladder */}
               {crack > 0 ? (
                 <Fx>
-                  <mesh position={[s % 2 ? -0.5 : 0.6, -1.2, top.w / 2 + 0.03]} material={crackMat(s * 3 + 1, crack)}>
-                    <planeGeometry args={[2.6, 3.6]} />
+                  <mesh position={[s % 2 ? -0.45 : 0.5, -0.1, top.w / 2 + 0.115]} material={crackMat(s * 3 + 1, crack)}>
+                    <planeGeometry args={[2.6, 3.4]} />
                   </mesh>
                 </Fx>
               ) : null}

@@ -737,7 +737,7 @@ shot("run-portal", cut(12, 0, 0.1), (t) => {
   const r = youRun(t);
   const y = MID_LEDGE_Y;
   // a side track along the plank: you running left toward the portal, the drop to the lava below
-  const cam = C(r.x - 1.3, y + 2.1, 7.2, r.x - 2.4, y + 1.1, 0, 40);
+  const cam = C(r.x + 0.4, y + 2.0, 6.6, r.x - 0.9, y + 1.1, 0, 40);
   return {
     cam,
     content: (
