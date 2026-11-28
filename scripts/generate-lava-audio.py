@@ -529,6 +529,10 @@ def sounds():
     place(sfx, hiss(1.7, 1) * 1.2, SHOT["visionA"] + 0.1)
     place(sfx, la.whoosh(0.9, 300, 2500, 9, 0.4), SHOT["visionA"])
     place(sfx, la.bell(81, 2.0, 5) * 0.4, SHOT["visionB"] + 0.3)
+    # vision B: the bucket let go (a whoosh down), your hand closing on hers, the bucket landing far below
+    place(sfx, la.whoosh(0.8, 200, 1800, 11, 0.4) * 0.6, SHOT["visionB"] + 0.35)
+    place(sfx, thud(4) * 0.55, SHOT["visionB"] + 1.08)
+    place(sfx, lp(splash(4), 1800, 2) * 0.5, SHOT["visionB"] + 1.21)
     # the countdown: cracks and debris on its beats
     place(sfx, crack_snd(9) * 0.9, CD(3) + 0.05)
     place(sfx, debris(0.9, 2), CD(3) + 0.1)

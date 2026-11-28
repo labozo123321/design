@@ -950,18 +950,25 @@ shot("dilemma", cut(21, 0, 0.1), (t) => {
     lens: lens(cam, mid, 0.02),
   };
 });
-shot("optA", cut(22, 0, 0.1), (t) => {
+// the bucket held out past the edge, over the drop to the lava
+shot("optA", cut(22, 0, 0.1), (t, u) => {
   const y = youAt(t);
-  const hand = handPos(y.pos, y.yaw, y.pose, -1);
-  const cam = C(hand.x - 2.2, hand.y - 1.3, hand.z + 3.0, hand.x + 0.2, hand.y - 0.5, hand.z, 40);
+  const out = easeOut(seg(u, 0.0, 0.9));
+  const pose: Pose = { ...y.pose, lean: 0.42 + 0.12 * out, armR: [lerp(0.35, 1.3, out), lerp(1.05, 0.45, out)] };
+  const hand = handPos(y.pos, y.yaw, pose, -1);
+  const head = headPos(y.pos, y.yaw, pose);
+  const push = 0.25 * u;
+  // outside, front right, just under the parapet top: the bucket held out past the edge, your face behind it
+  const cam = C(hand.x - 1.5, ROOF_Y - 0.2, hand.z + 2.8 - push, lerp(hand.x, head.x, 0.45), lerp(hand.y, head.y, 0.45) - 0.2, lerp(hand.z, head.z, 0.45), 40);
+  const list = roofCrowd(t).map((p) => (p.key === YOU ? { ...p, pose } : p));
   return {
-    cam,
+    cam: shake(cam, t, 0.006, 2),
     content: (
       <World {...W(t, cam, { focus: [hand.x, hand.z + 3], shadowAt: [0, ROOF_Y, EDGE], shadowSize: 5 })}>
-        <Players t={t} list={roofCrowd(t)} />
+        <Players t={t} list={list} cam={cam} keep={[YOU, BOOTS]} />
       </World>
     ),
-    lens: lens(cam, hand.clone().add(V(0, -0.4, 0)), 0.03),
+    lens: lens(cam, hand.clone().add(V(0, -0.3, 0)), 0.02),
   };
 });
 // a cold, grey "what if": the lava going to stone round the tower
@@ -983,33 +990,57 @@ shot("visionA", cut(22, "and", 0.1), (t, u) => {
     lens: { focus: 30, aperture: 0.0, maxR: 0.01 },
   };
 });
-// the other "what if": her hand in yours, the bucket gone
+// the other "what if": the bucket let go over the edge, and her hand caught in yours
+export const VB_LET = 0.35; // when you let the bucket go (s into the shot); the catch is at 1.05-1.45
 shot("visionB", cut(23, 0, 0.1), (t, u) => {
-  const b = bootsAt(t);
-  const grab = easeOut(seg(u, 0.2, 1.0));
-  b.pose = { ...(b.pose ?? {}), armL: [2.75, 0.12] };
   const y = youAt(t);
-  const youPose: Pose = { ...y.pose, lean: 0.42 + 0.3 * grab, armL: [0.3 - 0.25 * grab, 0.38 - 0.25 * grab], armR: [0.35, 1.05] };
+  const ext = easeOut(seg(u, 0, VB_LET)); // the bucket held out past the edge
+  const reach = smoother(seg(u, VB_LET + 0.1, 1.1)); // then your empty hand, down for hers
+  const caught = easeOut(seg(u, 1.05, 1.45)); // she lets go of the edge, you take her weight
+  const poseAt = (e: number, r: number): Pose => ({
+    ...y.pose,
+    lean: lerp(lerp(0.42, 0.6, e), 1.1, r),
+    armR: [lerp(lerp(0.35, 1.4, e), 0.95, r), lerp(lerp(1.05, 0.3, e), -0.05, r)],
+  });
+  const youPose = poseAt(ext, reach);
   const hand = handPos(y.pos, y.yaw, youPose, -1);
-  const herHand = handPos(b.pos as [number, number, number], b.yaw ?? 0, b.pose, 1);
-  const cam = C(herHand.x + 1.6, herHand.y + 1.3, herHand.z + 3.4, herHand.x - 0.3, herHand.y - 0.3, herHand.z, 40);
-  const drop = seg(u, 0.55, 1.8);
+  // her: the left hand up for you; once caught, the right one off the edge and up too, and up she comes
+  const b = bootsAt(t);
+  b.pose = { ...(b.pose ?? {}), armL: [2.9, 0.3], armR: [lerp(Math.PI - 0.18, 2.9, caught), lerp(-0.06, -0.3, caught)] };
+  const bp = b.pos as [number, number, number];
+  const herHand = handPos(bp, b.yaw ?? 0, b.pose, 1);
+  const off = hand.clone().sub(herHand).multiplyScalar(caught);
+  b.pos = [bp[0] + off.x, bp[1] + off.y, bp[2] + off.z];
+  // the bucket: let go past the edge, tumbling down into the lava, a burst of steam where it lands
+  const rel = handPos(y.pos, y.yaw, poseAt(1, 0), -1);
+  const dt = u - VB_LET;
+  const lvl = lavaLevel(t);
+  const fallY = rel.y - 4.9 * dt * dt;
+  const tHit = Math.sqrt(Math.max(0, rel.y - 0.25 - lvl) / 4.9);
+  const hitAt = cut(23, 0, 0.1) + VB_LET + tHit;
+  const hitPos: [number, number, number] = [rel.x, lvl, rel.z + 0.35 * tHit];
+  const face: BlockyProps["face"] = reach < 0.8 ? { eyes: "wide", mouth: "o", brows: "worry" } : { eyes: "open", mouth: "flat", brows: "down" };
+  const target = V(0.42, 17.45, 2.48);
+  const cam = C(-0.35 + 0.08 * u, 16.5, 6.2 - 0.15 * u, target.x, target.y, target.z, 44);
   return {
     cam,
     content: (
       <World {...W(t, cam, { focus: [0, EDGE + 3], shadowAt: [0, ROOF_Y, EDGE], shadowSize: 5 })}>
-        <Players t={t} list={[b, P(YOU, { pos: y.pos, yaw: y.yaw, pose: youPose, face: { eyes: "wide", mouth: "o", brows: "worry" }, gear: drop > 0 ? {} : { bucket: true } })]} />
-        {drop > 0 ? (
-          <group position={[hand.x, hand.y - 4.9 * Math.pow(drop * 1.2, 2), hand.z + 0.2]} rotation={[drop * 3, 0, drop * 2]}>
-            <Bucket pour={0.2} />
+        <Players t={t} list={[b, P(YOU, { pos: y.pos, yaw: y.yaw, pose: youPose, face, gear: dt > 0 ? {} : { bucket: true } })]} />
+        {dt > 0 && fallY > lvl + 0.25 ? (
+          <group position={[rel.x, fallY, rel.z + 0.35 * dt]} rotation={[dt * 2.2, 0, dt * 1.6]}>
+            <Bucket />
           </group>
         ) : null}
+        {/* below the frame: only its flash of light comes up onto the two of you */}
+        <LavaSplash pos={hitPos} k={seg(t, hitAt, hitAt + 1.1)} size={0.7} seed={8} />
       </World>
     ),
     grade: { sat: 0.25, tint: [0.82, 0.92, 1.12], vig: 0.6, exposure: 1.05 },
-    lens: lens(cam, herHand, 0.03),
+    lens: lens(cam, target, 0.03),
   };
 });
+
 shot("five", cut(24, 0, 0.1), (t, u) => {
   const y = youAt(t);
   const head = headPos(y.pos, y.yaw, y.pose);
@@ -1029,17 +1060,19 @@ shot("five", cut(24, 0, 0.1), (t, u) => {
 
 // -------------------------------------------------------------- the countdown: five beats, then freeze
 const CD = (n: number) => COUNT_START + (5 - n) * COUNT_STEP - 0.04;
-shot("cd5", CD(5), (t) => {
-  const bp5 = V(...(bootsAt(t).pos as [number, number, number]));
-  const cam = C(bp5.x + 2.2, bp5.y + 2.5, bp5.z + 2.3, bp5.x - 0.05, bp5.y + 2.0, bp5.z, 34);
+shot("cd5", CD(5), (t, u) => {
+  // your eyes, straight down over the edge: her face turned up to you, the lava right under her
+  const b = bootsAt(t);
+  const hh = headPos(b.pos as [number, number, number], b.yaw ?? 0, b.pose ?? {});
+  const cam = C(hh.x - 0.05, hh.y + 2.1 - 0.15 * u, hh.z - 0.45, hh.x, hh.y - 0.45, hh.z + 0.2, 42);
   return {
-    cam: shake(cam, t, 0.01, 3),
+    cam: shake(cam, t, 0.012, 3),
     content: (
-      <World {...W(t, cam, { focus: [0, EDGE + 3], shadowAt: [0, ROOF_Y, EDGE], shadowSize: 4 })}>
-        <Players t={t} list={[bootsAt(t)]} />
+      <World {...W(t, cam, { focus: [hh.x, hh.z + 1], shadowAt: [0, ROOF_Y - 1, EDGE], shadowSize: 5, bubbles: 40 })}>
+        <Players t={t} list={[b]} />
       </World>
     ),
-    lens: lens(cam, bp5.clone().add(V(0, 2.0, 0)), 0.05),
+    lens: lens(cam, hh, 0.04),
     grade: { vig: 0.5 },
   };
 });
