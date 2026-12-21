@@ -498,7 +498,7 @@ export const Chibi: React.FC<ChibiProps> = (pr) => {
           <mesh position={[0.012, 0.05, 0.02]} material={gloss("#1b1b22", 0.25)} castShadow={shadow}>
             <boxGeometry args={[0.072, 0.142, 0.01]} />
           </mesh>
-          <mesh position={[0.012, 0.05, 0.0256]} material={flat("#ffffff", 1.15, { map: pr.screen ?? null })}>
+          <mesh position={[0.012, 0.05, 0.0256]} material={flat("#ffffff", 0.95, { map: pr.screen ?? null })}>
             <planeGeometry args={[0.064, 0.132]} />
           </mesh>
         </group>

@@ -789,7 +789,7 @@ export const HeroPhone: React.FC<{ screen: Screen; pos?: [number, number, number
   return (
     <group position={[pos[0] + jig, pos[1], pos[2]]} rotation={new THREE.Euler(rot[0], rot[1], rot[2] + jig * 2, "YXZ")}>
       <mesh geometry={body} material={gloss("#17171d", 0.22)} castShadow />
-      <mesh geometry={screenGeo} position={[0, 0, 0.0181]} material={flat("#ffffff", 1.0 * light, { map: screenTex(screen) })} />
+      <mesh geometry={screenGeo} position={[0, 0, 0.0181]} material={flat("#ffffff", 0.8 * light, { map: screenTex(screen) })} />
       {/* the side buttons */}
       <mesh position={[PW / 2 + 0.002, 0.18, 0]} material={gloss("#2a2a32", 0.3)}>
         <boxGeometry args={[0.008, 0.08, 0.014]} />
@@ -824,7 +824,7 @@ export const HeroPhone: React.FC<{ screen: Screen; pos?: [number, number, number
         </group>
       ) : null}
       {/* the screen's light on whatever is in front */}
-      <pointLight position={[0, 0, 0.35]} intensity={1.2 * light} distance={2.2} decay={1.5} color="#cfe0ff" />
+      <pointLight position={[0, 0, 0.6]} intensity={0.05 * light} distance={0.6} decay={2} color="#cfe0ff" />
     </group>
   );
 };

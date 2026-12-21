@@ -838,3 +838,41 @@ Render the picture without captions (`--props='{"noCaptions":true}'`) as a JPEG 
 (about 6 s a frame per worker under software GL at 864x1536), the composition `LavaCaptions` as a
 transparent PNG sequence at full size, then scale the picture to 1080x1920, lay the captions over it and
 mux the mix. `--props='{"times":[...]}'` renders a contact sheet (frame k at times[k]) for checking shots.
+
+## Glow (narrated, a 30-day glow-up series: future you texts you, the comments write the text)
+
+Day 1 of an interactive series: a 75 s narrated POV story reel in chibi toon 3D (round heads with drawn
+faces, ink lines). At 3:47 AM a number you don't know texts "Don't send the photo." You're Theo: four
+hours of sleep, four energy drinks, the same hoodie since March, invisible at school except to Maya, who
+said hi once in October. The group chat books a beach trip thirty days out, Maya asks for a pic, the mirror
+shows ribs, so you have an AI app make you ripped. The number texts again ("Theo. Don't." It knows your
+name.) and you send it anyway. Maya: "Okay, wow. See you at the beach!" The number: "Fine. Now you have
+thirty days to become him." You go to save it: *contact already exists. Me.* It's your own number: you,
+from day thirty, on the beach, built. He gets one text a day, and the comments pick what it says. The vote:
+A, no more energy drinks, or B, twenty push-ups before bed. Original characters; no app names or logos.
+
+1. **Voice:** `KOKORO_DIR=... python3 scripts/generate-glow-voice.py` (Lift's narration helpers): the
+   narrator `am_michael`, Maya `af_bella`, future you `am_onyx`; writes `out/glow/vo.wav`,
+   `public/glow/vo.mp3` and `src/glow/vo.json` (sentences with speakers, word timings, captions).
+2. **Picture:** `src/glow/`:
+   - `Kid.tsx`: the chibi rig (from Lift) with hoodies (hood up or down), build and limb thickness, a bare
+     torso with ribs or the AI's six-pack (hoodie rolled up), long hair, and a phone or a can in hand;
+   - `Phone.tsx`: the phone's screens drawn on a canvas (lock screen and notifications, chats with bubbles,
+     typing and photos, the AI photo app, the gallery's delete, the contact sheet and its "already exists"
+     dialog) and the hero phone held up close in a hand;
+   - `sets/Bedroom.tsx`: Theo's room at night (and Maya's, warm and pink), with a real mirror: the room is
+     drawn again flipped behind a hole in the wall, so the reflection can be someone else;
+     `sets/Outside.tsx`: the school hallway (autumn leaves for the memory) and the beach at sunset;
+   - `shots.tsx`: the shots on the words (phone close-ups from Theo's eyes with the room out of focus,
+     the AI reveal in the mirror with gold sparkles, a dolly zoom on "your own number", push-ups);
+   - `Captions.tsx`: short captions coloured by speaker (off while a bubble says the words), the 30-day
+     tracker and the A/B vote card.
+3. **Sound:** `python3 scripts/generate-glow-audio.py` writes `out/glow/mix.wav` and `public/glow/mix.mp3`:
+   the voice, an original score (a 3 AM pad, a lo-fi groove under the recap, warm bells for October, a
+   heartbeat when Maya texts, a digital arpeggio and shimmer for the AI, a dark pulse for the send, a
+   reversed swell and hit on "Me.", a vertigo bend, a sunset anthem for future you) and synthesised phone
+   sounds and ambiences. Mastered to -14 LUFS, true peak under -1 dBTP.
+
+Render as for Lava: the picture without captions in batches (`--props='{"noCaptions":true}'`,
+`--gl=swangle`, scale 0.8), `GlowCaptions` as a transparent PNG sequence, then scale, overlay and mux.
+`--props='{"times":[...]}'` renders a contact sheet.
