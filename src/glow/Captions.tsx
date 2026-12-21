@@ -153,7 +153,7 @@ const VoteCard: React.FC<{ t: number }> = ({ t }) => {
   const title = ease((t - A_AT + 0.3) / 0.4);
   return (
     <AbsoluteFill style={{ pointerEvents: "none" }}>
-      <AbsoluteFill style={{ background: `radial-gradient(ellipse at 50% 50%, rgba(6,6,16,${0.3 * fade}) 0%, rgba(6,6,16,${0.7 * fade}) 100%)` }} />
+      <AbsoluteFill style={{ background: `radial-gradient(ellipse at 50% 50%, rgba(6,6,16,${0.58 * fade}) 0%, rgba(6,6,16,${0.86 * fade}) 100%)` }} />
       <Tracker t={t} day={1} k={k / 0.4} top={170} />
       <div
         style={{

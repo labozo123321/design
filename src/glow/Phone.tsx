@@ -355,7 +355,7 @@ const drawChat = (g: CanvasRenderingContext2D, s: Extract<Screen, { kind: "chat"
   g.stroke();
   // messages, from the bottom up
   const kb = s.keyboard ? 430 : 0;
-  let y = H - 150 - kb;
+  let y = H - 150 - kb - (s.attach ? 270 : 0);
   const items = [...s.msgs].reverse();
   const drawn: (() => void)[] = [];
   if (s.dots !== undefined && s.dots > 0) {
