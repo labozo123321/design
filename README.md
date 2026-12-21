@@ -914,3 +914,36 @@ leave him Dare #1. Original characters; no brands.
 
 Render the `Dare` composition at scale 1 (captions included) in batches, then mux with the mix.
 `--props='{"times":[...]}'` renders a contact sheet (add `"noCaptions":true` to hide the overlay).
+
+## Mog (narrated, bright flat 2D, a 61 s transformation story in parts, the comments vote)
+
+Part 1: Kai narrates in first person. In thirty days, he's going to mog Rex Holloway, the school's golden
+boy. Small problem: Rex looks like a movie poster and Kai looks like the before picture (a heavy mop of
+hair, acne, tired eyes, a slouch, the stained grey hoodie), and last week he walked into a door while
+watching Rex walk past. Everyone saw. So it starts: mewing, skincare, cold showers (a mistake), a bitten
+tongue on day four, "I'm ascending" to his mom on day nine, a girl in the hallway looking at him on
+purpose on day fourteen, a jawline on day twenty. Then: "Lately, my reflection looks more ready than me.
+Probably the lighting." Rex notices: "Nice glow-up, bro. Picture day's Friday. Let's see who wins." The
+whole school votes on the yearbook photos, and the loser is the before picture forever. The vote: A, ask
+Rex for help in front of everyone, or B, swap his hair gel for mayonnaise. Original characters; no brands.
+
+The series twist is planted, not told: the reflection lags, smirks, doesn't blink, keeps its light on
+when the room goes dark and has its cheek mole on the wrong side; from "then Rex noticed" on, Kai's mole is
+on the other cheek; the last shot's reflection winks on its own (see the comment at the top of
+`src/mog/shots.tsx`).
+
+1. **Voice:** `KOKORO_DIR=... python3 scripts/generate-mog-voice.py`: one male voice (`am_puck`) with a
+   mood per line (a speed, a level and a light blend with `am_fenrir` or `am_michael`), Rex in
+   `am_fenrir` + `am_michael`; the gaps are scaled to make exactly 61.0 s. Writes `out/mog/vo.wav`,
+   `public/mog/vo.mp3` and `src/mog/vo.json`.
+2. **Picture:** `src/mog/` reuses Dare's rig, sets and effects (`src/dare/`; the rig gained a jawline,
+   a cheek mole, a face mask, sunglasses, the mop and swoop haircuts and a few mouths), and adds the
+   bathroom mirror with its own reflected world, the shower with icicles, the open door, the light switch,
+   the ascending beam, the rivalry bolt and the yearbook spread (`sets.tsx`), the shots (`shots.tsx`), and
+   the overlay (`Captions.tsx`: captions, the DAY n / 30 counter with a glow-up meter, the A/B tags and
+   the vote card).
+3. **Sound:** `python3 scripts/generate-mog-audio.py` writes `out/mog/mix.wav` and `public/mog/mix.mp3`:
+   the voice, an original synthesised score that follows the mood line by line, and the sounds. Mastered
+   to -14 LUFS, true peak under -1 dBTP.
+
+Render the `Mog` composition from `src/mog/index.ts` at scale 1 in batches, then mux with the mix.

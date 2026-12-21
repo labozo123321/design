@@ -41,7 +41,7 @@ const Grad: React.FC<{ c: string }> = ({ c }) => (
 const G = (c: string) => `url(#${gid(c)})`;
 
 // -------------------------------------------------------------------------------------------- types
-export type Hair = "choppy" | "fresh" | "puffs" | "beanie" | "milo" | "net" | "cap" | "spiky" | "bob" | "ponytail" | "short" | "long" | "buzz";
+export type Hair = "mop" | "swoop" | "choppy" | "fresh" | "puffs" | "beanie" | "milo" | "net" | "cap" | "spiky" | "bob" | "ponytail" | "short" | "long" | "buzz";
 export type Top = "cardigan" | "bomber" | "overalls" | "hoodie" | "raincoat" | "apron" | "letterman" | "tee" | "cape";
 export type Look = {
   skin: string;
@@ -61,12 +61,22 @@ export type Look = {
   /** 0 hunched .. 1 standing tall */
   posture?: number;
   boots?: boolean;
+  /** a mole on one cheek: +1 or -1 (the face's own right or left) */
+  mole?: number;
+  /** 0 soft .. 1 a sharp jawline */
+  jaw?: number;
+  /** a green face mask, 0..1 */
+  mask?: number;
+  /** a stain on the top */
+  stain?: boolean;
+  /** sunglasses: 1 on the eyes, 0.5 pulled down the nose */
+  shades?: number;
   scale?: number;
 };
 export type EyeShape = "open" | "half" | "closed" | "happy" | "wide" | "sad" | "down" | "side";
 export type Brow = "flat" | "up" | "down" | "worry" | "angry" | "raise";
-export type Mouth = "smile" | "grin" | "flat" | "frown" | "o" | "open" | "smirk" | "wavy" | "sing" | "tiny" | "teeth";
-export type Face = { eyes?: EyeShape; look?: [number, number]; blink?: number; brows?: Brow; mouth?: Mouth; talk?: number; blush?: number; sweat?: number; tears?: number };
+export type Mouth = "tongue" | "chatter" | "smile" | "grin" | "flat" | "frown" | "o" | "open" | "smirk" | "wavy" | "sing" | "tiny" | "teeth";
+export type Face = { wink?: number; eyes?: EyeShape; look?: [number, number]; blink?: number; brows?: Brow; mouth?: Mouth; talk?: number; blush?: number; sweat?: number; tears?: number };
 export type Limb = { a: number; b: number };
 export type Pose = {
   armR?: Limb;
@@ -243,6 +253,31 @@ const HairFront: React.FC<{ look: Look; turn: number }> = ({ look, turn }) => {
       );
     case "spiky":
       return <path d={`M${-118 + sh} -20 L${-120 + sh} -100 L${-80 + sh} -120 L${-70 + sh} -170 L${-30 + sh} -130 L${0 + sh} -180 L${30 + sh} -130 L${70 + sh} -170 L${80 + sh} -120 L${120 + sh} -100 L${118 + sh} -20 Q${80 + sh} -80 ${sh} -80 Q${-80 + sh} -80 ${-118 + sh} -20Z`} fill={G(c)} stroke={INK} strokeWidth={LW} strokeLinejoin="round" />;
+    case "mop":
+      // a heavy shaggy mop: bangs down over the brows, tufts sticking out
+      return (
+        <g transform={`translate(${sh},0)`}>
+          <path
+            d="M-132 30 Q-150 -120 -40 -140 Q60 -160 126 -96 Q150 -40 132 34 L118 -10 L104 22 L92 -28 L74 -6 L60 -44 L40 -16 L22 -50 L2 -14 L-16 -48 L-36 -12 L-54 -44 L-74 -8 L-90 -36 L-108 6 L-118 -26Z"
+            fill={G(c)}
+            stroke={INK}
+            strokeWidth={LW}
+            strokeLinejoin="round"
+          />
+          <path d="M-20 -146 q20 -40 50 -30 q-26 6 -30 34" fill={G(c)} stroke={INK} strokeWidth={LW} strokeLinejoin="round" />
+          <path d="M-60 -120 q30 -16 60 -6 M30 -128 q30 0 50 16" stroke={lighten(c, 0.25)} strokeWidth={6} fill="none" strokeLinecap="round" opacity={0.7} />
+        </g>
+      );
+    case "swoop":
+      // a big glossy swoop: volume up and over to one side
+      return (
+        <g transform={`translate(${sh},0)`}>
+          <path d="M-120 -10 Q-128 -110 -60 -140 Q20 -200 130 -150 Q170 -120 150 -80 Q120 -110 60 -100 Q90 -70 120 -30 Q60 -66 -10 -70 Q-70 -70 -100 -40 Q-112 -30 -120 -10Z" fill={G(c)} stroke={INK} strokeWidth={LW} strokeLinejoin="round" />
+          <path d="M-60 -126 Q20 -170 110 -146" stroke={lighten(c, 0.5)} strokeWidth={12} fill="none" strokeLinecap="round" opacity={0.8} />
+          <path d="M-30 -100 Q30 -130 90 -118" stroke={lighten(c, 0.3)} strokeWidth={7} fill="none" strokeLinecap="round" opacity={0.7} />
+          <path d="M-120 -10 Q-126 20 -118 40 M120 -30 Q128 0 120 30" stroke={INK} strokeWidth={LW} fill={G(darken(c, 0.1))} />
+        </g>
+      );
     case "buzz":
       return <path d={`M${-118 + sh} -30 Q${-118 + sh} -126 ${sh} -128 Q${118 + sh} -126 ${118 + sh} -30 Q${60 + sh} -96 ${sh} -96 Q${-60 + sh} -96 ${-118 + sh} -30Z`} fill={G(c)} opacity={0.92} stroke={INK} strokeWidth={4} />;
     case "bob":
@@ -279,7 +314,7 @@ const Eye: React.FC<{ x: number; y: number; side: number; f: Face; look: Look; i
   const skin = look.skin;
   const rx = 27;
   const ry = kind === "wide" ? 34 : 31;
-  if (kind === "closed" || blink > 0.92) {
+  if (kind === "closed" || blink > 0.92 || (f.wink !== undefined && f.wink === side)) {
     return <path d={`M${x - 26} ${y + 4} Q${x} ${y + 18} ${x + 26} ${y + 4}`} stroke={INK} strokeWidth={7} fill="none" strokeLinecap="round" />;
   }
   if (kind === "happy") {
@@ -382,6 +417,24 @@ const MouthShape: React.FC<{ kind: Mouth; talk: number; x: number; y: number }> 
       return <path d={`M${x - 20} ${y + 2} Q${x + 4} ${y + 12} ${x + 24} ${y - 8}`} stroke={INK} strokeWidth={7} fill="none" strokeLinecap="round" />;
     case "wavy":
       return <path d={`M${x - 24} ${y + 4} q8 -8 16 0 q8 8 16 0 q8 -8 16 0`} stroke={INK} strokeWidth={6} fill="none" strokeLinecap="round" />;
+    case "tongue":
+      return (
+        <g>
+          <path d={`M${x - 24} ${y} Q${x} ${y + 26} ${x + 24} ${y}Z`} fill="#6b1f3a" stroke={INK} strokeWidth={5} strokeLinejoin="round" />
+          <path d={`M${x - 14} ${y + 6} Q${x - 16} ${y + 40} ${x} ${y + 40} Q${x + 16} ${y + 40} ${x + 14} ${y + 6}Z`} fill="#ff7a8f" stroke={INK} strokeWidth={4} />
+          <path d={`M${x} ${y + 12} v18`} stroke="#d84f6a" strokeWidth={3} />
+        </g>
+      );
+    case "chatter":
+      return (
+        <g>
+          <rect x={x - 30} y={y - 6} width={60} height={20} rx={8} fill="#ffffff" stroke={INK} strokeWidth={5} />
+          <path d={`M${x - 30} ${y + 4} h60`} stroke={INK} strokeWidth={3} />
+          {[-15, 0, 15].map((dx) => (
+            <path key={dx} d={`M${x + dx} ${y - 6} v20`} stroke="#d9d0e4" strokeWidth={2} />
+          ))}
+        </g>
+      );
     case "tiny":
       return <path d={`M${x - 8} ${y + 2} Q${x} ${y + 6} ${x + 8} ${y + 2}`} stroke={INK} strokeWidth={6} fill="none" strokeLinecap="round" />;
     case "flat":
@@ -398,6 +451,7 @@ const Head: React.FC<{ look: Look; face: Face; pose: Pose }> = ({ look, face, po
   const acne = look.acne ?? 0;
   const bags = look.bags ?? 0;
   const eyeY = 8;
+  const jw = look.jaw ?? 0;
   return (
     <g>
       <HairBack look={look} />
@@ -409,7 +463,9 @@ const Head: React.FC<{ look: Look; face: Face; pose: Pose }> = ({ look, face, po
         </g>
       ))}
       {/* the face */}
-      <path d={`M0 ${-124} C${HR * 0.95} ${-124} ${HR + 4} -60 ${HR} 0 C${HR - 4} 70 ${70} ${126} 0 ${128} C${-70} ${126} ${-HR + 4} 70 ${-HR} 0 C${-HR - 4} -60 ${-HR * 0.95} ${-124} 0 ${-124}Z`} fill={G(skin)} stroke={INK} strokeWidth={LW} />
+      <path d={`M0 ${-124} C${HR * 0.95} ${-124} ${HR + 4} -60 ${HR} 0 C${HR - 4 + jw * 8} ${70 + jw * 34} ${70 - jw * 6} ${126 + jw * 6} 0 ${128 + jw * 6} C${-70 + jw * 6} ${126 + jw * 6} ${-HR + 4 - jw * 8} ${70 + jw * 34} ${-HR} 0 C${-HR - 4} -60 ${-HR * 0.95} ${-124} 0 ${-124}Z`} fill={G(skin)} stroke={INK} strokeWidth={LW} />
+      {jw > 0.3 ? <path d={`M${-HR + 10} 40 Q${-HR + 30} ${100 + jw * 20} ${-40} ${122 + jw * 6} M${HR - 10} 40 Q${HR - 30} ${100 + jw * 20} ${40} ${122 + jw * 6}`} stroke={darken(skin, 0.25)} strokeWidth={5} fill="none" opacity={(jw - 0.3) * 0.9} strokeLinecap="round" />
+      : null}
       {/* soft shade on the far side, a rim of light on the near */}
       <path d={`M${HR * 0.55} -100 C${HR} -60 ${HR} 40 ${50} ${112} C${92} 40 ${96} -40 ${HR * 0.55} -100Z`} fill={darken(skin, 0.12)} opacity={0.35} />
       <g transform={`translate(${fx},0)`}>
@@ -417,6 +473,19 @@ const Head: React.FC<{ look: Look; face: Face; pose: Pose }> = ({ look, face, po
         {[-1, 1].map((s) => (
           <ellipse key={s} cx={s * 66} cy={eyeY + 52} rx={24} ry={14} fill="#ff6f8a" opacity={0.18 + 0.5 * (face.blush ?? 0)} />
         ))}
+        {look.mole ? <circle cx={look.mole * 62} cy={eyeY + 70} r={6} fill={darken(skin, 0.55)} /> : null}
+        {(look.mask ?? 0) > 0.01 ? (
+          <g opacity={look.mask}>
+            <path d={`M0 -96 C90 -96 104 -40 102 10 C100 80 60 116 0 118 C-60 116 -100 80 -102 10 C-104 -40 -90 -96 0 -96Z`} fill="#8fe07a" />
+            {[-1, 1].map((sd) => (
+              <ellipse key={sd} cx={sd * 44} cy={eyeY} rx={34} ry={36} fill={look.skin} />
+            ))}
+            <ellipse cx={0} cy={eyeY + 78} rx={34} ry={22} fill={look.skin} />
+            {[0, 1, 2, 3, 4].map((k) => (
+              <circle key={k} cx={-70 + k * 34} cy={-60 + (k % 2) * 16} r={6} fill="#c8f5b8" opacity={0.8} />
+            ))}
+          </g>
+        ) : null}
         {/* freckles */}
         {(look.freckles ?? 0) > 0
           ? [-1, 1].map((s) =>
@@ -444,6 +513,15 @@ const Head: React.FC<{ look: Look; face: Face; pose: Pose }> = ({ look, face, po
           : null}
         <Eye x={-44} y={eyeY} side={-1} f={face} look={look} iris={iris} turn={turn} />
         <Eye x={44} y={eyeY} side={1} f={face} look={look} iris={iris} turn={turn} />
+        {(look.shades ?? 0) > 0 ? (
+          <g transform={`translate(0,${(1 - (look.shades ?? 1)) * 44})`}>
+            {[-1, 1].map((sd) => (
+              <path key={sd} d={`M${sd * 44 - 40} ${eyeY - 26} H${sd * 44 + 40} Q${sd * 44 + 40} ${eyeY + 26} ${sd * 44} ${eyeY + 26} Q${sd * 44 - 40} ${eyeY + 26} ${sd * 44 - 40} ${eyeY - 26}Z`} fill="#1e1e2e" stroke={INK} strokeWidth={6} />
+            ))}
+            <path d={`M-6 ${eyeY - 20} H6`} stroke={INK} strokeWidth={8} />
+            <path d={`M-70 ${eyeY - 14} l24 0 M30 ${eyeY - 14} l20 0`} stroke="#ffffff" strokeWidth={6} strokeLinecap="round" opacity={0.6} />
+          </g>
+        ) : null}
         {look.glasses ? (
           <g>
             {[-1, 1].map((s) => (
@@ -519,6 +597,7 @@ const Torso: React.FC<{ look: Look; slump: number }> = ({ look, slump }) => {
           <rect x={-26} y={sy + 120} width={52} height={36} rx={8} fill="none" stroke={darken(look.top2 ?? "#7a4bd6", 0.35)} strokeWidth={4} />
         </g>
       ) : null}
+      {look.stain ? <path d={`M18 ${sy + 120} q22 -18 40 4 q20 10 4 30 q-22 18 -40 2 q-18 -14 -4 -36Z`} fill={darken(c, 0.22)} opacity={0.75} /> : null}
       {t === "hoodie" ? (
         <g>
           <path d={`M-14 ${sy + 20} l-6 60 M14 ${sy + 20} l6 60`} stroke="#ffffff" strokeWidth={5} strokeLinecap="round" />
@@ -683,7 +762,7 @@ export const Char: React.FC<CharProps> = ({ look, pose = {}, face = {}, x = 0, y
         <circle cx={L.x2} cy={L.y2} r={22} fill={G(look.skin)} stroke={INK} strokeWidth={5} />
       </g>
     );
-  const colors = Array.from(new Set([look.skin, darken(look.skin, 0.08), look.hairColor, look.topColor, look.top2 ?? "#f4f1ea", look.pants, look.shoes, legC, sleeve, "#ffd23f", "#e0a91c", "#7fc8e8", "#f6c445", "#ffd35c", "#ffffff", "#8bd17c", "#2b2a3a", "#ffe45c", "#3b3b4f", "#c9cbd6", "#3c7bd9", "#f2d29b", "#3fb6ff", "#ff4f5e", "#7fd6c2", "#dfe3ee", "#fbfaf6", "#f4ecd8", "#9aa3b5", "#6e4a2c", "#e9e2d0", "#ff7a2f", lighten("#ff7a2f", 0.2), darken("#ff7a2f", 0.08), look.top2 ? darken(look.top2, 0.08) : "#ffffff", look.top2 ? darken(look.top2, 0.15) : "#ffffff", look.top2 ? lighten(look.top2, 0.2) : "#ffffff", "#d6312b", darken("#d6312b", 0.15), "#7a4bd6", "#ff6b6b", darken(look.topColor, 0.08), darken(look.hairColor, 0.05)]));
+  const colors = Array.from(new Set([look.skin, darken(look.skin, 0.08), look.hairColor, look.topColor, look.top2 ?? "#f4f1ea", look.pants, look.shoes, legC, sleeve, "#ffd23f", "#e0a91c", "#7fc8e8", "#f6c445", "#ffd35c", "#ffffff", "#8bd17c", "#2b2a3a", "#ffe45c", "#3b3b4f", "#c9cbd6", "#3c7bd9", "#f2d29b", "#3fb6ff", "#ff4f5e", "#7fd6c2", "#dfe3ee", darken(look.hairColor, 0.1), "#fbfaf6", "#f4ecd8", "#9aa3b5", "#6e4a2c", "#e9e2d0", "#ff7a2f", lighten("#ff7a2f", 0.2), darken("#ff7a2f", 0.08), look.top2 ? darken(look.top2, 0.08) : "#ffffff", look.top2 ? darken(look.top2, 0.15) : "#ffffff", look.top2 ? lighten(look.top2, 0.2) : "#ffffff", "#d6312b", darken("#d6312b", 0.15), "#7a4bd6", "#ff6b6b", darken(look.topColor, 0.08), darken(look.hairColor, 0.05)]));
   return (
     <g transform={`translate(${x},${y}) scale(${flip ? -sc : sc},${sc})`} opacity={opacity}>
       <defs>
