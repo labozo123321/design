@@ -947,3 +947,26 @@ on the other cheek; the last shot's reflection winks on its own (see the comment
    to -14 LUFS, true peak under -1 dBTP.
 
 Render the `Mog` composition from `src/mog/index.ts` at scale 1 in batches, then mux with the mix.
+
+## In the Picture (3D series, episode 1)
+
+A 1:20 vertical animated short, built and rendered in Blender (Cycles) from Python: no stock models, sounds or footage.
+Wes has 4,012 photos on his phone and is in none of them, so his little sister draws him into one. Episode 1 fixes
+nothing: it ends with the comments picking the first step. Everything is in `film/`:
+
+| File | What it is |
+|---|---|
+| `script.py`, `voice.py`, `takes.py`, `timeline.py` | the lines, the expressive narration (Chatterbox, speaking in a synthetic voice), choosing takes, and `timeline.json` (the cut and every word's time) |
+| `sdf.py`, `bl.py`, `head.py`, `body.py`, `cast.py` | sculpting with distance fields, materials, faces and strand hair, bodies with an IK rig, the cast |
+| `sets.py`, `prints.py`, `drawing.py` | the seven places, the family photos inside the film, June's marker drawing |
+| `anim.py`, `shots.py`, `render.py` | timing helpers, the 18 shots, the frame renderer |
+| `audio.py`, `comp.py` | score, sound effects and mix; captions, vote card and finishing |
+| `SERIES.md` | where the series goes next (spoilers) |
+
+```bash
+export FILM_CACHE=/tmp/film/cache FILM_TEX=/tmp/film/tex        # sculpts and textures
+python voice.py REF.wav TAKES && python takes.py TAKES heard.json && python timeline.py heard.json voice.wav
+for p in group gramps cake moms blur aunt two tooth jaw; do python prints.py $p; done
+python render.py s01 frames/s01 --pct 60 --spp 5                # one shot; needs the bpy module
+python audio.py voice.wav mix.wav && python comp.py frames out
+```
