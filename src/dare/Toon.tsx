@@ -79,8 +79,11 @@ export type Pose = {
   bob?: number;
   lean?: number;
   sit?: boolean;
+  /** raise a foot (px): a step in the three-quarter view */
+  liftR?: number;
+  liftL?: number;
 };
-export type Held = "none" | "tray" | "phone" | "note" | "mic" | "sketchbook" | "sandwich" | "bottle" | "soda" | "pen" | "clippers" | "towel";
+export type Held = "none" | "tray" | "phone" | "note" | "mic" | "sketchbook" | "sandwich" | "bottle" | "soda" | "pen" | "clippers" | "towel" | "scissors";
 
 export type CharProps = {
   look: Look;
@@ -96,6 +99,8 @@ export type CharProps = {
   opacity?: number;
   /** wrap in a highlight (the reveal): a glow ring and full colour */
   glow?: number;
+  /** hide the arms (under a barber's cape) */
+  noArms?: boolean;
 };
 
 // --------------------------------------------------------------------------------------- geometry
@@ -339,7 +344,7 @@ const Brows: React.FC<{ kind: Brow; c: string; x: number; y: number }> = ({ kind
   );
 };
 
-const MouthShape: React.FC<{ kind: Mouth; talk: number; x: number; y: number; skin: string }> = ({ kind, talk, x, y, skin }) => {
+const MouthShape: React.FC<{ kind: Mouth; talk: number; x: number; y: number }> = ({ kind, talk, x, y }) => {
   const open = (w: number, h: number, teeth = false) => (
     <g>
       <path d={`M${x - w} ${y} Q${x} ${y + h * 2} ${x + w} ${y} Q${x} ${y + h * 0.4} ${x - w} ${y}Z`} fill="#6b1f3a" stroke={INK} strokeWidth={5} strokeLinejoin="round" />
@@ -422,9 +427,9 @@ const Head: React.FC<{ look: Look; face: Face; pose: Pose }> = ({ look, face, po
         {acne > 0.02
           ? ACNE.slice(0, Math.max(2, Math.round(ACNE.length * Math.min(1, acne * 1.3)))).map(([ax, ay, r], k) => (
               <g key={k} opacity={Math.min(1, acne * 1.4)}>
-                <circle cx={ax} cy={ay} r={r + 6} fill="#e0546a" opacity={0.28} />
-                <circle cx={ax} cy={ay} r={r} fill="#d9475f" />
-                <circle cx={ax - r * 0.3} cy={ay - r * 0.35} r={r * 0.35} fill="#ffd3d8" />
+                <circle cx={ax} cy={ay} r={r * 1.3 + 7} fill="#e0546a" opacity={0.3} />
+                <circle cx={ax} cy={ay} r={r * 1.3} fill="#d9475f" stroke="#a8324a" strokeWidth={1.5} />
+                <circle cx={ax - r * 0.4} cy={ay - r * 0.45} r={r * 0.42} fill="#ffd3d8" />
               </g>
             ))
           : null}
@@ -451,7 +456,7 @@ const Head: React.FC<{ look: Look; face: Face; pose: Pose }> = ({ look, face, po
         <Brows kind={face.brows ?? "flat"} c={look.hair === "beanie" || look.hair === "cap" ? look.hairColor : look.hairColor} x={0} y={eyeY - 40} />
         {/* nose */}
         <path d={`M${4} ${eyeY + 30} q10 16 -4 22`} stroke={darken(skin, 0.3)} strokeWidth={5} fill="none" strokeLinecap="round" />
-        <MouthShape kind={face.mouth ?? "smile"} talk={face.talk ?? 0} x={0} y={eyeY + 76} skin={skin} />
+        <MouthShape kind={face.mouth ?? "smile"} talk={face.talk ?? 0} x={0} y={eyeY + 76} />
         {(face.sweat ?? 0) > 0 ? <path d={`M${96} ${-60} q14 26 0 34 q-14 -8 0 -34Z`} fill="#8fd8ff" stroke={INK} strokeWidth={4} opacity={face.sweat} /> : null}
         {(face.tears ?? 0) > 0
           ? [-1, 1].map((s) => <path key={s} d={`M${s * 44} ${eyeY + 30} q${s * 4} 30 0 ${46 * (face.tears ?? 0)}`} stroke="#8fd8ff" strokeWidth={9} fill="none" strokeLinecap="round" opacity={0.9} />)
@@ -622,6 +627,14 @@ const HeldThing: React.FC<{ kind: Held; x: number; y: number; ang: number }> = (
           <rect x={-18} y={-72} width={36} height={16} rx={3} fill={G("#c9cbd6")} stroke={INK} strokeWidth={4} />
         </g>
       );
+    case "scissors":
+      return (
+        <g transform={`translate(${x},${y}) rotate(${r - 160})`}>
+          <path d="M-6 -10 L-14 -96 L2 -14Z M6 -10 L24 -92 L-2 -14Z" fill={G("#dfe3ee")} stroke={INK} strokeWidth={4} strokeLinejoin="round" />
+          <circle cx={-12} cy={10} r={14} fill="none" stroke="#ff5d8f" strokeWidth={9} />
+          <circle cx={14} cy={10} r={14} fill="none" stroke="#ff5d8f" strokeWidth={9} />
+        </g>
+      );
     case "towel":
       return <path d={`M${x - 40} ${y - 20} q40 -20 80 0 l-10 60 q-30 10 -60 0Z`} fill={G("#7fd6c2")} stroke={INK} strokeWidth={5} />;
     default:
@@ -630,7 +643,7 @@ const HeldThing: React.FC<{ kind: Held; x: number; y: number; ang: number }> = (
 };
 
 // -------------------------------------------------------------------------------------------- the rig
-export const Char: React.FC<CharProps> = ({ look, pose = {}, face = {}, x = 0, y = 0, s = 1, flip = false, holdR = "none", holdL = "none", shadow = true, opacity = 1, glow = 0 }) => {
+export const Char: React.FC<CharProps> = ({ look, pose = {}, face = {}, x = 0, y = 0, s = 1, flip = false, holdR = "none", holdL = "none", shadow = true, opacity = 1, glow = 0, noArms = false }) => {
   const slump = 1 - (look.posture ?? 1);
   const bob = pose.bob ?? 0;
   const sc = (look.scale ?? 1) * s;
@@ -640,8 +653,8 @@ export const Char: React.FC<CharProps> = ({ look, pose = {}, face = {}, x = 0, y
   const armR = limb(-shX + 16, shY + 22, UA, FA, -1, pose.armR ?? { a: 8, b: 6 });
   const armL = limb(shX - 16, shY + 22, UA, FA, 1, pose.armL ?? { a: 8, b: 6 });
   const sit = pose.sit ?? false;
-  const legR = limb(-34, HIP_Y, sit ? 56 : TH, sit ? 190 : SHIN, -1, pose.legR ?? { a: 2, b: -2 });
-  const legL = limb(34, HIP_Y, sit ? 56 : TH, sit ? 190 : SHIN, 1, pose.legL ?? { a: 2, b: -2 });
+  const legR = limb(-34, HIP_Y, sit ? 56 : TH, (sit ? 190 : SHIN) - (pose.liftR ?? 0), -1, pose.legR ?? { a: 2, b: -2 });
+  const legL = limb(34, HIP_Y, sit ? 56 : TH, (sit ? 190 : SHIN) - (pose.liftL ?? 0), 1, pose.legL ?? { a: 2, b: -2 });
   const sleeve = look.top === "overalls" || look.top === "apron" ? look.top2 && look.top === "apron" ? look.top2 : look.top === "overalls" ? "#ffd166" : look.topColor : look.top === "letterman" ? "#f4ecd8" : look.topColor;
   const sleeveW = look.top === "cardigan" ? 50 : 42;
   const longSleeve = look.top === "cardigan";
@@ -670,7 +683,7 @@ export const Char: React.FC<CharProps> = ({ look, pose = {}, face = {}, x = 0, y
         <circle cx={L.x2} cy={L.y2} r={22} fill={G(look.skin)} stroke={INK} strokeWidth={5} />
       </g>
     );
-  const colors = Array.from(new Set([look.skin, darken(look.skin, 0.08), look.hairColor, look.topColor, look.top2 ?? "#f4f1ea", look.pants, look.shoes, legC, sleeve, "#ffd23f", "#e0a91c", "#7fc8e8", "#f6c445", "#ffd35c", "#ffffff", "#8bd17c", "#2b2a3a", "#ffe45c", "#3b3b4f", "#c9cbd6", "#3c7bd9", "#f2d29b", "#3fb6ff", "#ff4f5e", "#7fd6c2", "#fbfaf6", "#f4ecd8", "#9aa3b5", "#6e4a2c", "#e9e2d0", "#ff7a2f", lighten("#ff7a2f", 0.2), darken("#ff7a2f", 0.08), look.top2 ? darken(look.top2, 0.08) : "#ffffff", look.top2 ? darken(look.top2, 0.15) : "#ffffff", look.top2 ? lighten(look.top2, 0.2) : "#ffffff", "#d6312b", darken("#d6312b", 0.15), "#7a4bd6", "#ff6b6b", darken(look.topColor, 0.08), darken(look.hairColor, 0.05)]));
+  const colors = Array.from(new Set([look.skin, darken(look.skin, 0.08), look.hairColor, look.topColor, look.top2 ?? "#f4f1ea", look.pants, look.shoes, legC, sleeve, "#ffd23f", "#e0a91c", "#7fc8e8", "#f6c445", "#ffd35c", "#ffffff", "#8bd17c", "#2b2a3a", "#ffe45c", "#3b3b4f", "#c9cbd6", "#3c7bd9", "#f2d29b", "#3fb6ff", "#ff4f5e", "#7fd6c2", "#dfe3ee", "#fbfaf6", "#f4ecd8", "#9aa3b5", "#6e4a2c", "#e9e2d0", "#ff7a2f", lighten("#ff7a2f", 0.2), darken("#ff7a2f", 0.08), look.top2 ? darken(look.top2, 0.08) : "#ffffff", look.top2 ? darken(look.top2, 0.15) : "#ffffff", look.top2 ? lighten(look.top2, 0.2) : "#ffffff", "#d6312b", darken("#d6312b", 0.15), "#7a4bd6", "#ff6b6b", darken(look.topColor, 0.08), darken(look.hairColor, 0.05)]));
   return (
     <g transform={`translate(${x},${y}) scale(${flip ? -sc : sc},${sc})`} opacity={opacity}>
       <defs>
@@ -693,7 +706,7 @@ export const Char: React.FC<CharProps> = ({ look, pose = {}, face = {}, x = 0, y
         <path d={`M-62 ${HIP_Y - 30} L62 ${HIP_Y - 30} L64 ${HIP_Y + 18} Q0 ${HIP_Y + 30} -64 ${HIP_Y + 18}Z`} fill={G(legC)} stroke={INK} strokeWidth={LW} />
         <Torso look={look} slump={slump} />
         {/* arms */}
-        {[armR, armL].map((L, i) => {
+        {(noArms ? [] : [armR, armL]).map((L, i) => {
           const sx = i ? shX - 16 : -shX + 16;
           return (
             <g key={i}>
@@ -730,7 +743,7 @@ export const ToonDefs: React.FC = () => (
 // ------------------------------------------------------------------------------------------- poses
 export const POSES = {
   stand: { armR: { a: 8, b: 6 }, armL: { a: 8, b: 6 } } as Pose,
-  hunch: { armR: { a: 4, b: 30 }, armL: { a: 4, b: 30 }, headNod: 10 } as Pose,
+  hunch: { armR: { a: 2, b: -18 }, armL: { a: 2, b: -18 }, headNod: 12 } as Pose,
   tray: { armR: { a: 12, b: -96 }, armL: { a: 12, b: -96 } } as Pose,
   phone: { armR: { a: 16, b: -128 }, armL: { a: 8, b: 6 } } as Pose,
   wave: { armR: { a: 135, b: 30 }, armL: { a: 8, b: 6 } } as Pose,
@@ -740,14 +753,18 @@ export const POSES = {
   shield: { armR: { a: 70, b: 10 }, armL: { a: 70, b: 10 } } as Pose,
   hold: { armR: { a: 16, b: -112 }, armL: { a: 16, b: -112 } } as Pose,
 };
-export const walkPose = (ph: number, amp = 1): Pose => {
+/** a step cycle for the three-quarter view: feet lift in turn, arms swing, the body bobs. ph in cycles. */
+export const walkPose = (ph: number, amp = 1, swagger = 0): Pose => {
   const s = Math.sin(ph * Math.PI * 2);
   return {
-    legR: { a: 16 * s * amp, b: -6 - 10 * Math.max(0, -s) * amp },
-    legL: { a: -16 * s * amp, b: -6 - 10 * Math.max(0, s) * amp },
-    armR: { a: 8 - 10 * s * amp, b: 10 },
-    armL: { a: 8 + 10 * s * amp, b: 10 },
-    bob: -Math.abs(Math.cos(ph * Math.PI * 2)) * 10 * amp,
+    legR: { a: 3, b: -3 },
+    legL: { a: 3, b: -3 },
+    liftR: Math.max(0, s) * 46 * amp,
+    liftL: Math.max(0, -s) * 46 * amp,
+    armR: { a: 10 + 14 * s * amp, b: -14 - 8 * s * amp },
+    armL: { a: 10 - 14 * s * amp, b: -14 + 8 * s * amp },
+    bob: -Math.abs(s) * 12 * amp,
+    headTilt: s * (2 + 4 * swagger),
   };
 };
 export const blinkAt = (t: number, seed = 0) => {

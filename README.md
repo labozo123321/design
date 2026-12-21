@@ -876,3 +876,41 @@ A, no more energy drinks, or B, twenty push-ups before bed. Original characters;
 Render as for Lava: the picture without captions in batches (`--props='{"noCaptions":true}'`,
 `--gl=swangle`, scale 0.8), `GlowCaptions` as a transparent PNG sequence, then scale, overlay and mux.
 `--props='{"times":[...]}'` renders a contact sheet.
+
+## Dare (narrated, bright flat 2D, an original glow-up story in parts, the comments vote)
+
+Part 1: a 100 s narrated POV story reel in bright, flat 2D (SVG: soft gradient shading, coloured line
+work, light shafts, dust and bokeh). First day at a new school and you eat lunch in a bathroom stall: your
+mom cut your hair with kitchen scissors, your skin is breaking out, you haven't slept since summer, and the
+hallway calls you "zombie". Then a sticky note in your locker: *Dare #1: wash your face. Morning + night.*
+No name, just a yellow star. The dares keep coming (phone off by 11, water not soda, say hi to one person,
+sit somewhere new, a real haircut, stand up straight, sing in front of everyone) and a counter climbs to
+30; every note ends "finish all 30 and you'll find out who I am." Dare #29: stand up for someone, so you
+step in when two guys shove the quiet kid in the yellow raincoat. Dare #30: flip all the notes over. Their
+backs are one pencil drawing of you on day one, alone in the stall, signed with a star: Milo, the kid in
+the raincoat, who eats lunch in the stall next to yours. He's in every scene (the replay lights him up).
+Last year he was the zombie, and nobody left him a note. The vote: A, find him and say thank you, or B,
+leave him Dare #1. Original characters; no brands.
+
+1. **Voice:** `KOKORO_DIR=... python3 scripts/generate-dare-voice.py` (Lift's narration helpers): the
+   narrator `af_heart`, Jules `af_bella`; writes `out/dare/vo.wav`, `public/dare/vo.mp3` and
+   `src/dare/vo.json`.
+2. **Picture:** `src/dare/` (pure SVG, no WebGL):
+   - `Toon.tsx`: the character rig (big glossy eyes, brows and mouths, two-bone arms and legs, sitting,
+     a three-quarter step cycle, held props) and the looks; `cast.ts`: the cast, with "you" carrying the
+     glow-up (acne, eye bags, the scissors cut, a hunch and the hand-me-down cardigan fade out by stage);
+   - `sets.tsx`: the school, two bathroom stalls with a cutaway wall, the kitchen, the home bathroom seen
+     from the mirror, the bedroom (night and golden hour), the hallway with lockers, one locker close up,
+     sticky notes in handwriting (Caveat, SIL OFL, in `public/dare/fonts`), the cafeteria, the barbershop,
+     the stage and crowd, the floor; `fx.tsx`: shafts, motes, bokeh, confetti, sparkles;
+   - `shots.tsx`: the shots on the words; the 30 notes flip one by one to reveal the drawing (the stall
+     scene itself, through a pencil filter); the replay re-runs earlier shots desaturated with Milo in colour;
+   - `Captions.tsx`: short captions (off while a note says the words), the dare counter and the vote card.
+3. **Sound:** `python3 scripts/generate-dare-audio.py` writes `out/dare/mix.wav` and `public/dare/mix.mp3`:
+   the voice, an original score (a sad music box for day one, a bright groove for the dares that grows to
+   a full band on stage, a dark pulse and heartbeat for the shove, a heroic chord, a ticking clock, a swell
+   to the drawing, a warm theme for Milo, a cold bare last year, a hopeful groove for the vote) and
+   synthesised sounds. Mastered to -14 LUFS, true peak under -1 dBTP.
+
+Render the `Dare` composition at scale 1 (captions included) in batches, then mux with the mix.
+`--props='{"times":[...]}'` renders a contact sheet (add `"noCaptions":true` to hide the overlay).
