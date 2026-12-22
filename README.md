@@ -952,7 +952,8 @@ Render the `Mog` composition from `src/mog/index.ts` at scale 1 in batches, then
 
 A vertical animated short film, built and rendered in Blender (Cycles) from Python: no stock models, sounds or footage.
 Seven scenes with acted dialogue. A family without a single photo of the father; the son who now takes all the pictures; the
-little sister who draws him in. It ends with the comments picking his first step. Everything is in `film/`:
+little sister who draws him in; the best friend who sells him out for a seat at the right table. It ends with the comments picking
+the first step of his glow-up. Everything is in `film/`:
 
 | File | What it is |
 |---|---|
@@ -960,7 +961,7 @@ little sister who draws him in. It ends with the comments picking his first step
 | `takes.py`, `timeline.py` | hearing every take back (words, melody, same voice?), choosing, and `timeline.json`: the cut, every word's time, every mouth |
 | `sdf.py`, `bl.py`, `head.py`, `body.py`, `cast.py` | sculpting with distance fields, materials, faces with teeth and speech shapes, strand hair, bodies with an IK rig, the cast |
 | `sets.py`, `prints.py`, `drawing.py` | the places, the film camera, the family photos inside the film, June's marker drawing |
-| `anim.py`, `shots.py`, `render.py` | timing helpers, the 26 shots, the frame renderer |
+| `anim.py`, `shots.py`, `render.py` | timing helpers, the 31 shots, the frame renderer |
 | `audio.py`, `comp.py` | score, foley and dialogue mix; film finish, subtitles, title and vote card |
 | `SERIES.md` | where the series goes next (spoilers) |
 
@@ -969,7 +970,7 @@ export FILM_CACHE=/tmp/film/cache FILM_TEX=/tmp/film/tex        # sculpts and te
 python voice.py MODEL_DIR TAKES 6                               # needs qwen-tts
 python takes.py embed TAKES emb.json                            # needs chatterbox-tts (speaker encoder only)
 python takes.py hear TAKES emb.json heard.json && python timeline.py heard.json voice.wav
-for p in group gramps cake moms blur aunt two tooth; do python prints.py $p; done
-python render.py a01 frames/a01 --pct 60 --spp 5                # one shot; needs the bpy module
+for p in group gramps cake moms blur aunt two tooth jaw wesid; do python prints.py $p; done
+python render.py a01 frames/a01                                # one shot; needs the bpy module
 python audio.py voice.wav mix.wav && python comp.py frames out
 ```

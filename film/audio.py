@@ -156,9 +156,10 @@ def score():
             key(m, a + i * st, c[0], .36, 1.8, .8)
     strings(m, [(a + 8 * st * k, (ch[k % 4][0], ch[k % 4][1] - 0, ch[k % 4][2], ch[k % 4][3], None)) for k in range(int(n / 8) + 1) if a + 8 * st * k < z - .4], z - .05, lambda T: .16 + .10 * smooth(a, z, T), .8)
     # 3. the hallway: a held breath, then one low note
-    t = e_("k3") + .10
+    t = e_("f2") + .12
     solo(m, [(t, 50), (t + .95, 49)], S0["a08"] + .55, lambda T: .34 * (1 - smooth(S0["a08"] - .3, S0["a08"] + .6, T)), .95)
-    put(m, la.pad_chord((26, 38), LEN["a07"] - .8, 260, 3, att=1.6, rel=.6), S0["a07"] + .3, .40)
+    put(m, la.pad_chord((26, 38), S0["a08"] - S0["b07"] - .8, 260, 3, att=1.6, rel=.6), S0["b07"] + .3, .40)
+    key(m, e_("w14") + .10, 62, .26, 2.2); key(m, e_("f1") + .22, 58, .22, 2.4)  # two people who used to be friends
     # 4. the kitchen again: nothing, until she says it is okay
     t = s_("j3") - .10
     st = .44
@@ -185,13 +186,15 @@ def score():
     put(m, drum(1.0, 44, .9, 2), sw, .95); put(m, drum(.55, 58, .5, 3), sw + .75, .6)
     for i, x in enumerate((38, 50, 57, 62, 66, 69)):
         key(m, sw + i * .018, x, .50, 3.0, .8)
-    # 6. he talks to us: a pulse that will not sit down
-    a, z = s_("w7") - .3, e_("w9") + .22
-    st = .24
-    ch = [(38, 45, 50), (38, 45, 50), (35, 42, 50), (35, 42, 50), (31, 43, 50), (33, 45, 49)]
-    ostinato(m, a, z, st, ch, .16, .46, 1, .80)
-    strings(m, [(s_("w8") - .1, (35, 47, 54, 62, None)), (s_("w9") - .1, (31, 43, 50, 59, 62)), (e_("w9") - .9, (33, 45, 52, 57, 64))], z, lambda T: .08 + .20 * smooth(s_("w8"), z, T), .9)
-    key(m, e_("w8") + .18, 69, .30, 2.0); key(m, e_("w8") + .75, 66, .28, 2.0)
+    # 6. he tells us what they did, almost without music. then something in him turns, and the low strings turn with it
+    key(m, s_("w7") - .75, 62, .22, 2.6); key(m, e_("w7") + .15, 65, .24, 2.4); key(m, e_("w8") + .18, 69, .28, 2.2); key(m, e_("w8") + .80, 65, .26, 2.6)
+    a, b, z = s_("w15") - .1, e_("w16"), e_("w9") + .22
+    put(m, drum(.8, 40, .9, 9), e_("w15") + .12, .8)
+    ostinato(m, e_("w15") + .12, b + .05, .18, [(26 + 12, 45, 50), (38, 45, 50), (34, 46, 50), (34, 46, 53), (31, 43, 50), (33, 45, 49)], .20, .80, 1, .95)
+    strings(m, [(a, (38, 45, 50, None, None)), (s_("w16") - .1, (38, 50, 53, 57, None)), ((s_("w16") + b) / 2, (34, 46, 53, 58, 62)), (b - .5, (33, 45, 52, 57, 61))], b + .25, lambda T: .10 + .62 * smooth(a, b, T), .95)
+    put(m, da.reverse_swell(1.2, (45, 57, 61, 64)), b - 1.05, .20)
+    put(m, drum(1.0, 44, 1.0, 2), b + .16, .95); key(m, b + .16, 38, .46, 3.0, .9); key(m, b + .16, 50, .40, 3.0, .8)
+    strings(m, [(s_("w9") - .3, (31, 43, 50, 59, 62)), (e_("w9") - .9, (33, 45, 52, 57, 64))], z, lambda T: .10 + .16 * smooth(s_("w9"), z, T), .9)
     # A: Dee's shop. plucked, pleased with itself
     a, z = S0["a21"] + .04, S0["a22"]
     st = 60 / 124 / 2
@@ -203,10 +206,17 @@ def score():
             if t < z - .06:
                 put(m, pizz(nn, .9 if nn < 50 else .62, k), t, .62, -.2 + (nn - 40) / 60)
         bar += 1
-    # B: one long low chord with a clock in it
-    a, z = S0["a22"] + .05, S0["a23"]
-    strings(m, [(a, (26 + 12, 44, 50, None, None)), (EV["a22"]["ten"], (37, 44, 50, 56, None))], z - .02, lambda T: .16 + .30 * smooth(a, z, T), .9)
-    put(m, drum(.7, 40, .8, 5), EV["a22"]["ten"], .7)
+    # B: a march that is enjoying itself more than he is
+    a, z = S0["a22"] + .45, s_("w12") - .15
+    st = 60 / 112 / 2
+    for i in range(int((z - a) / st)):
+        c = ((38, 50, 57), (38, 50, 58), (36, 48, 55), (33, 45, 52))[(i // 8) % 4]
+        put(m, spic(c[0] if i % 2 == 0 else c[1 + (i // 2) % 2], .62 if i % 4 == 0 else .42, i), a + i * st, .95, -.1)
+        if i % 4 == 0:
+            put(m, drum(.42, 62, .22, i % 3), a + i * st, .5)
+        if i % 8 in (6, 7):
+            put(m, pizz(c[2] + 12, .5, i), a + i * st, .5, .3)
+    put(m, drum(.8, 44, .7, 5), e_("p3") + .10, .8)
     # the joke is played dry; one pluck afterwards
     put(m, pizz(50, .8), e_("w12") + .16, .55); put(m, pizz(45, .7), e_("w12") + .42, .5)
     # 7. the doorway
@@ -262,14 +272,22 @@ def sounds():
     bed(g.birds(z - a + 1, .8, 3), a - .05, z, 1.0, f=.3); bed(la.noise_bed(z - a + 1, 300, 2600, 4), a - .05, z, .05, f=.3)
     put(s, lp(la.crowd(1.6, 3, .3), 2600, 1), s_("d1") - .5, .10, .3); put(s, lp(la.crowd(1.6, 8, .3), 2600, 1), e_("d2") - .3, .10, .3)
     cloth(e_("w3") - .2, .6, 1.0, 5); put(s, _shutter(), EV["a06"]["click"], .9)
-    # 3. school
-    a, z = S0["a07"], S0["a08"]
-    q = (.55 + .45 * (1 - smooth(e_("k3") - .1, e_("k3") + .8, a + ta(z - a + .4))))[:, None]
+    # 3. school: everybody is having a wonderful time
+    a, z = S0["b07"], S0["a08"]
+    tt = a + ta(z - a + .4)
+    q = .55 + .45 * smooth(s_("k3") - .4, s_("k3") + .3, tt) - .50 * smooth(S0["c07"] - .2, S0["c07"] + .3, tt)
     c = la.crowd(z - a + 1, 5, .08)[: len(q)]
-    bed(c * q[: len(c)], a, z + .15, .17)
-    put(s, lv.steps(LEN["a07"], 1.88, 2), a, .40); put(s, lv.steps(LEN["a07"] - 1.5, 3.3, 5), a + .1, .18, .5); put(s, lv.steps(LEN["a07"] - 1.5, 3.0, 6), a + .3, .16, -.5)
-    for t, p in ((a + .6, -.7), (a + 2.4, .6)):
+    bed(c * q[: len(c), None], a, z + .15, .17)
+    put(s, _buzz(), a + .25, .16, .2); put(s, _buzz(), a + 1.2, .10, -.5)
+    put(s, lv.steps(LEN["a07"], 1.88, 2), S0["a07"], .40); put(s, lv.steps(LEN["a07"] - 1.5, 3.3, 5), S0["a07"] + .1, .18, .5)
+    for t, p in ((a + .6, -.7), (S0["a07"] + 2.4, .6)):
         put(s, da.clank(int(t * 10), .5), t, .16, p)
+    put(s, lv.steps(1.4, 2.1, 7), S0["e07"] + .15, .34, -.25)  # he goes and sits with them
+    near, far = [(a + .05, 0, .3), (a + .9, 1, -.3), (e_("k2") + .02, 2, -.5), (s_("k3") + .7, 0, -.2), (e_("k3") - .1, 3, .4), (e_("k3") + .15, 1, -.45)], [(S0["c07"] + .3, 2, .5), (e_("w14") + .1, 3, -.4), (e_("f1") + .0, 0, .5), (e_("f2") + .35, 1, -.3), (e_("f2") + .75, 2, .3), (e_("f2") + 1.1, 3, -.1)]
+    for T, top, gg in ((near, 6500, .34), (far, 2300, .30)):
+        for t, k, p in T:
+            x = laugh(k)
+            put(s, lp(x[: int(max(.3, z + .25 - t) * SR)], top, 1), t, gg, p)
     # 4. evening
     a, z = S0["a08"], S0["a16"]
     bed(room(z - a + 1, 7), a, z, 1.4); bed(g.birds(z - a + 1, .25, 9), a, z, .35)
@@ -289,7 +307,7 @@ def sounds():
     put(s, lv.thud(8), sh + .5, .75, .2); put(s, g.metal([(210, .1, 1), (540, .05, .5)], 3), sh + .5, .22, .2)
     sw = EV["a19"]["sw"]
     cloth(sw - .7, .8, 1.3, 11)
-    # 6. his room, rain; the shop; the kitchen at ten
+    # 6. his room, rain; the shop; the yard at five in the morning
     bed(da.rain(S0["a21"] - z + 1, 2), z - .1, S0["a21"], .26); bed(room(S0["a21"] - z + 1, 3), z, S0["a21"], 1.0)
     put(s, la.blip(76), z + .28, .10); cloth(s_("w7") - .6, .5, .6, 15)
     a, z = S0["a21"], S0["a22"]
@@ -298,10 +316,10 @@ def sounds():
     put(s, x * (e if x.ndim == 1 else e[:, None]), a, .30, -.25)
     put(s, g.tags(3, 2), EV["a21"]["dogs"] + .3, .8, .4); put(s, _yip(), min(z - .55, e_("d3") + .12), .34, .4)
     a, z = S0["a22"], S0["a23"]
-    bed(room(z - a + 1, 11), a, z, 1.4)
-    for i in range(int(z - a + .6)):
-        put(s, g.clock_tick(i % 2 == 1, i + 9), a + .25 + i, 1.1, -.4)
-    put(s, _buzz(), a + .35, .32); put(s, _buzz(), EV["a22"]["ten"] + 1.0, .30)
+    bed(g.birds(z - a + 1, .7, 13), a, z, .9); bed(la.noise_bed(z - a + 1, 200, 1800, 6), a, z, .06)
+    put(s, _whistle(), a + .10, .20, .25)
+    for i in range(int((z - a) / .70)):  # he is dying
+        put(s, _pant(i), a + .55 + i * .698, .30, -.3)
     # 7. rain, a floorboard, the shutter
     a, z = S0["a23"], EV["a26"]["click"]
     bed(da.rain(z - a + 1, 5), a, z, .24); bed(room(z - a + 1, 3), a, z, 1.0)
@@ -331,6 +349,35 @@ def _buzz():
     return (np.tanh(2.2 * np.sin(2 * np.pi * 158 * t)) * .6 + bp(rng("bz").standard_normal(len(t)), 500, 1600, 2) * .25 * (np.sin(2 * np.pi * 158 * t) > 0)) * e * .5
 
 
+def _whistle():
+    t = ta(.42)
+    f = 2650 + 110 * np.sin(2 * np.pi * 34 * t)
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * (.62 + .38 * np.sin(2 * np.pi * 34 * t)) + .12 * bp(rng("wh").standard_normal(len(t)), 2000, 6000, 2)
+    return fade(x * smooth(0, .015, t) * (1 - smooth(.33, .42, t)), .002, .02) * .4
+
+
+def _pant(k):
+    """out, and in again"""
+    t = ta(.62)
+    r = rng("pant", k)
+    e = np.exp(-((t - .10) / .075) ** 2) + .55 * np.exp(-((t - .43) / .085) ** 2)
+    n = r.standard_normal(len(t))
+    return fade((bp(n, 500, 1500, 2) + .5 * bp(n, 1900, 3400, 2)) * e, .01, .05) * .28
+
+
+LAUGH = {}
+
+
+def laugh(k):
+    """other people's fun: laughs acted by the same voices as the dialogue (laugh_K.wav beside the voice track)"""
+    if k not in LAUGH:
+        import soundfile as sf
+        x, sr = sf.read(os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), "laughs", f"laugh_{k}.wav"))
+        x = np.interp(np.arange(int(len(x) * SR / sr)) * sr / SR, np.arange(len(x)), x)
+        LAUGH[k] = fade(x / (np.sqrt((x[np.abs(x) > .1 * np.abs(x).max()] ** 2).mean()) + 1e-9) * .16, .02, .12)
+    return LAUGH[k]
+
+
 def _yip():
     o = np.zeros(int(.42 * SR))
     for a in (0, .20):
@@ -345,7 +392,7 @@ def _yip():
 
 # where each line is spoken: how much room there is round it, how far off it is, which side it comes from
 PLACE = dict(d1=(.16, 3600, .20, -2.0), d2=(.16, 3600, .20, -2.0), k1=(.42, 5200, -.45, 0), k2=(.42, 5200, -.55, 0), k3=(.42, 5200, -.40, 0), p1=(.16, 7000, .25, 0), p2=(.12, 9000, .05, 0), m1=(.12, 9000, 0, 0), m2=(.12, 9000, 0, 0),
-             w1=(.03, 12000, 0, 0), w2=(.03, 12000, 0, 0), j1=(.20, 6500, 0, 0), m3=(.18, 6500, -.18, 0), d3=(.14, 9000, -.12, 0), w10=(.03, 12000, 0, 0), w11=(.03, 12000, 0, 0), j5=(.14, 8000, .08, 0), j6=(.08, 10000, .05, 0))
+             w1=(.03, 12000, 0, 0), w2=(.03, 12000, 0, 0), j1=(.20, 6500, 0, 0), m3=(.18, 6500, -.18, 0), d3=(.14, 9000, -.12, 0), w10=(.03, 12000, 0, 0), w11=(.03, 12000, 0, 0), w14=(.22, 9000, .05, 0), f1=(.22, 9000, -.05, 0), f2=(.20, 10000, -.05, 0), p3=(.05, 9000, .18, 0), j5=(.14, 8000, .08, 0), j6=(.08, 10000, .05, 0))
 
 
 def dialogue(x):
@@ -361,7 +408,7 @@ def dialogue(x):
         e = np.sqrt(lp(y ** 2, 12, 1).clip(1e-9))
         y = y * np.clip((.10 / np.maximum(e, .02)) ** .22, .75, 1.4) * 10 ** (db / 20)
         put(v, y, a / SR, 1.0, pan)
-        put(hall if i[0] in "kd" and i != "d3" else send, y, a / SR, rv, pan * .5)
+        put(hall if (i[0] in "kdf" or i == "w14") and i != "d3" else send, y, a / SR, rv, pan * .5)
     for q, n in ((send, "lift_room"), (hall, "lift_hall")):
         w = g.verb(q, n, 1.0)
         k = min(len(v), len(w))

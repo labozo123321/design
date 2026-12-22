@@ -138,7 +138,7 @@ BR = "#2a1a10"
 
 
 def wes(hands=("relax", "relax"), hood_up=False, back=0.0, top="#56616f", hoodie=True):
-    S = H.spec(name="wes", skin="#c68b66", acne=46, bad=0.74, bags=0.58, w=0.97, jaw=0.94, cheek=0.95, nose=1.15, iris="#6b4a2a")
+    S = H.spec(name="wes", skin="#c68b66", acne=92, bad=0.60, bags=1.0, w=0.96, jaw=0.90, chin=0.74, cheek=0.88, nose=1.36, nose_w=1.12, ear=1.28, lips=0.82, lipc="#9c5a50", brow_w=1.5, stache=230, iris="#6b4a2a")
     C = dict(top=top, pants="#39424f", shoe="#8f8a80", hood=None if hood_up else "down", pocket=True, loose=1.06)
     hr = H.wes_hair
     if back:
@@ -186,11 +186,13 @@ def dee(hands=("relax", "relax")):
     return Char(S, C, curly(0.095, 9000, 0.012), "#8a3a1c", s=0.95, hs=1.08, hands=hands)
 
 
-def grandpa(hands=("relax", "relax"), black=False):
+def grandpa(hands=("relax", "relax"), black=False, track=False):
     S = H.spec(name="gramps", skin="#b97e5a", w=1.0, jaw=1.08, chin=1.2, cheek=0.95, nose=1.4, nose_w=1.25, bags=0.6, iris="#4a4038", brow="#b8b2a8", brow_w=1.5, ear=1.25, lash=0, seed=9)
     C = dict(top="#8c4b36", pants="#6f6552", shoe="#4a3a2c", collar=True, loose=1.05, fat=1.08, seed=6)
     if black:
         C.update(top="#101116", pants="#0f1013")
+    if track:  # dressed for five in the morning
+        C.update(top="#8f2f2a", pants="#2a2d36", shoe="#ece8de")
     return Char(S, C, crop(0.018, 0.014, n=6000), "#d8d4cc", s=0.98, hs=1.06, hands=hands)
 
 
@@ -209,6 +211,11 @@ def kid(i, hands=("relax", "relax"), smile=False, h=0.0085, hh=0.0025):
     kind, L = K["hair"]
     hr = dict(curly=lambda: curly(L, 7000), long=lambda: long_hair(L, 0.01, n=9000, fringe=0.25), crop=lambda: crop(0.016, L, n=9000), wave=lambda: long_hair(L, -0.02, 0.012, 9000, fringe=0.25), mop=lambda: long_hair(L, 0.02, 0.006, 9000, fringe=1.0))[kind]()
     return Char(H.spec(name=f"kid{i}", seed=20 + i, **K["sp"]), dict(K["C"], seed=20 + i), hr, K["hc"], s=K["s"], hs=1.08, hands=hands, h=h, hh=hh)
+
+
+def miles(hands=("relax", "relax")):
+    """the best friend"""
+    return kid(5, hands, h=.0068, hh=.0021)
 
 
 def poodle(half=True):

@@ -11,7 +11,7 @@ EYE_R = 0.0285
 
 def spec(**k):
     d = dict(name="x", skin="#c98d68", w=1.0, jaw=1.0, chin=1.0, cheek=1.0, nose=1.0, nose_w=1.0, eye=(0.0395, -0.0715, 0.006), eye_r=EYE_R,
-             ear=1.0, lips=1.0, acne=0, bad=0.0, bags=0.0, freckles=0, iris="#5b3a22", flush=0.35, brow_h=0.0, brow="#2b1c14", brow_w=1.0, seed=1, lash=1.0, lipc="#a8584c", old=0.0)
+             ear=1.0, lips=1.0, acne=0, bad=0.0, bags=0.0, freckles=0, iris="#5b3a22", flush=0.35, brow_h=0.0, brow="#2b1c14", brow_w=1.0, seed=1, lash=1.0, lipc="#a8584c", old=0.0, stache=0)
     d.update(k)
     return d
 
@@ -93,7 +93,7 @@ def head_f(S):
             m = np.abs(p - A(c)).max(-1) < 0.018
             if m.any():
                 rr = length(p[m] - A(c)) / r
-                d[m] -= 0.0014 * np.exp(-rr * rr * 1.4)
+                d[m] -= 0.42 * r * np.exp(-rr * rr * 1.5)
         return d
 
     return f
@@ -113,15 +113,15 @@ def paint(S):
         o += S["flush"] * 0.8 * (q > 0.095)
         for *c, r in S["_acne"]:
             rr = length(p - A(c)) / r
-            o += 0.75 * np.exp(-rr * rr * 0.75) + 0.10 * np.exp(-rr * rr * 0.10)
+            o += 1.0 * np.exp(-rr * rr * 1.1) + 0.035 * np.exp(-rr * rr * 0.12)
         return np.clip(o, 0, 1)
 
     def white(p):
         o = np.zeros(len(p))
         for i, (*c, r) in enumerate(S["_acne"]):
-            if i % 4 == 0:
+            if i % 3 == 0:
                 rr = length(p - A(c)) / r
-                o += np.exp(-rr * rr * 7)
+                o += 1.5 * np.exp(-rr * rr * 6)
         return np.clip(o, 0, 1)
 
     def dark(p):
@@ -236,28 +236,6 @@ def lashes(r, up, k):
     curl = (0.62 * u ** 2 - 0.62 * u) if up else (0.10 * u - 0.35 * u ** 2)
     P = out[:, None] * r * 1.045 + L[:, None, None] * (fan[:, None] * u * (1 - 0.25 * u) + A((0, 0, 1)) * curl)
     return curves_obj("lashes", P, 0.00026 * np.linspace(1, 0.25, 7), hair_mat("#120b09", 0.35, 0.1))
-
-
-def fuzz(S, f, n=9000):
-    """the down on a cheek: nearly invisible head on, a soft bright edge against the light"""
-    r = np.random.default_rng(12)
-    d = r.normal(size=(n * 2, 3))
-    d /= length(d)[:, None]
-    d = d[(d[:, 1] < 0.25) & (d[:, 2] < 0.55)][:n]
-    p = A((0, -0.01, -0.02)) + d * 0.17
-    for _ in range(60):
-        p -= d[: len(p)] * np.clip(f(p), -0.004, 0.012)[:, None] * 0.8
-    ex, ey, ez = S["eye"]
-    q = np.abs(p[:, 0])
-    ok = (np.abs(f(p)) < 0.001) & (np.hypot(q - ex, p[:, 2] - ez) > 0.040) & ~((q < 0.036) & (np.abs(p[:, 2] + 0.072) < 0.018)) & (p[:, 2] > -0.14)
-    p = p[ok]
-    nn = grad(f, p)
-    g = A((0, 0.25, -1.0)) + 0.5 * r.normal(size=p.shape)
-    g -= (g * nn).sum(-1)[:, None] * nn
-    g /= length(g)[:, None]
-    L = r.uniform(0.0018, 0.0042, len(p))[:, None, None]
-    u = np.linspace(0, 1, 4)[None, :, None]
-    return p[:, None] - 0.0002 * nn[:, None] + L * (nn[:, None] * (0.75 * u - 0.30 * u ** 2) + g[:, None] * u ** 1.4 * 0.8), 0.00007 * np.linspace(1, 0.4, 4)
 
 
 def lid(er, up, S, lash):
@@ -403,9 +381,10 @@ def scalp_points(S, n, seed, line=None):
     return pts[:n], r
 
 
-def groom(S, style, n=9000, k=12, seed=3, clumps=260, clump=0.75, frizz=0.004, line=None, rad=0.00055):
+def groom(S, style, n=9000, k=12, seed=3, clumps=260, clump=0.75, frizz=0.004, line=None, rad=0.00055, fine=1.7):
     """grow strands: style(root) -> (initial dir, comb dir, length, stiffness 0..1). Returns (n, k, 3) points."""
-    n, clumps, rad = int(n * 2.4), int(clumps * 2.6), rad * 0.58  # fine strands, small locks
+    # strands a pixel can hold: finer than this and the picture has to guess them, differently every frame
+    n, clumps, rad = int(n * fine), int(clumps * (0.8 + 0.75 * fine)), rad * 1.42 / (0.5 + 0.5 * fine) ** 1.55 * 0.9
     f = skull(S)
     root, r = scalp_points(S, n, seed, line)
     d0, comb, L, stiff = style(root, r)
@@ -462,10 +441,10 @@ class Head:
     def __init__(self, S, hair=None, hair_color="#2b1b12", h=0.0019, brows=True):
         self.S = S
         S["_acne"] = acne_pts(S)
-        sig = repr({k: v for k, v in S.items() if k not in ("skin", "iris", "brow", "lipc", "name", "flush", "bags", "freckles")})
+        sig = repr({k: v for k, v in S.items() if k not in ("skin", "iris", "brow", "lipc", "name", "flush", "bags", "freckles", "stache")})
         tip = 0.114 + 0.026 * S["nose"]  # a long nose must not touch the edge of the box, or its tip is cut open
         y0 = -0.150 if tip < 0.146 else -tip - 0.010
-        v, t, at = mesh("head7" + sig + ("" if y0 == -0.150 else f"y{y0:.3f}"), head_f(S), (-0.135, y0, -0.25), (0.135, 0.150, 0.165), h, paint(S))
+        v, t, at = mesh("head8" + sig + ("" if y0 == -0.150 else f"y{y0:.3f}"), head_f(S), (-0.135, y0, -0.25), (0.135, 0.150, 0.165), h if S["acne"] == 0 else min(h, 0.00135), paint(S))
         self.e = link(bpy.data.objects.new(S["name"] + "_head", None))
         self.o = meshobj("head", v, t, skin_mat(S), at)
         self.o.parent = self.e
@@ -513,8 +492,22 @@ class Head:
                 o = curves_obj("brow", P, 0.00030 * np.linspace(1, 0.3, 5), hair_mat(S["brow"]))
                 o.parent, o.location = self.e, (s * 0.036, -0.092, 0.048)
                 self.brows.append((o, s))
-        fp, fr = cached("fuzz1" + sig, lambda: fuzz(S, head_f(dict(S, _acne=[]))))
-        curves_obj("fuzz", fp, fr, hair_mat(tuple(np.minimum(1, A(srgb(S["skin"])) * 1.5 + 0.12)), 0.45, 0.1)).parent = self.e
+        if S["stache"]:  # the moustache of a boy who has never shaved, and the few hairs that join his brows
+            r = np.random.default_rng(21)
+            n = int(S["stache"])
+            f = head_f(dict(S, _acne=[]))
+            x = np.r_[r.uniform(-1, 1, n) * 0.027, r.normal(0, 0.007, n // 4)]
+            z = np.r_[-0.0535 - 0.006 * r.uniform(0, 1, n) - 0.0035 * (x[:n] / 0.027) ** 2, 0.047 + r.normal(0, 0.003, n // 4)]
+            keep = (np.abs(x) > 0.0035) | (z > 0)
+            x, z = x[keep], z[keep]
+            p = np.stack([x, np.full(len(x), -0.15), z], -1)
+            for _ in range(60):
+                p[:, 1] += np.clip(f(p) + 0.0002, -0.002, 0.01)
+            up = z > 0
+            dv = np.stack([np.where(up, r.normal(0, .7, len(x)), np.sign(x) * 0.55), np.full(len(x), -0.45), np.where(up, 0.6, -0.8)], -1) + r.normal(0, 0.20, (len(x), 3))
+            dv /= length(dv)[:, None]
+            L = r.uniform(0.0045, 0.0085, len(x))[:, None, None]
+            curves_obj("stache", p[:, None] + dv[:, None] * np.linspace(0, 1, 4)[None, :, None] * L, 0.00030 * np.linspace(1, 0.35, 4), hair_mat("#1d120c")).parent = self.e
         self.hair = None
         if hair is not None:
             import inspect
@@ -688,8 +681,8 @@ def wes_hair(S, seed=3, back=0.0):
         front = np.clip((-y - 0.0) / 0.06, 0, 1) * np.clip((z - 0.045) / 0.05, 0, 1)
         top = np.clip((z - 0.09) / 0.05, 0, 1)
         right = x < 0.030 + 0.01 * np.sin(y * 60)
-        cx = np.where(right, -0.62 - 0.25 * (x + 0.03) / 0.08, 0.75)
-        comb = np.stack([front * cx + (1 - front) * 0.30 * np.sign(x), -0.95 * front * np.where(right, 1.0, 0.55) + 0.30 * (1 - front) * (y > 0.02), -0.12 - 0.5 * (1 - top)], -1)
+        cx = np.where(right, -0.62 - 0.25 * (x + 0.03) / 0.08, 0.75) * np.clip(np.abs(x - 0.030) / 0.012, 0.45, 1)  # the parting closes over a little
+        comb = np.stack([front * cx + (1 - front) * 0.30 * np.sign(x), -0.95 * front * np.where(right, 1.0, 0.55) + 0.30 * (1 - front) * (y > 0.02), -0.12 - 0.10 * front - 0.5 * (1 - top)], -1)
         L = 0.092 + 0.070 * front * right - 0.004 * front * ~right + 0.030 * top
         if back:
             f = np.clip(front * 1.6, 0, 1)[:, None]
@@ -698,4 +691,4 @@ def wes_hair(S, seed=3, back=0.0):
         d0 = n * 0.75 + comb * 0.6 + A((0, 0, 0.30)) * front[:, None]
         return d0, comb, L, np.full(len(p), 0.15)
 
-    return groom(S, st, n=15000, k=14, seed=seed, clumps=300, clump=0.70, frizz=0.0040)
+    return groom(S, st, n=15000, k=14, seed=seed, clumps=300, clump=0.80, frizz=0.0034, fine=1.3)  # unwashed: heavy locks

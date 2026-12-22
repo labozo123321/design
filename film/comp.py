@@ -149,12 +149,12 @@ def vote(im, t, frames):
     u = lambda t0, n=.45: ease((t - t0) / n)
     A = thumb(frames, "a21", .30, (.02, .10, .98, .73), (480, 560))
     B = thumb(frames, "a22", .20, (.02, .22, .98, .85), (480, 560))
-    for x, th, c, l1, l2, t0 in ((280, A, "A", "Aunt Dee", "cuts his hair", .34), (800, B, "B", "No phone at night,", "every night", .62)):
+    for x, th, c, l1, l2, t0 in ((280, A, "A", "Aunt Dee", "cuts his hair", .34), (800, B, "B", "Grandpa trains him,", "5 a.m. every day", .62)):
         centre(im, th, 850, u(t0), x)
         centre(im, text(c, 130, 0, CREAM, "Nunito-Black"), 478, u(t0), x)
         centre(im, text(l1, 46, 0), 1190, u(t0 + .15), x)
         centre(im, text(l2, 46, 0), 1248, u(t0 + .15), x)
-    centre(im, text("Where does he start? You choose.", 54, 0), 330, u(.34))
+    centre(im, text("What do we fix first?", 54, 0), 330, u(.34))
     centre(im, text("Comment A or B", 84, 1, CREAM, "Nunito-Black"), 1408, u(1.05))
     centre(im, text("DAY 0 OF 100", 34, 12, (168, 160, 148)), 1515, u(1.45))
 
@@ -163,7 +163,7 @@ def overlay(im, s, k, f):
     t, u = f / FPS, k / FPS
     if s == "a06":
         centre(im, shade(text("Two years later", 58)), 270, ease((u - .35) / .5) * (1 - ease((u - 2.5) / .5)))
-    if s in ("a20", "a20b", "a23"):  # his own phone is filming
+    if s in ("a20", "c20", "a20b", "a23"):  # his own phone is filming
         d = ImageDraw.Draw(im, "RGBA")
         sec = int(t - START["a20"] / FPS)
         if int(t * 1.6) % 2 == 0:
@@ -200,9 +200,9 @@ def finish(x, f, full=True):
     mist = blur(q, 34)  # a trace of diffusion in the glass
     up = lambda a: np.asarray(Image.fromarray((np.clip(a, 0, 1) * 255).astype("uint8")).resize((w, h), Image.BICUBIC), np.float32) / 255
     x = 1 - (1 - np.clip(x, 0, 1)) * (1 - .30 * up(gl))
-    x = x * .945 + up(mist) * .055
+    x = x * .975 + up(mist) * .025
     l_ = (x @ np.array((.27, .60, .13), np.float32))[..., None]
-    x = l_ + (x - l_) * .90
+    x = l_ + (x - l_) * .97
     sh, hi = np.clip(1 - l_ * 2.4, 0, 1), np.clip(l_ * 1.5 - .5, 0, 1)
     x = x + sh * np.array((-.006, .002, .012), np.float32) + hi * np.array((.014, .004, -.016), np.float32)
     x = np.clip(x, 0, 1)
@@ -216,7 +216,7 @@ def finish(x, f, full=True):
     r = np.random.default_rng(f)
     n = r.normal(0, 1, (H // 2, W // 2, 1)).astype(np.float32)
     n = np.asarray(Image.fromarray(n[..., 0]).resize((W, H), Image.BICUBIC), np.float32)[..., None]
-    return x + n * (.016 * (1 - .65 * l_)) + .004
+    return x + n * (.009 * (1 - .65 * l_)) + .004
 
 
 def main():
@@ -251,7 +251,7 @@ def main():
                 raise SystemExit("missing " + fn)
             im = im.resize((W, H), Image.LANCZOS if not a.rough else Image.BILINEAR)
             if not a.rough:
-                im = im.filter(ImageFilter.UnsharpMask(2.0, 40, 2))
+                im = im.filter(ImageFilter.UnsharpMask(1.1, 28, 2))
                 im = Image.fromarray((np.clip(finish(np.asarray(im, np.float32) / 255, f), 0, 1) * 255 + .5).astype(np.uint8))
             im = overlay(im, s, k, f)
         if a.stills:

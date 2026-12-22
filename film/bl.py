@@ -319,14 +319,14 @@ def world(color="#101420", strength=1.0, ao=2.0):
 def camera(fstop=2.0):
     d = bpy.data.cameras.new("cam")
     d.sensor_fit, d.sensor_height, d.sensor_width = "VERTICAL", 32, 32
-    d.dof.use_dof, d.dof.aperture_fstop = True, fstop
+    d.dof.use_dof, d.dof.aperture_fstop = True, fstop * 2.3  # soft behind them, never on them
     d.clip_start = 0.005
     o = link(bpy.data.objects.new("cam", d))
     bpy.context.scene.camera = o
     return o
 
 
-def settings(pct=60, spp=8, fps=24, blur=True, bounces=2):
+def settings(pct=100, spp=3, fps=24, blur=True, bounces=2):
     sc = bpy.context.scene
     r = sc.render
     r.engine = "CYCLES"
@@ -335,6 +335,7 @@ def settings(pct=60, spp=8, fps=24, blur=True, bounces=2):
     c.samples, c.use_adaptive_sampling, c.adaptive_threshold = spp, False, 0.05
     c.use_denoising, c.denoiser = True, "OPENIMAGEDENOISE"
     c.denoising_prefilter, c.denoising_quality = "FAST", "BALANCED"
+    c.use_light_tree = False
     c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces, c.transparent_max_bounces = bounces, bounces, 2, 3, 6
     c.use_fast_gi, c.fast_gi_method, c.ao_bounces_render = True, "REPLACE", 1
     c.caustics_reflective = c.caustics_refractive = False

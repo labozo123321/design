@@ -7,6 +7,7 @@ CAST = {
     "june": "A seven year old American girl. High, small, clear, slightly breathy real child's voice with a tiny lisp. Matter-of-fact and curious, like a real child in a film, not a cartoon.",
     "pop": "An American man in his seventies. Deep, gravelly, soft, tired voice with a slow Southern warmth. Naturalistic film acting.",
     "dee": "An American woman in her late thirties, loud, funny and affectionate, a big bright raspy voice with a smile in it. Naturalistic comedy film acting.",
+    "miles": "A sixteen year old American boy, softer and higher than most, a little breathy, a nice kid with no spine. Natural, close, like an indie film.",
     "kid1": "A sixteen year old American boy with a lighter, quick voice, talking low to a friend in a school hallway.",
     "kid2": "A sixteen year old American girl with a dry, bored, quiet voice, talking low to a friend in a school hallway.",
 }
@@ -23,10 +24,13 @@ LINES = [
     ("d1", "dee", "Wes! Get in the picture!", "Shouting across a back yard, laughing, happy.", 0.25),
     ("w3", "wes", "I'm good! I'll take it.", "Calling back, easy, a bit too quick, a smile he puts on.", 0.3),
     ("d2", "dee", "You always take it!", "Shouting back, teasing, half laughing, half meaning it.", 1.3),
-    # 3. the hallway
-    ("k1", "kid1", "Who is that?", "Low, idle curiosity, half whispering.", 0.15),
-    ("k2", "kid2", "I don't know. Is he new?", "Bored, quiet, does not care.", 0.15),
-    ("k3", "kid1", "Bro, he's in our math class.", "Hushed, amused, trying not to laugh.", 1.4),
+    # 3. the hallway: the joke, and whose it was
+    ("k1", "kid1", "Yo. That's him.", "Hushed and gleeful, nudging a friend, about to laugh.", 0.12),
+    ("k2", "kid2", "That's who we put up for prom king?", "Delighted disbelief, breaking into a laugh on the last words. Cruel without meaning it.", 0.15),
+    ("k3", "kid1", "Bro, he's gonna think it's real.", "Laughing so hard he can barely get it out, trying to keep his voice down.", 1.5),
+    ("w14", "wes", "Miles. Tell me it wasn't you.", "Quiet, shaky, already knows the answer. Pleading with his only friend. A long gap after the name.", 0.9),
+    ("f1", "miles", "It's just a joke, man.", "Weak, guilty, cannot look at him, a nervous half laugh that dies.", 0.7),
+    ("f2", "miles", "They said I could sit with them.", "Very quiet and ashamed. The truth. He knows how bad it is.", 2.2),
     # 4. the kitchen again
     ("j1", "june", "Wes? Which one are you in?", "Busy, curious, looking through photos on a table.", 0.4),
     ("w4", "wes", "Keep looking.", "Distracted, not really listening, light.", 0.9),
@@ -39,12 +43,15 @@ LINES = [
     ("w6", "wes", "What, taking pictures?", "Quiet, a little defensive, shrugging it off.", 0.8),
     ("m4", "mom", "Hiding.", "One word, very soft, full of love. It hurts her to say it.", 2.6),
     # 6. his room, talking to his phone
-    ("w7", "wes", "Okay. My sister's birthday is in a hundred days.", "Recording himself on his phone alone at night. Nervous, exhales first, low.", 0.35),
-    ("w8", "wes", "And I'm going to be in that picture.", "Quiet, he means it, a little scared of having said it out loud.", 0.8),
+    ("w7", "wes", "They put me up for prom king. As a joke.", "Alone at night, recording himself on his phone. Exhales first. Low, hurt, holding it down.", 0.6),
+    ("w8", "wes", "My best friend did it.", "Barely gets it out. The part that actually hurts. Voice almost breaks, then goes flat.", 1.3),
+    ("w15", "wes", "They wanted a king. Okay.", "Slow. Something in him turns cold and calm. The last word is quiet, final, dangerous.", 0.8),
+    ("w16", "wes", "In a hundred days, nobody in that building laughs unless I laugh first.", "Low, cold, certain, slow. No shouting. Every word is a promise. Quiet power.", 1.0),
     ("w9", "wes", "If I choose where to start, I'll choose nothing. So you choose.", "Honest, dry, half a laugh at himself, then serious.", 0.6),
     ("w10", "wes", "Option A. My aunt cuts my hair.", "Dry, already regretting it.", 0.25),
     ("d3", "dee", "Baby, I do poodles all day. How hard can you be?", "Cheerful, confident, very funny, no idea why he is worried.", 0.6),
-    ("w11", "wes", "Or B. No phone in my room. Ten o'clock. Every night.", "Dread, slow, as if reading a prison sentence.", 0.7),
+    ("w11", "wes", "Or B. My grandpa trains me. Five a.m. Every day.", "Dread, slow, as if reading a prison sentence.", 0.5),
+    ("p3", "pop", "That was the warm-up. Kings don't sleep in.", "Bright, brisk, enjoying himself, an old army sergeant with a dry sense of humor. Not sad at all.", 0.6),
     ("w12", "wes", "I'd honestly rather have the poodle thing.", "Deadpan, fast, under his breath, very funny.", 1.2),
     # 7. the camera
     ("j5", "june", "Wes? Dad's camera still has film in it.", "Whispering from a dark doorway, curious, a little afraid she is in trouble.", 0.9),

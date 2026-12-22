@@ -6,7 +6,7 @@ import shots
 from anim import FPS
 
 a = argparse.ArgumentParser()
-a.add_argument("shot"); a.add_argument("out"); a.add_argument("--pct", type=int, default=60); a.add_argument("--spp", type=int, default=8)
+a.add_argument("shot"); a.add_argument("out"); a.add_argument("--pct", type=int, default=100); a.add_argument("--spp", type=int, default=3)
 a.add_argument("--frames", default=""); a.add_argument("--noblur", action="store_true"); a.add_argument("--tl", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "timeline.json"))
 a = a.parse_args()
 s = json.load(open(a.tl))["shots"][a.shot]
@@ -22,6 +22,7 @@ os.makedirs(a.out, exist_ok=True)
 fs = [f for f in fs if not os.path.exists(f"{a.out}/{f:04d}.png")]
 if not fs:
     print("nothing to do"); sys.exit()
+BLUR = {"a01", "a06"}  # only where hands or the camera are fast
 t0 = time.time()
 reset()
 fr = getattr(shots, a.shot)(n / FPS, s["ev"])
@@ -32,7 +33,7 @@ for f in every:
     fr(f, f / FPS)
 # keyed samples are one per frame: straight lines between them
 t2 = time.time()
-sc = settings(a.pct, a.spp, FPS, blur=not a.noblur)
+sc = settings(a.pct, a.spp, FPS, blur=a.shot in BLUR and not a.noblur)
 print(a.shot, "build", round(t1 - t0, 1), "keys", round(t2 - t1, 1), flush=True)
 for f in fs:
     sc.frame_set(f)

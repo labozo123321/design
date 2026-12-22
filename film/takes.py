@@ -29,7 +29,7 @@ def f0(x, sr):
 
 
 def words(t):
-    t = t.lower().replace("4,000", "four thousand").replace("4000", "four thousand").replace("100", "a hundred").replace("10 o'clock", "ten o'clock").replace("10", "ten").replace("gonna", "going to").replace("a a ", "a ").replace("okay", "ok")
+    t = t.lower().replace("4,000", "four thousand").replace("4000", "four thousand").replace("100", "a hundred").replace("10 o'clock", "ten o'clock").replace("10", "ten").replace("gonna", "going to").replace("a a ", "a ").replace("okay", "ok").replace("a.m.", "am").replace("a.m", "am").replace("5am", "five am").replace("5 am", "five am").replace("warm-up", "warmup").replace("warm up", "warmup")
     return re.findall(r"[a-z0-9']+", t)
 
 

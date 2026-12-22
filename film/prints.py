@@ -93,6 +93,16 @@ def tooth():
     cam((-0.5, 1.75, 1.42), (-0.5, 2.5, 1.33), 30)
 
 
+def wesid():
+    """the picture they used for the vote"""
+    w = cast.wes()
+    w.key(None, headr=(-.12, .10, .05), blink=.45, open=.35, sleepy=.5, look=(.3, .1), brow=(.4, -.2))
+    cube((0, .9, 1.5), (6, .1, 4), pbr("#8d9aa8", .9), 0)
+    light("AREA", (.05, -1.3, 1.62), (0, 0, 1.5), 30, "#ffffff", .12)
+    world("#c8ccd2", .5)
+    cam((0, -1.02, 1.42), (0, 0, 1.475), 48)
+
+
 def jaw():
     """the guy in the video"""
     import head as H
@@ -108,15 +118,15 @@ def jaw():
     cam((0, -1.25, 1.60), (0, 0, 1.62), 50)
 
 
-ALL = ["group", "gramps", "cake", "moms", "blur", "aunt", "two", "tooth", "jaw"]
+ALL = ["group", "gramps", "cake", "moms", "blur", "aunt", "two", "tooth", "jaw", "wesid"]
 if __name__ == "__main__":
     n = sys.argv[1]
     t0 = time.time()
     reset()
     globals()[n]()
-    w, h = (900, 780) if n == "group" else (430, 900) if n == "jaw" else (480, 480)
+    w, h = (900, 780) if n == "group" else (430, 900) if n == "jaw" else (640, 640) if n == "wesid" else (480, 480)
     k = float(sys.argv[2]) if len(sys.argv) > 2 else 1
-    sc = settings(100, 24, blur=False)
+    sc = settings(100, 32, blur=False)
     sc.render.resolution_x, sc.render.resolution_y = int(w * k), int(h * k)
     sc.render.filepath = os.path.join(TEX, f"p_{n}.png")
     bpy.ops.render.render(write_still=True)
