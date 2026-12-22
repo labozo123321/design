@@ -992,6 +992,7 @@ def a22(d, ev):
     light("SUN", (-6, 9, 1.6), (0, 0, 0), 4.5, "#ffb07a", .02)
     light("AREA", (.9, -1.6, 2.2), (0, .9, 1.1), 150, "#b9cbf2", 1.4)
     w, p = cast.wes(("relax", "relax")), cast.grandpa(("relax", "hold"), track=True)
+    w.tuck = True
     steel = pbr("#c9ccd2", .25, .9)
     wh = link(bpy.data.objects.new("whistle", None))
     for o in (cyl((-.012, 0, 0), (.012, 0, 0), .013, steel, 20), cube((0, -.018, .008), (.018, .030, .010), steel, .002)):
@@ -1007,8 +1008,8 @@ def a22(d, ev):
     def fr(f, t):
         pant = math.sin(t * 9.0)
         sag = K(t, (b[1] - 1.1, 0), (b[1] - .4, 1))
-        w.key(f, at=(-.26, 1.0, 0), face=.30, hip=(0, .13, -.155 - .03 * sag), bend=(1.02 + .035 * pant + .10 * sag, 0, 0), headr=(-.92 + .03 * pant + .55 * sag, .06, .10), open=.55 + .20 * pant, worry=1, frown=.4, sleepy=.45, squint=.3, shrug=.5 + .35 * pant, blink=blinks(t, (.6, 2.1, b[0] + .5, b[1] - .3)),
-              handR=("w", 0, 0, 0) if False else Vector((-.405, .735, .56 - .02 * sag)), handL=Vector((-.10, .70, .56 - .02 * sag)), poleR=(-1, .3, .2), poleL=(1, .3, .2), footR=(-.17, 0, .085), footL=(.17, -.02, .085))
+        w.key(f, at=(-.26, 1.0, 0), face=.30, hip=(0, .13, -.185 - .02 * sag), bend=(.80 + .030 * pant + .06 * sag, 0, 0), headr=(-.66 + .03 * pant + .26 * sag, .06, .10), open=.55 + .20 * pant, worry=1, frown=.4, sleepy=.45, squint=.3, shrug=.5 + .35 * pant, blink=blinks(t, (.6, 2.1, b[0] + .5, b[1] - .3)),
+              handR=("w", 0, 0, 0) if False else Vector((-.405, .735, .625 - .015 * sag)), handL=Vector((-.10, .70, .625 - .015 * sag)), poleR=(-1, .3, .2), poleL=(1, .3, .2), footR=(-.17, 0, .085), footL=(.17, -.02, .085))
         sp = K(t, (b[0] - .5, 0), (b[0], 1))
         p.key(f, **act(td, f, 1.1, at=(.42, 1.18, 0), face=-.30, bend=(-.03, 0, 0), headr=(.05, 0, .25 * (1 - sp)), aim=w.headM.translation, aimw=.55, smile=.35 + .35 * K(t, (b[1] - .2, 0), (b[1] + .2, 1)), brow=(.3 * sp, .5 * sp), squint=.25, handL=("c", .13, -.27, 1.20), poleL=(1, .4, -.6), handR=("c", -.24, .02, .93), poleR=(-1, .6, 0), blink=blinks(t, (.9, 2.6, b[1]))))
         put(wh, p.Hc @ T(0, -.155, 1.17), f)

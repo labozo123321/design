@@ -646,6 +646,24 @@ class Head:
             sk.data.foreach_set("co", (v + d).astype(np.float32).ravel())
         self.K = o.data.shape_keys.key_blocks
 
+    def neck_key(self, M, pitch, frame):
+        """M: where a point of the neck would sit, in head space, had the head stayed level. The first pose seen makes the shape; later ones scale it."""
+        if "neck" not in self.K:
+            n = len(self.o.data.vertices)
+            v = np.empty(n * 3, np.float32)
+            self.K["Basis"].data.foreach_get("co", v)
+            v = v.reshape(-1, 3).astype(float)
+            ax = np.hypot(v[:, 0], v[:, 1] - np.interp(-v[:, 2], [0.075, 0.26], [0.024, 0.040]))
+            t = np.clip((-0.105 - v[:, 2]) / 0.105, 0, 1)
+            w = (t * t * (3 - 2 * t) * np.clip((0.075 - ax) / 0.015, 0, 1))[:, None]
+            sk = self.o.shape_key_add(name="neck")
+            sk.slider_min, sk.slider_max = -1.0, 2.0
+            sk.data.foreach_set("co", (v * (1 - w) + (v @ M[:3, :3].T + M[:3, 3]) * w).astype(np.float32).ravel())
+            self.K, self.neck0 = self.o.data.shape_keys.key_blocks, pitch
+        self.K["neck"].value = pitch / self.neck0
+        if frame is not None:
+            self.K["neck"].keyframe_insert("value", frame=frame)
+
     def pose(self, frame=None, blink=0.0, wide=0.0, squint=0.0, look=(0, 0), smile=0.0, frown=0.0, open=0.0, press=0.0, brow=(0, 0), worry=0.0, sleepy=0.0, wink=0.0, round=0.0, spread=0.0, fv=0.0):
         """look = (yaw right-of-character +x, pitch up) in radians; brow = (his right, his left) raise in -1..1"""
         yaw, pit = look

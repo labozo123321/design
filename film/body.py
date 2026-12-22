@@ -319,6 +319,7 @@ class Char:
 
     def __init__(self, S, C, hair=None, hair_color="#2b1b12", s=1.0, hs=1.0, hands=("relax", "relax"), h=0.0065, hh=0.0019, legs=True, hood_up=False):
         self.s, self.hs, self.C, self.S = s, hs, C, S
+        self.tuck = False
         self.name = S["name"]
         self.root = link(bpy.data.objects.new(self.name, None))
         self.head = H.Head(S, hair, hair_color, hh)
@@ -476,6 +477,9 @@ class Char:
         pv = Vector((0, 0.030, -0.105))
         He = Hn @ Matrix.Translation(Vector((0, 0.032 - 0.012, 1.400 + 0.052)) + Vector(headt)) @ R(hr * 0.65) @ Matrix.Scale(hs / 1.0, 4) @ Matrix.Translation(-pv)
         self.headM = He
+        if self.tuck:  # head thrown back over a bent body: the bottom of the neck stays in the collar and the skin between bends
+            Hz = Hc @ Matrix.Translation(Vector((0, 0.032 - 0.012, 1.400 + 0.052))) @ Matrix.Scale(hs, 4) @ Matrix.Translation(-pv)
+            self.head.neck_key(np.array(He.inverted() @ Hz), hr.x, frame)
         for n in "RL":
             sd = SIDE[n]
             sh = Vector(joint("sh", sd)) + Vector((0, 0, 0.03 * shrug))
