@@ -127,23 +127,32 @@ def a01(d, ev):
     put(oc, T(-.17, 1.60, TBL.z + .085) @ R(.0, 0, -.35))
     c = camera(2.2)
     per = max(.62, (d - .1) / 5.2)
+    A0, H0, B0 = Vector((-.90, 1.98, .815)), Vector((-.66, 1.96, .945)), Vector((-.42, 1.93, .815))
+    L0 = Vector((-.40, 2.02, .82))
+
+    def pose(f, t, hr, hl):
+        m.key(f, at=MAT, face=0, bend=(.34, 0, 0), headr=(.42, 0, .15 * wob(t, 3)), handR=hr + Vector((.0, .10, .045)), handL=hl + Vector((.02, .10, .045)), poleR=(-1, .4, -.2), poleL=(1, .4, -.2))
+        return m.hw["R"] @ Vector((.02, -.04, -.10)) + Vector((0, -.01, -.004))
+
+    pick, drop = pose(0, 0, A0, L0), pose(0, 0, B0, L0)
 
     def fr(f, t):
         i = min(5, int(t / per))
         u = (t - i * per) / per
-        A0, H0, B0 = Vector((-.90, 1.98, .815)), Vector((-.66, 1.96, .945)), Vector((-.42, 1.93, .815))
-        k1, k2 = K(u, (.0, 0), (.30, 1)), K(u, (.62, 0), (.92, 1))
-        hr = A0.lerp(H0, k1).lerp(B0, k2)
-        hl = Vector((-.40, 2.02, .82)).lerp(H0 + Vector((.09, .02, 0)), k1 * (1 - k2))
-        m.key(f, at=MAT, face=0, bend=(.34, 0, 0), headr=(.42, 0, .15 * wob(t, 3)), handR=hr + Vector((.0, .10, .045)), handL=hl + Vector((.02, .10, .045)), poleR=(-1, .4, -.2), poleL=(1, .4, -.2))
+        k1, k2, k3 = K(u, (.0, 0), (.26, 1)), K(u, (.42, 0), (.66, 1)), K(u, (.68, 0), (1, 1))
+        hr = A0.lerp(H0, k1).lerp(B0, k2).lerp(A0, k3) + Vector((0, .02, .075)) * math.sin(math.pi * k3)
+        hl = L0.lerp(H0 + Vector((.09, .02, 0)), k1 * (1 - k2))
+        lp = pose(f, t, hr, hl)
         for q, p in enumerate(mov):
-            if q == i:
-                lp = m.hw["R"] @ Vector((.02, -.04, -.10))
-                put(p, Matrix.Translation(lp + Vector((.02 * k1, -.01, -.004))) @ R(1.05 * k1 * (1 - k2) + .10, 0, .10 * math.sin(q * 3)), f)
-            elif q < i:
-                put(p, T(B0.x + .02 * math.sin(q * 4), B0.y - .09 - .02 * math.cos(q * 5), TBL.z + .052 + .002 * q) @ R(0, 0, PI + .5 * math.sin(q * 5)), f)
+            yaw = .10 * math.sin(q * 3)
+            if q == i and u < .66:
+                put(p, Matrix.Translation(lp + Vector((.02 * k1, 0, 0))) @ R(1.05 * k1 * (1 - k2) + .10, 0, yaw), f)
+            elif q <= i:  # let go: it settles on the pile over the next few frames
+                g = K((t - (q + .66) * per) / .12, (0, 0), (1, 1))
+                a = Vector((drop.x + .02, drop.y, drop.z))
+                put(p, Matrix.Translation(a.lerp(Vector((a.x + .012 * math.sin(q * 4), a.y - .012, TBL.z + .052 + .002 * q)), g)) @ R(.10 * (1 - g), 0, yaw + .22 * math.sin(q * 5) * g), f)
             else:
-                put(p, T(A0.x - .01 * q, A0.y - .08, TBL.z + .060 - .002 * q) @ R(0, 0, PI + .3 * math.sin(q * 5)), f)
+                put(p, Matrix.Translation(Vector((pick.x, pick.y, pick.z - .003 * (q - i)))) @ R(.10, 0, yaw), f)
         cam_key(c, f, K(t, (0, (-1.10, 1.10, 1.24)), (d, (-.80, 1.08, 1.17)), e=lin), K(t, (0, (-.72, 1.86, .82)), (d, (-.56, 1.86, .83)), e=lin), 40, (-.62, 1.90, .85), seed=3, hand=.5)
 
     return fr
@@ -291,12 +300,27 @@ def a07(d, ev):
     """nobody has to be cruel. they just have to not know"""
     sets.hallway()
     w = cast.wes(("pinch", "fist"), hood_up=True)
-    ks = [cast.kid(i, h=.0068, hh=.0021) if i < 2 else cast.kid(i) for i in range(5)]
+    ks, own = [], []
+    for i in range(5):
+        had = set(bpy.data.objects)
+        ks.append(cast.kid(i, h=.0068, hh=.0021) if i < 2 else cast.kid(i))
+        own.append([o for o in bpy.data.objects if o not in had and o.type != "EMPTY"])
     t1, t2 = talk(ev, "kid1"), talk(ev, "kid2")
     # (lane x, start y, direction, speed, phase)
     lanes = [(-0.62, 7.6, -1, 1.95, .1), (0.74, 6.9, -1, 1.75, .6), (0.52, -0.6, 1, 1.35, .3), (-0.84, 0.6, 1, 1.25, .8), (0.92, 9.2, -1, 1.8, .45)]
     straps = []
     fill = light("AREA", (0, 0, 0), (0, 1, 0), 19, "#fff0da", 0.7)
+    fill2 = light("AREA", (0, 0, 0), (0, 1, 0), 19, "#fff0da", 0.7)  # the same light for the boy who overtakes: it comes up slowly as he walks into it
+    late = bpy.data.collections.new("late")
+    for o in own[2]:
+        late.objects.link(o)
+    fill2.light_linking.receiver_collection = late
+    rest = bpy.data.collections.new("rest")
+    for o in own[2]:
+        rest.objects.link(o)
+    fill.light_linking.receiver_collection = rest
+    for x in rest.collection_objects:
+        x.light_linking.link_state = "EXCLUDE"
     w.hands[1].children[0].hide_render = True  # in his pocket
     c = camera(2.2)
     hoodt = 99
@@ -328,10 +352,12 @@ def a07(d, ev):
             sw2 = qq.pop("swing")
             k.key(f, at=(x, y0 + s * v * t, 0), face=0 if s < 0 else PI, smile=.7, open=.25 + .25 * math.sin(t * 9 + i), aim=None, headr=(0, 0, (.35 if x < 0 else -.35) * (1 if i % 2 else .3)),
                   handR=("c", -.23, -.04 - .17 * sw2, .87), handL=("c", .23, -.04 + .17 * sw2, .87), blink=blinks(t, (.5 + i * .4, 2.2 + i * .3)), **qq)
-        fill.location = (.45, y - 1.25, 1.62)
-        look(fill, (0, y, 1.45))
-        fill.keyframe_insert("location", frame=f)
-        fill.keyframe_insert("rotation_quaternion", frame=f)
+        for q_ in (fill, fill2):
+            q_.location = (.45, y - 1.25, 1.62)
+            look(q_, (0, y, 1.45))
+            q_.keyframe_insert("location", frame=f)
+            q_.keyframe_insert("rotation_quaternion", frame=f)
+        kv(fill2.data, "energy", 19 * K(t, (1.72, 0), (2.95, 1)), f)
         dist = K(t, (0, 2.00), (k3, 1.30), (d, 1.02))
         cam_key(c, f, (0.16 + 0.10 * math.sin(t * 1.1), y - dist, 1.36 + 0.012 * math.sin(t * 6.1)), (0.03, y, 1.37), K(t, (0, 34), (d, 38)), (0, y - 0.08, 1.45), seed=9, hand=1.6)
 
@@ -476,7 +502,7 @@ def a12(d, ev):
     base = Matrix.Translation((-.56, 2.03, TBL.z + .034)) @ R(0, 0, PI + .07)
     put(p, base)
     D = drawing.Drawing(p)
-    k, sm = -.6, ev["smile"]
+    k, sm = -.6, ev["smile"]  # the camera is already moving in when we cut to it
     D.schedule(dict(head=(-9, -8), hair=(-8, -7), body=(-7, -6), arm=(-6, -5), phone=(-5, -4), eyes=(.02, sm - .50), smile=(sm - .32, sm + .50)))
     mk = drawing.marker()
     pen = R(-.62, 0, 0) @ R(0, .55, 0)
@@ -503,8 +529,8 @@ def a12(d, ev):
         w0 = base @ Vector((.022, -.004, 0))
         w1 = base @ Vector((.046, -.004, 0))
         w2 = base @ Vector((.047, .013, 0))
-        q = Vector(K(t, (0, tuple(w0)), (k - .3, tuple(w1)), (sm - .5, tuple(w1)), (sm + .35, tuple(w2))))
-        r = K(t, (0, (.03, .200, .245)), (k - .2, (.015, .125, .165)), (sm - .5, (.0, .118, .155)), (sm + .4, (-.012, .066, .092)), (d, (-.016, .060, .086)))
+        q = Vector(K(t, (sm - .5, tuple(w1)), (sm + .35, tuple(w2))))
+        r = K(t, (k - .2, (.015, .125, .165)), (sm - .5, (.0, .118, .155)), (sm + .4, (-.012, .066, .092)), (d, (-.016, .060, .086)))
         cam_key(c, f, q + Vector(r), q, 33, q, seed=3, hand=.16)
 
     show(j.head.e, False, 0)
@@ -670,6 +696,16 @@ def a19(d, ev):
     w2.e.parent = w.head.e
     front = [o for o in w.head.e.children_recursive if o.type == "CURVES" and o not in keep]
     big = max(front, key=lambda o: len(o.data.points))
+    # same strands, one groom per frame between the two, so it really moves back under his hand
+    import inspect
+    sw = ev["sw"]
+    f0, f1 = round((sw - .12) * FPS), round((sw + .38) * FPS)
+    mids = {}
+    for g in range(f0 + 1, f1):
+        b = K(g, (f0, 0.0), (f1, 1.0))
+        P, ra = H.cached(f"wesmid{b:.4f}" + repr(sorted(S.items(), key=lambda q: q[0])) + inspect.getsource(H.wes_hair) + inspect.getsource(H.groom), lambda: H.wes_hair(S, back=b))
+        mids[g] = H.curves_obj("mid", P, ra, H.hair_mat(cast.BR))
+        mids[g].parent = w2.e
     moon = light("AREA", (-.95, 3.35, 1.95), (.30, 2.3, 1.45), 34, "#8fb2ff", .8)
     warm = light("AREA", (1.6, 1.3, 1.9), (.35, 2.3, 1.45), 5.0, "#ffcf9e", .5)
     c = camera(2.2)
@@ -683,15 +719,14 @@ def a19(d, ev):
         kv(L2.data, "energy", 14 * (1 - cl), f)
         up = K(t, (sw - .75, 0), (sw - .12, .55), (sw + .32, 1), (sw + .75, 1), (sw + 1.35, 1.6))
         hp = K(up, (0, (-.20, -.06, .87)), (.55, (-.10, -.235, 1.545)), (1, (-.105, -.045, 1.665)), (1.6, (-.20, -.05, .90)), e=lin)
-        done = t >= sw
         dec = K(t, (pic - .4, 0), (pic + .3, 1))
         w.key(f, at=at, face=PI + .55 - .10 * dec, bend=(.12 - .10 * dec, 0, 0), headr=(.20 - .20 * dec - .06 * K(t, (sw - .1, 0), (sw + .3, 1)), .03 * wob(t, 2, .6), .04 * wob(t, 3, .5)), look=(.0, -.22 + .24 * dec), sleepy=.25 * (1 - dec), worry=.55 * (1 - .7 * dec), press=.35, frown=.12, brow=(-.15 * dec, -.15 * dec), handR=("c", *hp), poleR=(-1, .1, -.35),
               blink=blinks(t, (.7, sw - .02, real + .55)))
-        big.hide_render = done
-        big.keyframe_insert("hide_render", frame=f)
+        kv(big, "hide_render", f > f0, f)
         for o in keep:
-            o.hide_render = not done
-            o.keyframe_insert("hide_render", frame=f)
+            kv(o, "hide_render", f < f1, f)
+        for g, o in mids.items():
+            kv(o, "hide_render", f != g, f)
         fc = w.headM @ Vector((0, -.09, .012))
         pos = Vector(K(t, (0, (-.42, 3.32, 1.42)), (d, (-.14, 3.06, 1.49))))
         cam_key(c, f, pos, w.headM @ Vector((0, -.04, -.010)), K(t, (0, 34), (d, 46)), fc, seed=8, hand=.8)
