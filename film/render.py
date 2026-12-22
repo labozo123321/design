@@ -22,7 +22,7 @@ os.makedirs(a.out, exist_ok=True)
 fs = [f for f in fs if not os.path.exists(f"{a.out}/{f:04d}.png")]
 if not fs:
     print("nothing to do"); sys.exit()
-BLUR = {"a01", "a06"}  # only where hands or the camera are fast
+BLUR = {"a01": 0.12, "a06": 0.45}  # shutter, only where hands (short: the first shot must read sharp) or the camera are fast
 t0 = time.time()
 reset()
 fr = getattr(shots, a.shot)(n / FPS, s["ev"])
@@ -34,6 +34,7 @@ for f in every:
 # keyed samples are one per frame: straight lines between them
 t2 = time.time()
 sc = settings(a.pct, a.spp, FPS, blur=a.shot in BLUR and not a.noblur)
+sc.render.motion_blur_shutter = BLUR.get(a.shot, 0.45)
 print(a.shot, "build", round(t1 - t0, 1), "keys", round(t2 - t1, 1), flush=True)
 for f in fs:
     sc.frame_set(f)

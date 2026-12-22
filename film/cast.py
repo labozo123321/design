@@ -156,7 +156,7 @@ def young_wes(hands=("relax", "relax")):
 
 def june(hands=("relax", "relax")):
     S = H.spec(name="june", skin="#cd9470", w=1.04, jaw=1.03, chin=0.9, cheek=1.22, nose=0.62, nose_w=0.85, eye_r=0.0315, eye=(0.0405, -0.069, 0.004), freckles=34, iris="#6b4a2a", brow_w=0.7, lash=1.2, flush=0.5, lips=0.85, seed=5)
-    C = dict(top="#e9a820", pants="#4a6fa5", shoe="#d4473a", sleeve="long", collar=True, loose=0.98, fat=0.96, seed=4)
+    C = dict(top="#e9a820", pants="#4a6fa5", shoe="#d4473a", sleeve="long", collar=False, loose=0.98, fat=0.96, seed=4)
     c = Char(S, C, sleek(n=9000), BR, s=0.66, hs=1.46, hands=hands)
     for s in (-1, 1):
         o = tail((s * 0.088, 0.060, 0.098), (s * 0.9, 0.35, 0.45), 0.13, color=BR, seed=3 + s, curl=0.006)

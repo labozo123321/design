@@ -580,6 +580,7 @@ def a09(d, ev):
 def june_close(d, ev, line, up_t, kind):
     sets.kitchen("evening")
     j = cast.june(("pinch", "pinch"))
+    j.tuck = True
     many(44, 3)
     light("AREA", (.45, 1.05, 1.65), (-.5, 2.3, 1.15), 5, "#ffd9ac", .4)
     p = drawing.print_("p_group.png")

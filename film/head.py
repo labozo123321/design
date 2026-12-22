@@ -646,8 +646,8 @@ class Head:
             sk.data.foreach_set("co", (v + d).astype(np.float32).ravel())
         self.K = o.data.shape_keys.key_blocks
 
-    def neck_key(self, M, pitch, frame):
-        """M: where a point of the neck would sit, in head space, had the head stayed level. The first pose seen makes the shape; later ones scale it."""
+    def neck_key(self, M, k, frame, slim=1.0):
+        """M: where a point of the neck sits, in head space, when the head goes back but the neck stays put. k: how far back the head is, 1 = the pose M was made for."""
         if "neck" not in self.K:
             n = len(self.o.data.vertices)
             v = np.empty(n * 3, np.float32)
@@ -659,8 +659,13 @@ class Head:
             sk = self.o.shape_key_add(name="neck")
             sk.slider_min, sk.slider_max = -1.0, 2.0
             sk.data.foreach_set("co", (v * (1 - w) + (v @ M[:3, :3].T + M[:3, 3]) * w).astype(np.float32).ravel())
-            self.K, self.neck0 = self.o.data.shape_keys.key_blocks, pitch
-        self.K["neck"].value = pitch / self.neck0
+            if slim < 1:  # a big head brings a neck wider than the collar: narrow it where it goes in
+                a = np.column_stack([np.zeros(n), np.interp(-v[:, 2], [0.075, 0.26], [0.024, 0.040]), v[:, 2]])
+                sk = self.o.shape_key_add(name="slim")
+                sk.data.foreach_set("co", (v + (a - v) * w * (1 - slim)).astype(np.float32).ravel())
+                sk.value = 1.0
+            self.K = self.o.data.shape_keys.key_blocks
+        self.K["neck"].value = max(-1.0, min(2.0, k))
         if frame is not None:
             self.K["neck"].keyframe_insert("value", frame=frame)
 
