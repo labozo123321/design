@@ -147,6 +147,13 @@ def wes(hands=("relax", "relax"), hood_up=False, back=0.0, top="#56616f", hoodie
     return Char(S, C, hr, BR, hs=1.10, hands=hands, hood_up=hood_up)
 
 
+def young_wes(hands=("relax", "relax")):
+    """fourteen: no hood, no hair to hide behind"""
+    S = H.spec(name="wesy", skin="#c68b66", bags=0.35, w=1.0, jaw=0.95, cheek=1.05, nose=1.02, iris="#6b4a2a", freckles=10, seed=3)
+    C = dict(top="#1d1f25", pants="#17181c", shoe="#111114", collar=True, loose=1.0)
+    return Char(S, C, crop(0.030, 0.050, n=11000, fwd=-0.7), BR, s=0.93, hs=1.14, hands=hands)
+
+
 def june(hands=("relax", "relax")):
     S = H.spec(name="june", skin="#cd9470", w=1.04, jaw=1.03, chin=0.9, cheek=1.22, nose=0.62, nose_w=0.85, eye_r=0.0315, eye=(0.0405, -0.069, 0.004), freckles=34, iris="#6b4a2a", brow_w=0.7, lash=1.2, flush=0.5, lips=0.85, seed=5)
     C = dict(top="#e9a820", pants="#4a6fa5", shoe="#d4473a", sleeve="long", collar=True, loose=0.98, fat=0.96, seed=4)
@@ -158,9 +165,11 @@ def june(hands=("relax", "relax")):
     return c
 
 
-def mom(hands=("relax", "relax")):
+def mom(hands=("relax", "relax"), black=False):
     S = H.spec(name="mom", skin="#c68b66", w=0.96, jaw=0.92, chin=0.85, cheek=1.02, nose=0.9, nose_w=0.85, bags=0.45, iris="#5b3f22", brow_w=0.65, lash=1.5, lips=1.12, lipc="#b0564f", ear=0.9, seed=7)
     C = dict(top="#5f9ea6", pants="#5f9ea6", shoe="#efece6", sleeve="short", rib=False, hem=0.84, loose=0.99, collar=True)
+    if black:  # the night before the funeral
+        C.update(top="#1b1c21", pants="#17181c", sleeve="long", rib=True, hem=0.885)
     c = Char(S, C, sleek(n=11000), BR, s=0.955, hs=1.06, hands=hands)
     o = bun((0, 0.145, 0.105), 0.046, BR)
     o.parent = c.head.e
@@ -173,9 +182,11 @@ def dee(hands=("relax", "relax")):
     return Char(S, C, curly(0.095, 9000, 0.012), "#8a3a1c", s=0.95, hs=1.08, hands=hands)
 
 
-def grandpa(hands=("relax", "relax")):
+def grandpa(hands=("relax", "relax"), black=False):
     S = H.spec(name="gramps", skin="#b97e5a", w=1.0, jaw=1.08, chin=1.2, cheek=0.95, nose=1.4, nose_w=1.25, bags=0.6, iris="#4a4038", brow="#b8b2a8", brow_w=1.5, ear=1.25, lash=0, seed=9)
     C = dict(top="#8c4b36", pants="#6f6552", shoe="#4a3a2c", collar=True, loose=1.05, fat=1.08, seed=6)
+    if black:
+        C.update(top="#26262c", pants="#1c1c20")
     return Char(S, C, crop(0.018, 0.014, n=6000), "#d8d4cc", s=0.98, hs=1.06, hands=hands)
 
 

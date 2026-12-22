@@ -52,10 +52,17 @@ def head_f(S):
         # sockets
         d = smax(d, -ell(q, (ex, ey - 0.012, ez), (er * 1.055, er * 1.12, er * 1.02)), 0.007)
         # the cheek comes up to meet the lower lid, so only a thin rim of it shows; tired eyes keep a pouch
-        a = 0.60 + 0.23 * S["bags"]
+        a = 0.60 + 0.05 * S["bags"]
         e = q - A((ex, ey, ez))
         fill = smax(length(e) - er * 1.150, (e[:, 2] * math.cos(0.30) + e[:, 1] * math.sin(0.30) * 0.35 + er * 1.15 * math.sin(a)), 0.006)
         d = smin(d, fill, 0.011)
+        if S["bags"] > 0.3:  # the bag itself is skin: a soft swelling with a fold under it
+            b = S["bags"]
+            arc = e[:, 2] + er * (1.10 - 0.22 * (e[:, 0] / er) ** 2)
+            on = np.exp(-(e[:, 0] / (er * 0.80)) ** 4) * (e[:, 1] < 0)
+            d = d - 0.0032 * b * np.exp(-(arc / (er * 0.20)) ** 2) * on
+            d = d + 0.0030 * b * np.exp(-((arc + er * 0.36) / (er * 0.095)) ** 2) * on
+            d = d + 0.0011 * b * np.exp(-((arc + er * 0.60 + 0.10 * e[:, 0]) / (er * 0.07)) ** 2) * on
         # nose
         ns, nw = S["nose"], S["nose_w"]
         d = smin(d, cap(p, (0, -0.088, 0.016), (0, -0.094 - 0.026 * ns, -0.026), 0.0085, 0.0125 * nw), 0.018)
@@ -168,19 +175,25 @@ def skin_mat(S, face=True):
         col = g.mix(g.math("MULTIPLY", g.attr("freck"), 0.6), col, tuple(c * A((0.5, 0.32, 0.22))))
         col = g.mix(g.math("MULTIPLY", g.attr("white"), 0.55), col, "#f1dcb4")
         col = g.mix(g.math("MULTIPLY", g.attr("lip"), 0.62), col, S["lipc"])
-        col = g.mix(g.attr("inside"), col, "#2a0d0f")
+        col = g.mix(g.attr("inside"), col, "#4a1a1a")
         o = g.math("MULTIPLY", g.attr("oil"), 0.24 if S["acne"] else 0.10)
         o = g.math("ADD", o, g.math("MULTIPLY", g.attr("lip"), 0.16))
         rough = g.math("SUBTRACT", 0.54, o)
     # pores: small pits, uneven oil, and the blotchy blood under the skin that keeps it from being plastic
     vo = g.n("ShaderNodeTexVoronoi", {"feature": "F1"}, Vector=g.coord("Object"), Scale=430.0).outputs[0]
     pit = g.math("ADD", g.math("MULTIPLY", g.math("POWER", vo, 0.6), 1.0), g.math("MULTIPLY", g.noise(900, 2), 0.35))
-    pores = g.bump(pit, 0.30, 0.0011)
+    if face:  # lips: fine upright creases
+        cr = g.noise(1.0, 3, vec=g.mapv(g.coord("Object"), (520, 60, 70)), rough=0.6)
+        pit = g.math("ADD", pit, g.math("MULTIPLY", g.math("MULTIPLY", g.attr("lip"), cr), 1.0))
+        col = g.mix(g.math("MULTIPLY", g.math("MULTIPLY", g.attr("lip"), g.math("SUBTRACT", 0.52, cr, clamp=True)), 1.3), col, tuple(c * A((0.42, 0.20, 0.18))))
+    fine = g.noise(1500, 2)
+    col = g.mix(g.math("MULTIPLY", g.math("SUBTRACT", 0.36, vo, clamp=True), 0.62), col, tuple(c * A((0.60, 0.40, 0.34))))
+    pores = g.bump(g.math("ADD", pit, g.math("MULTIPLY", fine, 0.25)), 0.42, 0.0011)
     blot = g.noise(46, 4, rough=0.65)
     col = g.mix(g.math("MULTIPLY", g.math("SUBTRACT", blot, 0.44, clamp=True), 1.3), col, tuple(np.minimum(1, c * A((1.0, 0.62, 0.52)))))
     mot = g.math("MULTIPLY", g.math("SUBTRACT", g.noise(120, 3), 0.5), 0.26)
     rough = g.math("ADD", rough, mot)
-    g.pbr(Base_Color=col, Roughness=rough, Subsurface_Weight=0.22, Subsurface_Radius=(0.012, 0.004, 0.002), Subsurface_Scale=1.0, Normal=pores, Sheen_Weight=0.16, Sheen_Roughness=0.35, Specular_IOR_Level=0.45)
+    g.pbr(Base_Color=col, Roughness=rough, Subsurface_Weight=0.34, Subsurface_Radius=(0.012, 0.004, 0.002), Subsurface_Scale=1.0, Normal=pores, Sheen_Weight=0.16, Sheen_Roughness=0.35, Specular_IOR_Level=0.45)
     MATS[k] = g.m
     return g.m
 
@@ -196,16 +209,55 @@ def eye_mat(iris):
     r = g.math("SQRT", g.math("ADD", g.math("POWER", sep.outputs[0], 2.0), g.math("POWER", sep.outputs[2], 2.0)))
     r = g.math("ADD", r, g.math("MULTIPLY", g.math("GREATER_THAN", sep.outputs[1], 0.0), 2.0))
     ang = g.math("ARCTAN2", sep.outputs[0], sep.outputs[2])
-    fib = g.n("ShaderNodeTexNoise", {"noise_dimensions": "1D"}, W=g.math("MULTIPLY", ang, 9.0), Detail=3.0).outputs[0]
+    fib = g.n("ShaderNodeTexNoise", {"noise_dimensions": "1D"}, W=g.math("MULTIPLY", ang, 15.0), Detail=3.0).outputs[0]
     c = A(srgb(iris))
-    ic = g.ramp(g.math("ADD", g.math("MULTIPLY", r, 1.4), g.math("MULTIPLY", fib, 0.35)), [(0.30, tuple(np.minimum(1, c * 2.4))), (0.62, tuple(c * 1.25)), (0.95, tuple(c * 0.35))])
+    ic = g.ramp(g.math("ADD", g.math("MULTIPLY", r, 1.4), g.math("MULTIPLY", g.math("SUBTRACT", fib, 0.2), 0.62)), [(0.30, tuple(np.minimum(1, c * 2.9))), (0.52, tuple(c * 1.1)), (0.66, tuple(np.minimum(1, c * 1.7))), (0.90, tuple(c * 0.22))])
     white = g.ramp(g.math("MULTIPLY", r, 1.0), [(0.5, "#ece6df"), (0.95, "#d9b9a8")])
+    vein = g.math("ABSOLUTE", g.math("SUBTRACT", g.noise(3.2, 5, rough=0.62), 0.5))
+    vein = g.math("MULTIPLY", g.math("SUBTRACT", 0.016, vein, clamp=True), g.math("MULTIPLY", g.math("SUBTRACT", r, 0.55, clamp=True), 60.0))
+    white = g.mix(g.math("MINIMUM", vein, 0.42), white, "#b5564a")
     col = g.mix(g.math("SMOOTH_MIN", 1.0, g.math("MULTIPLY", g.math("SUBTRACT", r, 0.50), 28.0), 0.1, True), ic, white)
     pup = g.math("MULTIPLY", g.math("SUBTRACT", r, 0.215), 30.0, clamp=True)
     col = g.mix(pup, "#050304", col)
     g.pbr(Base_Color=col, Roughness=0.32, Coat_Weight=1.0, Coat_Roughness=0.03, Specular_IOR_Level=0.4)
     MATS[k] = g.m
     return g.m
+
+
+def lashes(r, up, k):
+    rr = np.random.default_rng(4 if up else 6)
+    n = 110 if up else 46
+    a = np.sort(rr.uniform(-1.22, 1.22, n)) + 0.0
+    out = np.stack([np.sin(a), -np.cos(a), 0 * a], -1)
+    L = (0.0098 if up else 0.0034) * k * (0.72 + 0.28 * np.cos(a)) * rr.uniform(0.72, 1.08, n)
+    a2 = a * 1.28 + rr.normal(0, 0.07, n)
+    fan = np.stack([np.sin(a2), -np.cos(a2), 0 * a], -1)
+    u = np.linspace(0, 1, 7)[None, :, None]
+    curl = (0.62 * u ** 2 - 0.62 * u) if up else (0.10 * u - 0.35 * u ** 2)
+    P = out[:, None] * r * 1.045 + L[:, None, None] * (fan[:, None] * u * (1 - 0.25 * u) + A((0, 0, 1)) * curl)
+    return curves_obj("lashes", P, 0.00026 * np.linspace(1, 0.25, 7), hair_mat("#120b09", 0.35, 0.1))
+
+
+def fuzz(S, f, n=9000):
+    """the down on a cheek: nearly invisible head on, a soft bright edge against the light"""
+    r = np.random.default_rng(12)
+    d = r.normal(size=(n * 2, 3))
+    d /= length(d)[:, None]
+    d = d[(d[:, 1] < 0.25) & (d[:, 2] < 0.55)][:n]
+    p = A((0, -0.01, -0.02)) + d * 0.17
+    for _ in range(60):
+        p -= d[: len(p)] * np.clip(f(p), -0.004, 0.012)[:, None] * 0.8
+    ex, ey, ez = S["eye"]
+    q = np.abs(p[:, 0])
+    ok = (np.abs(f(p)) < 0.001) & (np.hypot(q - ex, p[:, 2] - ez) > 0.040) & ~((q < 0.036) & (np.abs(p[:, 2] + 0.072) < 0.018)) & (p[:, 2] > -0.14)
+    p = p[ok]
+    nn = grad(f, p)
+    g = A((0, 0.25, -1.0)) + 0.5 * r.normal(size=p.shape)
+    g -= (g * nn).sum(-1)[:, None] * nn
+    g /= length(g)[:, None]
+    L = r.uniform(0.0018, 0.0042, len(p))[:, None, None]
+    u = np.linspace(0, 1, 4)[None, :, None]
+    return p[:, None] - 0.0002 * nn[:, None] + L * (nn[:, None] * (0.75 * u - 0.30 * u ** 2) + g[:, None] * u ** 1.4 * 0.8), 0.00007 * np.linspace(1, 0.4, 4)
 
 
 def lid(er, up, S, lash):
@@ -243,10 +295,11 @@ def lid(er, up, S, lash):
         for j, t in enumerate(s):
             rad = r * 1.052
             sp.points[j].co = (math.sin(t) * rad, -math.cos(t) * rad, 0.0, 1)
-            sp.points[j].radius = 0.0011 * lash * (0.35 + 0.65 * math.cos(t * 1.0) ** 0.5 if abs(t) < 1.5 else 0.2)
+            sp.points[j].radius = 0.0007 * lash * (0.35 + 0.65 * math.cos(t * 1.0) ** 0.5 if abs(t) < 1.5 else 0.2)
         cu.materials.append(MATS[("lash",)])
         l = link(bpy.data.objects.new("lash", cu))
         l.parent = o
+    lashes(r, up, max(0.55, lash) if up else 0.5).parent = o
     if not up:
         # the wet line where the lid meets the eye
         if ("tear",) not in MATS:
@@ -352,6 +405,7 @@ def scalp_points(S, n, seed, line=None):
 
 def groom(S, style, n=9000, k=12, seed=3, clumps=260, clump=0.75, frizz=0.004, line=None, rad=0.00055):
     """grow strands: style(root) -> (initial dir, comb dir, length, stiffness 0..1). Returns (n, k, 3) points."""
+    n, clumps, rad = int(n * 2.4), int(clumps * 2.6), rad * 0.58  # fine strands, small locks
     f = skull(S)
     root, r = scalp_points(S, n, seed, line)
     d0, comb, L, stiff = style(root, r)
@@ -393,7 +447,10 @@ def groom(S, style, n=9000, k=12, seed=3, clumps=260, clump=0.75, frizz=0.004, l
     lead = P[cg]
     off = (P[:, :1] - lead[:, :1])
     tgt = lead + off * (1 - u) ** 1.2
-    P = P * (1 - clump * u ** 0.8) + tgt * clump * u ** 0.8
+    fly = (r.uniform(size=n) < 0.045)[:, None, None]
+    ck = clump * r.uniform(0.55, 1.0, n)[:, None, None] * np.where(fly, 0.1, 1.0)
+    P = P * (1 - ck * u ** 0.8) + tgt * ck * u ** 0.8
+    P += fly * u ** 1.3 * (0.010 * r.normal(size=(n, 1, 3)) + A((0, 0, 0.004)))
     P += frizz * u * np.cumsum(r.normal(size=P.shape), 1) / math.sqrt(k)
     ra = rad * (1.0 - 0.65 * np.linspace(0, 1, k) ** 2)
     return P, ra
@@ -406,11 +463,12 @@ class Head:
         self.S = S
         S["_acne"] = acne_pts(S)
         sig = repr({k: v for k, v in S.items() if k not in ("skin", "iris", "brow", "lipc", "name", "flush", "bags", "freckles")})
-        v, t, at = mesh("head6" + sig, head_f(S), (-0.135, -0.150, -0.25), (0.135, 0.150, 0.165), h, paint(S))
+        v, t, at = mesh("head7" + sig, head_f(S), (-0.135, -0.150, -0.25), (0.135, 0.150, 0.165), h, paint(S))
         self.e = link(bpy.data.objects.new(S["name"] + "_head", None))
         self.o = meshobj("head", v, t, skin_mat(S), at)
         self.o.parent = self.e
         self.shapes(v)
+        self.teeth()
         self.eyes, self.lids = [], []
         ex, ey, ez = S["eye"]
         me = bpy.data.meshes.new("eye")
@@ -434,7 +492,7 @@ class Head:
         self.brows = []
         if brows:
             r = np.random.default_rng(5)
-            n = 300
+            n = 480
             for s in (-1, 1):
                 a = r.uniform(0, 1, n)
                 x = 0.014 + a * 0.050
@@ -450,9 +508,11 @@ class Head:
                 P += nn[:, None] * (0.0012 + 0.0022 * np.sin(np.linspace(0, 1, 5) * 3.0))[None, :, None]
                 P -= A((0.036, -0.092, 0.048))
                 P[..., 0] *= s
-                o = curves_obj("brow", P, 0.00055 * np.linspace(1, 0.4, 5), hair_mat(S["brow"]))
+                o = curves_obj("brow", P, 0.00030 * np.linspace(1, 0.3, 5), hair_mat(S["brow"]))
                 o.parent, o.location = self.e, (s * 0.036, -0.092, 0.048)
                 self.brows.append((o, s))
+        fp, fr = cached("fuzz1" + sig, lambda: fuzz(S, head_f(dict(S, _acne=[]))))
+        curves_obj("fuzz", fp, fr, hair_mat(tuple(np.minimum(1, A(srgb(S["skin"])) * 1.5 + 0.12)), 0.45, 0.1)).parent = self.e
         self.hair = None
         if hair is not None:
             import inspect
@@ -461,6 +521,67 @@ class Head:
             self.hair.parent = self.e
             self.hairP = P
         self.pose()
+
+    def teeth(self):
+        """a real row of upper teeth, a lower row on the jaw, gums and a tongue"""
+        if ("tooth",) not in MATS:
+            for k, c, r, s in ((("tooth",), "#e9dfcb", 0.22, 0.25), (("gum",), "#b4564f", 0.30, 0.3), (("tongue",), "#b85f5c", 0.38, 0.3)):
+                g = N(k[0])
+                g.pbr(Base_Color=c, Roughness=r, Coat_Weight=0.35, Coat_Roughness=0.1, Subsurface_Weight=s, Subsurface_Radius=(0.004, 0.002, 0.001), Subsurface_Scale=1.0)
+                MATS[k] = g.m
+        self.jaw = link(bpy.data.objects.new("jaw", None))
+        self.jaw.parent = self.e
+
+        def arch(top):
+            W = [0.0043, 0.0034, 0.0037, 0.0033, 0.0033] if top else [0.0029, 0.0030, 0.0034, 0.0032, 0.0033]
+            Hh = [0.0062, 0.0056, 0.0061, 0.0050, 0.0048] if top else [0.0050, 0.0050, 0.0054, 0.0048, 0.0046]
+            x = [0.0]
+            out = []
+            for w, h in zip(W, Hh):
+                c = x[-1] + w / 2 * 0.98
+                x.append(x[-1] + w * 0.98)
+                out.append((c, w, h))
+            R_ = 0.0215 if top else 0.0200
+            z0 = -0.0662 if top else -0.0797
+            y0 = -0.0950 if top else -0.0928
+
+            def f(p):
+                q = p.copy()
+                q[:, 0] = np.abs(q[:, 0])
+                d = np.full(len(p), 1.0)
+                for c, w, h in out:
+                    a = c / R_
+                    cx, cy = R_ * math.sin(a), y0 + R_ * 1.25 * (1 - math.cos(a))
+                    u = (q[:, 0] - cx) * math.cos(a) + (q[:, 1] - cy) * math.sin(a)
+                    n_ = -(q[:, 0] - cx) * math.sin(a) + (q[:, 1] - cy) * math.cos(a)
+                    zc = z0 - h / 2 if top else z0 + h / 2
+                    e = A((w * 0.46, 0.0017, h * 0.5)) - 0.0008
+                    dd = np.abs(np.stack([u, n_, q[:, 2] - zc], -1)) - e
+                    dd = length(np.maximum(dd, 0)) + np.minimum(dd.max(-1), 0) - 0.0008
+                    d = np.minimum(d, dd)
+                return d
+            return f
+
+        def gum(top):
+            t = arch(top)
+            z0 = -0.0650 if top else -0.0810
+            y0 = -0.0930 if top else -0.0908
+
+            def f(p):
+                q = np.abs(p[:, 0])
+                R_ = 0.0215 if top else 0.0200
+                a = np.clip(q / R_, 0, 1)
+                cy = y0 + R_ * 1.25 * (1 - np.sqrt(1 - np.minimum(a, 0.95) ** 2))
+                r = np.hypot((p[:, 1] - cy) * 0.8, p[:, 2] - z0) - 0.0030 - 0.0004 * np.sin(q * 1700)
+                return np.maximum(r, q - 0.0175)
+            return f
+        for top in (True, False):
+            par = self.e if top else self.jaw
+            for fn, mt, nm in ((arch(top), ("tooth",), "tooth3"), (gum(top), ("gum",), "gum3")):
+                v, t, _ = mesh(nm + str(top), fn, (-0.022, -0.100, -0.090), (0.022, -0.066, -0.056), 0.00062)
+                meshobj("teeth", v, t, MATS[mt]).parent = par
+        v, t, _ = mesh("tongue3", lambda p: ell(p, (0, -0.0755, -0.0800), (0.0135, 0.0145, 0.0045)) + 0.0010 * np.exp(-(p[:, 0] / 0.0016) ** 2), (-0.016, -0.092, -0.087), (0.016, -0.055, -0.072), 0.0010)
+        meshobj("tongue", v, t, MATS[("tongue",)]).parent = self.jaw
 
     def shapes(self, v):
         o = self.o
@@ -487,7 +608,9 @@ class Head:
         K["frown"] = fr
         op = np.zeros_like(v)
         jawm = np.clip((-0.0715 - z) / 0.012, 0, 1) * np.exp(-((q / 0.050) ** 4)) * np.clip((-y - 0.01) / 0.05, 0, 1)
-        w = np.maximum(mid * np.exp(-(q / 0.026) ** 4) * front, jawm * 0.9)
+        below = np.clip((-0.0735 - z) / 0.010, 0, 1)
+        w = np.maximum(mid * np.exp(-(q / 0.0215) ** 2.6) * front, jawm * 0.9 * below)
+        op[:, 2] += -0.0042 * mid * np.exp(-(q / 0.013) ** 2) * front * np.exp(-((z + 0.077) / 0.010) ** 2)
         op[:, 2] += -0.020 * w
         op[:, 1] += 0.005 * w
         op[:, 2] += 0.0022 * (1 - mid) * G(0, -0.064, 0.02, 0.008)
@@ -498,13 +621,29 @@ class Head:
         pr[:, 1] += 0.0045 * (lipb + lipt)
         pr[:, 2] += 0.0025 * lipb - 0.0020 * lipt
         K["press"] = pr
+        # speech: rounded lips (oo, w), spread lips (ee), lower lip under the teeth (f, v)
+        zone = np.exp(-(q / 0.037) ** 4) * np.exp(-((z + 0.0715) / 0.018) ** 2) * front
+        ro = np.zeros_like(v)
+        ro[:, 0] += -0.40 * x * zone
+        ro[:, 1] += -0.0065 * G(0, -0.0715, 0.024, 0.014)
+        ro[:, 2] += -0.0042 * mid * G(0, -0.078, 0.016, 0.012) + 0.0022 * (1 - mid) * G(0, -0.064, 0.016, 0.010)
+        K["round"] = ro
+        sp = np.zeros_like(v)
+        sp[:, 0] += 0.17 * x * zone
+        sp[:, 1] += 0.0020 * zone
+        sp[:, 2] += -0.0030 * mid * G(0, -0.078, 0.026, 0.010) + 0.0016 * (1 - mid) * G(0, -0.064, 0.026, 0.010) + 0.0015 * corner
+        K["spread"] = sp
+        fv = np.zeros_like(v)
+        fv[:, 1] += 0.0060 * mid * lipb
+        fv[:, 2] += 0.0035 * mid * lipb + 0.0020 * (1 - mid) * lipt
+        K["fv"] = fv
         for k, d in K.items():
             sk = o.shape_key_add(name=k)
             sk.slider_min, sk.slider_max = -1.0, 1.5
             sk.data.foreach_set("co", (v + d).astype(np.float32).ravel())
         self.K = o.data.shape_keys.key_blocks
 
-    def pose(self, frame=None, blink=0.0, wide=0.0, squint=0.0, look=(0, 0), smile=0.0, frown=0.0, open=0.0, press=0.0, brow=(0, 0), worry=0.0, sleepy=0.0, wink=0.0):
+    def pose(self, frame=None, blink=0.0, wide=0.0, squint=0.0, look=(0, 0), smile=0.0, frown=0.0, open=0.0, press=0.0, brow=(0, 0), worry=0.0, sleepy=0.0, wink=0.0, round=0.0, spread=0.0, fv=0.0):
         """look = (yaw right-of-character +x, pitch up) in radians; brow = (his right, his left) raise in -1..1"""
         yaw, pit = look
         for i, o in enumerate(self.eyes):
@@ -520,8 +659,8 @@ class Head:
             ex = 0.036
             o.location = (s * (ex - 0.003 * worry), -0.092 - 0.001 * max(r, 0) - 0.0008, 0.048 + self.S["brow_h"] + 0.0085 * r + 0.002 * worry)
             o.rotation_euler = (0, s * 0.30 * worry + s * -0.10 * min(r, 0) * -1, 0)
-        for k, v in (("smile", smile), ("frown", frown), ("open", open), ("press", press)):
-            self.K[k].value = v
+        for k, v in (("smile", smile), ("frown", frown), ("open", open), ("press", press), ("round", round), ("spread", spread), ("fv", fv)):
+            self.K[k].value = v - (0.085 if k == "open" else 0)  # lips meet at rest
         if frame is not None:
             for o in self.eyes:
                 o.keyframe_insert("rotation_euler", frame=frame)
@@ -531,7 +670,9 @@ class Head:
             for o, _ in self.brows:
                 o.keyframe_insert("rotation_euler", frame=frame)
                 o.keyframe_insert("location", frame=frame)
-            for k in ("smile", "frown", "open", "press"):
+            self.jaw.location = (0, 0.004 * open, -0.0175 * open)
+            self.jaw.keyframe_insert("location", frame=frame)
+            for k in ("smile", "frown", "open", "press", "round", "spread", "fv"):
                 self.K[k].keyframe_insert("value", frame=frame)
 
 

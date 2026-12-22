@@ -85,14 +85,64 @@ def lump(name, c, r, mat, seed=1, amp=0.03, f=7, h=0.012, flat=0.0):
     return o
 
 
-def old_camera(s=1.0):
-    """dad's old film camera, on its worn strap"""
+def counter_img(n):
+    p = os.path.join(TEX, f"count{n}.png")
+    if not os.path.exists(p):
+        im = Image.new("RGB", (512, 512), "#f1ead8")
+        d = ImageDraw.Draw(im)
+        for k in range(-3, 4):
+            a = math.radians(k * 24 - 90)
+            q = n + k
+            c, s_ = math.cos(a), math.sin(a)
+            d.line([(256 + c * 236, 300 + s_ * 236), (256 + c * 206, 300 + s_ * 206)], fill="#1c1a18", width=9 if q % 2 else 13)
+            if q % 2 and 0 < q <= 36:
+                t = Image.new("L", (170, 170), 0)
+                ImageDraw.Draw(t).text((85, 85), str(q), font=font(96 if k else 128, "Nunito-Bold.ttf"), fill=255, anchor="mm")
+                t = t.rotate(-k * 24, resample=Image.BICUBIC)
+                im.paste(Image.new("RGB", t.size, "#b3261e" if q > 34 else "#1c1a18"), (int(256 + c * 140 - 85), int(300 + s_ * 140 - 85)), t)
+        d.polygon([(256, 8), (240, -20), (272, -20)], fill="#b3261e")
+        im.save(p)
+    return p
+
+
+def old_camera(s=1.0, count=35):
+    """dad's old film camera: worn black leatherette, brushed top plate, ridged lens, a frame counter on top. lens to -y"""
     e = link(bpy.data.objects.new("oldcam", None))
-    blk, sil = pbr("#1c1a19", 0.55, bump=(600, 0.4, 0.001)), pbr("#b9b6ae", 0.28, 1.0)
-    P = [cube((0, 0, 0), (0.135, 0.042, 0.060), blk, 0.008), cube((0, 0, 0.036), (0.135, 0.040, 0.014), sil, 0.005), cube((0, -0.002, 0.052), (0.044, 0.036, 0.024), sil, 0.008)]
-    P.append(lathe([(0.0001, 0), (0.030, 0), (0.030, 0.012), (0.027, 0.014), (0.027, 0.034), (0.0225, 0.036), (0.0220, 0.030), (0.0001, 0.026)], pbr("#26241f", 0.3, 0.4), (0.004, -0.02, -0.002), 40, (math.pi / 2, 0, 0)))
-    P.append(lathe([(0.0001, 0), (0.021, 0.001), (0.014, 0.006), (0.0001, 0.008)], pbr("#0c1420", 0.03, coat=1.0), (0.004, -0.046, -0.002), 32, (math.pi / 2, 0, 0)))
-    P += [lathe([(0.0001, 0), (0.010, 0), (0.010, 0.008), (0.0001, 0.008)], sil, (x, 0, 0.043), 24) for x in (-0.05, 0.046)]
+    k = ("leatherette",)
+    if k not in MATS:
+        g = N("leatherette")
+        v = g.n("ShaderNodeTexVoronoi", {"feature": "DISTANCE_TO_EDGE"}, Vector=g.coord("Object"), Scale=620.0).outputs[0]
+        wear = g.noise(30, 5, rough=0.7)
+        g.pbr(Base_Color=g.ramp(wear, [(0.35, "#141211"), (0.62, "#1d1a18"), (0.74, "#4a3a2c")]), Roughness=0.55, Normal=g.bump(g.math("MINIMUM", v, 0.12), 0.9, 0.004))
+        MATS[k] = g.m
+        g = N("brushed")
+        nz = g.noise(1.0, 4, vec=g.mapv(g.coord("Object"), (40, 2600, 2600)))
+        sc = g.noise(55, 6, rough=0.75)
+        g.pbr(Base_Color=g.ramp(sc, [(0.3, "#8f8a7e"), (0.62, "#c4bfb2"), (0.72, "#8a7448")]), Metallic=1.0, Roughness=g.math("ADD", 0.24, g.math("MULTIPLY", nz, 0.16)), Normal=g.bump(nz, 0.12, 0.0006))
+        MATS[("brushed",)] = g.m
+    lea, sil, blk = MATS[k], MATS[("brushed",)], pbr("#121110", 0.32, 0.6)
+    glass = pbr("#0a1220", 0.03, coat=1.0)
+    P = [cube((0, 0, 0), (0.135, 0.040, 0.058), lea, 0.007), cube((0, 0, 0.0355), (0.136, 0.041, 0.015), sil, 0.004), cube((0, 0, -0.0315), (0.136, 0.041, 0.006), sil, 0.002), cube((0.002, -0.001, 0.052), (0.046, 0.037, 0.022), sil, 0.006)]
+    P += [cube((0.002, -0.0195, 0.052), (0.020, 0.003, 0.011), glass, 0.001), cube((0.002, 0.0185, 0.052), (0.013, 0.004, 0.009), glass, 0.001), cube((0.002, 0.004, 0.0640), (0.018, 0.016, 0.0022), blk, 0.0005)]
+    # lens: barrel, two knurled rings, a front rim, the glass
+    P.append(lathe([(0.0001, 0), (0.0295, 0), (0.0295, 0.006), (0.0280, 0.007), (0.0280, 0.040), (0.0262, 0.0415), (0.0240, 0.041), (0.0225, 0.034), (0.0001, 0.030)], blk, (0.004, -0.020, -0.004), 64, (math.pi / 2, 0, 0)))
+    P.append(lathe([(0.0001, 0), (0.0215, 0.001), (0.016, 0.005), (0.008, 0.0072), (0.0001, 0.0078)], glass, (0.004, -0.049, -0.004), 48, (math.pi / 2, 0, 0)))
+    for y0, w_, n_ in ((-0.0275, 0.009, 60), (-0.0440, 0.007, 60)):
+        for a in np.linspace(0, 2 * math.pi, n_, endpoint=False):
+            P.append(cube((0.004 + 0.0284 * math.cos(a), y0, -0.004 + 0.0284 * math.sin(a)), (0.0016, w_, 0.0016), blk, 0, (0, -a, 0)))
+    P.append(lathe([(0.0283, 0), (0.0287, 0.0005), (0.0287, 0.0015), (0.0283, 0.002)], pbr("#d9d2c0", 0.4), (0.004, -0.0345, -0.004), 64, (math.pi / 2, 0, 0)))
+    # rewind crank, speed dial, shutter button, advance lever
+    P.append(lathe([(0.0001, 0), (0.0105, 0), (0.0110, 0.001), (0.0110, 0.0065), (0.0098, 0.0075), (0.0001, 0.0075)], sil, (-0.050, 0, 0.043), 40))
+    P.append(cube((-0.047, 0, 0.0512), (0.016, 0.0035, 0.0018), sil, 0.0006))
+    P.append(lathe([(0.0001, 0), (0.0090, 0), (0.0090, 0.006), (0.0001, 0.0066)], blk, (0.0330, 0.003, 0.043), 40))
+    for a in np.linspace(0, 2 * math.pi, 36, endpoint=False):
+        P.append(cube((0.0330 + 0.0091 * math.cos(a), 0.003 + 0.0091 * math.sin(a), 0.046), (0.0008, 0.0008, 0.0056), blk, 0, (0, 0, a)))
+    P.append(lathe([(0.0001, 0), (0.0045, 0), (0.0045, 0.0035), (0.0036, 0.0040), (0.0036, 0.0064), (0.0001, 0.0060)], sil, (0.0480, -0.011, 0.043), 32))
+    P.append(cube((0.058, 0.013, 0.0462), (0.024, 0.0055, 0.0022), sil, 0.001, (0, 0, -0.5)))
+    # the counter: a printed disc sunk under a small glass
+    P.append(lathe([(0.0058, 0), (0.0076, 0), (0.0076, 0.0022), (0.0066, 0.0028), (0.0058, 0.0020)], sil, (0.0535, 0.0055, 0.0430), 48))
+    dsc = plane((0.0535, 0.0055, 0.0436), 0.0118, 0.0118, image_mat(counter_img(count), 0.05, 0.5), (0, 0, 0))
+    P.append(dsc)
     cu = bpy.data.curves.new("strap", "CURVE")
     cu.dimensions, cu.extrude, cu.bevel_depth = "3D", 0.007, 0.001
     sp = cu.splines.new("BEZIER")
@@ -100,12 +150,41 @@ def old_camera(s=1.0):
     sp.bezier_points.add(len(pts) - 1)
     for b, q in zip(sp.bezier_points, pts):
         b.co, b.handle_left_type, b.handle_right_type = q, "AUTO", "AUTO"
-    cu.materials.append(pbr("#7a3f28", 0.7))
-    P.append(link(bpy.data.objects.new("strap", cu)))
+    cu.materials.append(pbr("#7a3f28", 0.7, bump=(300, 0.5, 0.001)))
+    st = link(bpy.data.objects.new("strap", cu))
+    st.name = "strap"
+    P.append(st)
     for o in P:
         o.parent = e
     e.scale = (s,) * 3
     return e
+
+
+def pendant(e=26, z=1.72):
+    """the lamp over the kitchen table"""
+    lathe([(0.02, 0.17), (0.17, 0.0), (0.165, 0.0), (0.015, 0.165)], pbr("#3c7a78", 0.4), (-0.55, 1.75, z), 40)
+    cyl((-0.55, 1.75, z + 0.15), (-0.55, 1.75, 2.6), 0.005, pbr("#222222", 0.5))
+    lathe([(0.0001, -0.03), (0.02, -0.024), (0.03, 0.0), (0.02, 0.024), (0.0001, 0.03)], emit("#ffd29a", 9), (-0.55, 1.75, z + 0.035), 20)
+    return light("SPOT", (-0.55, 1.75, z + 0.03), (-0.55, 1.75, 0), e, "#ffc684", 0.05, angle=2.35, blend=0.8)
+
+
+def doorway():
+    """the bedroom door, seen from the bed: a dark wall, an open door, a lit hall behind it"""
+    wall = pbr("#4d5f72", 0.9, var=0.05, bump=(60, 0.08, 0.002))
+    x0, x1, h = 0.12, 0.98, 2.05
+    cube(((-1.8 + x0) / 2, -0.05, 1.3), (x0 + 1.8, 0.1, 2.6), wall, 0)
+    cube(((1.8 + x1) / 2, -0.05, 1.3), (1.8 - x1, 0.1, 2.6), wall, 0)
+    cube(((x0 + x1) / 2, -0.05, (2.6 + h) / 2), (x1 - x0, 0.1, 2.6 - h), wall, 0)
+    fr = pbr("#d9d4c8", 0.5)
+    for x in (x0 - 0.035, x1 + 0.035):
+        cube((x, 0.0, h / 2), (0.07, 0.14, h + 0.07), fr, 0.006)
+    cube(((x0 + x1) / 2, 0.0, h + 0.035), (x1 - x0 + 0.14, 0.14, 0.07), fr, 0.006)
+    cube((x1 + 0.02, 0.40, h / 2), (0.04, 0.82, h - 0.02), pbr("#cfc8b8", 0.5), 0.006)
+    hall = pbr("#d8b98a", 0.9, var=0.05)
+    cube((0.5, -1.65, 1.3), (3.2, 0.1, 2.6), hall, 0)
+    cube((0.5, -0.85, -0.05), (3.2, 1.6, 0.1), wood("#6b4a34", 0.8, key="fl"), 0)
+    cube((0.5, -0.85, 2.65), (3.2, 1.6, 0.1), hall, 0)
+    light("AREA", (0.1, -0.95, 2.5), (0.45, -0.75, 0), 26, "#ffbe78", 0.6)
 
 
 def frame_pic(c, w, h, img, rot=(math.pi / 2, 0, 0), col="#2f2a26", emi=0):

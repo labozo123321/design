@@ -11,6 +11,43 @@ from sets import TEX, font
 from anim import *
 
 PI = math.pi
+_TL = {}
+
+
+def talk(ev, who):
+    """the mouth of one character while they speak: f -> dict, from the take that is in the film"""
+    import json
+    if not _TL:
+        _TL.update(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "timeline.json"))))
+    L = [m for m in _TL["mouth"] if m["who"] == who]
+
+    def g(f):
+        F = f + ev["f0"]
+        for m in L:
+            k = F - m["f0"]
+            if 0 <= k < len(m["v"]):
+                return m["v"][k]
+        return None
+    return g
+
+
+def act(m, f, amt=1.0, **k):
+    """lay speech over an expression: lips take over, the brow and head follow the stress of the line"""
+    v = m(f)
+    if v is None:
+        return k
+    o, r, s, p, fv, on, e = v
+    a = on
+    k["open"] = k.get("open", 0) * (1 - a) + o * amt * a
+    k["press"] = k.get("press", 0) * (1 - a) + p * a
+    k["round"], k["spread"], k["fv"] = r * a, s * a * .8, fv * a
+    k["smile"] = k.get("smile", 0) * (1 - .35 * a)
+    k["frown"] = k.get("frown", 0) * (1 - .4 * a)
+    b = k.get("brow", (0, 0))
+    k["brow"] = (b[0] + .22 * e * a, b[1] + .22 * e * a)
+    h = k.get("headr", (0, 0, 0))
+    k["headr"] = (h[0] - .035 * (e - .4) * a, h[1], h[2])
+    return k
 SIT = dict(hip=(0, 0, -0.27), footR=(-0.11, -0.40, 0.085), footL=(0.11, -0.38, 0.085))
 
 
@@ -45,44 +82,6 @@ def kv(o, path, v, f):
     o.keyframe_insert(path, frame=f)
 
 
-# ================================================================================================= 1 the front camera
-def s01(d, ev):
-    h = sets.bedroom()
-    sets.night_light(0.8, 0.7)
-    lamp = light("POINT", h["lamp"], (0, 0, 0), 9, "#ffb468", 0.05)
-    w = cast.wes()
-    w.hoodo = None
-    c = camera(3.2)
-    scr = light("AREA", (0, 0, 0), (0, 1, 0), 0.0, "#d5e4ff", 0.09, 0.16)
-    scr.visible_camera = False
-    on, fl, sg = 0.10, ev["accident"], ev["yeah"]
-    end = d - 0.42
-
-    def fr(f, t):
-        j = spring(t, fl, 2.2, 4.5) * (1 - K(t, (fl + 0.7, 0), (fl + 1.6, 1)))
-        away = K(t, (sg + 0.45, 0), (sg + 1.0, 1))
-        try_ = K(t, (sg - 0.25, 0), (sg + 0.1, 1), (sg + 0.55, 1), (sg + 0.95, 0))
-        w.key(f, at=(-0.15, 1.75, 0), face=0.0, bend=(0.20 - 0.10 * j, 0, 0), headr=(0.24 - 0.24 * j + 0.05 * wob(t, 3, .8) + 0.05 * away, 0.03 + 0.05 * away, 0.05 * wob(t, 4, .7) + 0.22 * away), headt=(0, 0.022 * j, 0.004 * j),
-              look=(0.30 * away, -0.32 + 0.12 * j - 0.12 * away), wide=0.95 * j, sleepy=0.55 * (1 - j) * (1 - 0.4 * try_), brow=(0.9 * j - .1, 0.9 * j - .1), worry=0.35 + 0.3 * j + 0.2 * away, open=0.16 * (1 - try_) * (1 - away) + 0.25 * j, smile=0.42 * try_, frown=0.15 + 0.45 * away, press=0.35 * away,
-              blink=blinks(t, (0.75, fl - 0.55, fl + 0.55, sg + 0.35, sg + 1.35)), handR=("c", -.12, -.22, 1.22), handL=("c", .16, -.12, .92))
-        p = w.headM @ Vector((0.016, -0.37, -0.105))
-        q = w.headM @ Vector((0.004, -0.02, 0.012))
-        sh = j * 0.012
-        dr = K(t, (end, 0), (d, 1), e=lambda u: u * u)
-        p = Vector(p) + Vector((sh * math.sin(t * 34), 0, sh * math.sin(t * 27 + 1))) + Vector((0.05, -0.03, -0.55)) * dr
-        q = Vector(q) + Vector((0.5, 0.3, 0.9)) * dr
-        cam_key(c, f, p, q, 27, w.headM @ Vector((0, -0.095, 0.01)), roll=-0.05 + 1.5 * dr + 0.03 * j, hand=0.9, seed=2)
-        scr.location = p + Vector((0, 0.0, 0.015))
-        look(scr, q)
-        scr.keyframe_insert("location", frame=f)
-        scr.keyframe_insert("rotation_quaternion", frame=f)
-        kv(scr.data, "energy", 2.3 * min(1, max(0, (t - on) / 0.05)) * (1 - 0.8 * dr), f)
-        kv(lamp.data, "energy", 9 * min(1, max(0, (t - on) / 0.05)), f)
-
-    return fr
-
-
-# ================================================================================================= 2 his room
 def on_bed(w, f, t, P, a, **k):
     b = dict(at=(-0.80, 2.32, 0), face=PI / 2, bend=(0.42, 0, 0), headr=(0.34, 0, 0), sleepy=.55, frown=.2, worry=.3, look=(0, -.30), **SIT)
     b.update(a)
@@ -90,132 +89,166 @@ def on_bed(w, f, t, P, a, **k):
     w.key(f, **b)
 
 
-def s02(d, ev):
-    h = sets.bedroom()
-    sets.night_light(1.5, 1.6)
-    light("POINT", h["lamp"], (0, 0, 0), 20, "#ffb468", 0.05)
-    h["oldcam"].scale = (1.12,) * 3
-    light("SPOT", (0.2, 2.5, 2.35), (-0.42, 3.48, 1.66), 75, "#ffd9a8", 0.05, angle=0.62, blend=1.0)
-    w = cast.wes(("hold", "hold"))
-    ph = sets.phone(None, 1.6)
-    glow(ph, 1.6)
-    P, a = hold_phone(w)
-    c = camera(3.0)
+
+# ================================================================================================= 1 the night before the funeral
+def many(n, seed, sx=.60, sy=.36, z0=0.0):
+    r = np.random.default_rng(seed)
+    N_ = ["gramps", "cake", "moms", "blur", "aunt", "two", "tooth"]
+    out = []
+    for i in range(n):
+        p = drawing.print_(f"p_{N_[i % 7]}.png", .105, .105, .0025)
+        p.location = (TBL.x + r.uniform(-sx, sx), TBL.y + r.uniform(-sy, sy), TBL.z + .0010 * i + .001 + z0)
+        p.rotation_euler = (r.normal(0, .012), r.normal(0, .012), r.uniform(-.9, .9) + (0 if r.random() < .5 else PI))
+        out.append(p)
+    return out
+
+
+def vigil(lamp=150):
+    """the kitchen, late: one lamp, four thousand photographs"""
+    fr = sets.kitchen("night")
+    L = sets.pendant(lamp, 1.80)
+    # what the lamp sends back up off the table
+    b = light("AREA", (-.55, 1.75, .82), (-.55, 1.75, 3), 9, "#ffbf80", 1.1, .7)
+    b.visible_camera = False
+    return L
+
+
+MAT = (-.62, 2.42, 0)
+
+
+def a01(d, ev):
+    """hands going through photographs"""
+    vigil()
+    m = cast.mom(("pinch", "pinch"), black=True)
+    many(46, 3)
+    N_ = ["two", "gramps", "tooth", "aunt", "cake", "moms"]
+    mov = [drawing.print_(f"p_{n}.png", .105, .105, .003) for n in N_]
+    oc = sets.old_camera(1.0)
+    put(oc, T(-.17, 1.60, TBL.z + .085) @ R(.0, 0, -.35))
+    c = camera(2.2)
+    per = max(.62, (d - .1) / 5.2)
 
     def fr(f, t):
-        br = 0.012 * math.sin(t * 2.0)
-        on_bed(w, f, t, P, a, bend=(0.42 + br, 0, 0), headr=(0.34 + 0.03 * wob(t, 2, .6), 0, 0.04 * wob(t, 5, .5)), blink=blinks(t, (0.9, 2.3)))
-        put(ph, P(w.Hc), f)
-        u = K(t, (0.25, 0), (min(d, 2.4), 1))
-        pos = K(t, (0, (0.35, 2.10, 1.78)), (min(d, 2.5), (0.72, 1.52, 1.22)), (d + .2, (0.66, 1.58, 1.20)))
-        tgt = Vector((-0.42, 3.48, 1.67)).lerp(Vector((-0.55, 2.36, 0.98)), u)
-        cam_key(c, f, pos, tgt, K(t, (0, 44), (2.4, 33)), focus=tgt if u < .5 else (-0.55, 2.35, 1.1), seed=5)
+        i = min(5, int(t / per))
+        u = (t - i * per) / per
+        A0, H0, B0 = Vector((-.90, 1.98, .815)), Vector((-.66, 1.96, .945)), Vector((-.42, 1.93, .815))
+        k1, k2 = K(u, (.0, 0), (.30, 1)), K(u, (.62, 0), (.92, 1))
+        hr = A0.lerp(H0, k1).lerp(B0, k2)
+        hl = Vector((-.40, 2.02, .82)).lerp(H0 + Vector((.09, .02, 0)), k1 * (1 - k2))
+        m.key(f, at=MAT, face=0, bend=(.34, 0, 0), headr=(.42, 0, .15 * wob(t, 3)), handR=hr + Vector((.0, .10, .045)), handL=hl + Vector((.02, .10, .045)), poleR=(-1, .4, -.2), poleL=(1, .4, -.2))
+        for q, p in enumerate(mov):
+            if q == i:
+                lp = m.hw["R"] @ Vector((.02, -.04, -.10))
+                put(p, Matrix.Translation(lp + Vector((.02 * k1, -.01, -.004))) @ R(.55 * k1 * (1 - k2) + .10, 0, PI + .3 * math.sin(q * 3)), f)
+            elif q < i:
+                put(p, T(B0.x + .02 * math.sin(q * 4), B0.y - .09 - .02 * math.cos(q * 5), TBL.z + .052 + .002 * q) @ R(0, 0, PI + .5 * math.sin(q * 5)), f)
+            else:
+                put(p, T(A0.x - .01 * q, A0.y - .08, TBL.z + .060 - .002 * q) @ R(0, 0, PI + .3 * math.sin(q * 5)), f)
+        cam_key(c, f, K(t, (0, (-1.12, 1.12, 1.02)), (d, (-.80, 1.10, .99)), e=lin), K(t, (0, (-.72, 1.86, .82)), (d, (-.56, 1.86, .83)), e=lin), 40, (-.62, 1.90, .85), seed=3, hand=.5)
 
     return fr
 
 
-# ================================================================================================= 3 four thousand photos
-def grid_img():
-    p = os.path.join(TEX, "grid.png")
-    if os.path.exists(p):
-        return p
-    r = np.random.default_rng(12)
-    n = ["group", "gramps", "cake", "moms", "blur", "aunt", "two", "tooth"]
-    im = {k: Image.open(f"{TEX}/p_{k}.png").convert("RGB") for k in n}
-    T_, g, cols, rows = 236, 6, 3, 48
-    W = cols * T_ + (cols - 1) * g
-    out = Image.new("RGB", (W, rows * (T_ + g)), "#0d0e12")
-    last = [None] * 4
-    for j in range(rows):
-        for i in range(cols):
-            while True:
-                k = n[r.integers(len(n))]
-                if k not in last:
-                    break
-            last = last[1:] + [k]
-            a = im[k]
-            s = min(a.size)
-            z = r.uniform(0.62, 1.0) if r.random() < .75 else 1.0
-            q = int(s * z)
-            x0 = int((a.width - q) * r.uniform(0.2, 0.8))
-            y0 = int((a.height - q) * r.uniform(0.15, 0.6))
-            b = a.crop((x0, y0, x0 + q, y0 + q)).resize((T_, T_), Image.LANCZOS)
-            t = A(b).astype(float) * A(r.uniform(0.86, 1.14, 3)) * r.uniform(0.85, 1.15)
-            b = Image.fromarray(np.clip(t, 0, 255).astype("uint8"))
-            out.paste(b, (i * (T_ + g), j * (T_ + g)))
-    out.save(p)
-    return p
+WIDE = ((-.55, -.62, 1.50), (-.55, -.22, 1.45), (-.55, 2.2, 1.06))
 
 
-def scroll_mat(path, strength=1.5):
-    g = N("scroll")
-    uv = g.n("ShaderNodeTexCoord").outputs["UV"]
-    mp = g.n("ShaderNodeMapping", Vector=uv)
-    im = bpy.data.images.load(path)
-    tx = g.n("ShaderNodeTexImage", {"image": im}, Vector=mp.outputs[0])
-    g.pbr(Base_Color="#000000", Roughness=0.08, Emission_Color=tx.outputs[0], Emission_Strength=strength, Specular_IOR_Level=0.5)
-    return g.m, mp
-
-
-def s03(d, ev):
-    sets.bedroom()
-    sets.night_light(1.0, 1.0)
-    w = cast.wes(("hold", "pinch"))
-    g = grid_img()
-    ph = sets.phone(None, 1.0)
-    m, mp = scroll_mat(g)
-    old = bpy.data.objects[ph["screen"]]
-    old.data.materials.clear()
-    old.data.materials.append(m)
-    gi = Image.open(g)
-    vis = (gi.width * 0.152 / 0.072) / gi.height
-    mp.inputs["Scale"].default_value = (1, vis, 1)
-    glow(ph, 0.40)
-    P, a = hold_phone(w, two=False)
-    c = camera(3.2)
-    zero = ev["zero"]
-    ks = [(0.0, 0.0), (0.35, .06), (0.75, .30), (1.35, .52), (zero - 1.35, .62), (zero - 0.55, .86), (zero - 0.1, .895), (d, .90)]
+def a02(d, ev):
+    """the whole of it: three people and a table. the same picture comes back later"""
+    vigil(170)
+    m, g, w = cast.mom(("flat", "flat"), black=True), cast.grandpa(("relax", "relax"), black=True), cast.young_wes()
+    many(60, 3)
+    oc = sets.old_camera(1.0)
+    put(oc, T(-.17, 1.60, TBL.z + .085) @ R(0, 0, -.35))
+    c = camera(2.8)
+    tp = talk(ev, "pop")
+    p1 = ev["p1"][0]
 
     def fr(f, t):
-        off = K(t, *ks)
-        mp.inputs["Location"].default_value = (0, (1 - vis) * (1 - off), 0)
-        mp.inputs["Location"].keyframe_insert("default_value", frame=f)
-        # thumb hand flicks up the screen
-        def flick(t):
-            v = 0
-            for a_ in (0.12, 0.55, zero - 1.25):
-                v = max(v, math.sin(PI * max(0, min(1, (t - a_) / 0.42))))
-            return v
-        k = flick(t)
-        o_ = Matrix.Translation(Vector((0.004 * k, -0.050 - 0.016 * k, 0.010))) @ OFF["R"] @ R(0, 0, 0.16 * k - 0.05)
-        a["handR"] = lambda Hc, He: grip(P(Hc), "R", w.s, o_)
-        on_bed(w, f, t, P, a, handL=("c", .30, -.10, .85), bend=(0.42 + 0.008 * math.sin(t * 2), 0, 0))
-        put(ph, P(w.Hc), f)
-        M = P(w.Hc)
-        p = M @ Vector(K(t, (0, (-0.045, -0.155, -0.075)), (d, (0.012, -0.205, -0.030))))
-        q = M @ Vector(K(t, (0, (0.006, 0, 0.018)), (d, (0.0, 0, 0.0))))
-        cam_key(c, f, p, q, 34, q, roll=PI * 0 + K(t, (0, -0.22), (d, -0.03)), hand=0.10, seed=8)
-        up = M.to_3x3() @ Vector((0, 0, 1))
-        # keep the phone's top at the top of the picture
-        z = (Vector(q) - Vector(p)).normalized()
-        x = z.cross(up).normalized()
-        y = x.cross(z)
-        mm = Matrix((x, y, -z)).transposed()
-        c.rotation_quaternion = (mm @ Matrix.Rotation(K(t, (0, -0.20), (d, -0.02)), 3, "Z")).to_quaternion()
-        c.keyframe_insert("rotation_quaternion", frame=f)
+        m.key(f, at=MAT, face=0, bend=(.30, 0, 0), headr=(.38, 0, .16 * wob(t, 3, .9)), handR=Vector((-.86, 2.08, .84)) + Vector((.05 * wob(t, 5, 1.3), .03 * wob(t, 6, 1.1), 0)), handL=Vector((-.38, 2.08, .84)) + Vector((.04 * wob(t, 8, 1.2), 0, 0)), poleR=(-1, .5, 0), poleL=(1, .5, 0), worry=.6, frown=.3)
+        g.key(f, **act(tp, f, .8, at=(-.10, 2.62, 0), face=-.55, aim=(-.6, 2.35, 1.45), aimw=.7, bend=(.14, 0, 0), worry=.6, handR=("c", -.20, -.22, 1.02 + .10 * K(t, (p1 - .2, 0), (p1 + .5, 1))), handL=("c", .20, -.05, .87), blink=blinks(t, (.7, 2.1))))
+        w.key(f, at=(-1.22, 2.92, 0), face=.55, aim=(-.55, 1.9, .85), aimw=.7, bend=(.05, 0, 0), handR=("c", -.12, -.17, 1.05), handL=("c", .10, -.20, 1.08), worry=.5)
+        cam_key(c, f, Vector(WIDE[0]).lerp(Vector(WIDE[1]), t / max(d, .1)), WIDE[2], 29, (-.6, 2.2, 1.2), seed=2, hand=.5)
 
     return fr
 
 
-# ================================================================================================= 4 "I'll take it"
-def s04(d, ev):
+def a03(d, ev):
+    """her"""
+    vigil(150)
+    m = cast.mom(("pinch", "flat"), black=True)
+    g = cast.grandpa(black=True)
+    many(40, 3)
+    p = drawing.print_("p_blur.png", .105, .105, .003)
+    light("AREA", (-1.35, 1.35, 1.75), (-.62, 2.25, 1.45), 5, "#ffcf9e", .5)
+    c = camera(1.9)
+    tk = talk(ev, "mom")
+    a, b = ev["m2"]
+
+    def fr(f, t):
+        brk = K(t, (b - 1.5, 0), (b - .3, 1))
+        up = K(t, (a - .1, 0), (a + .8, 1))
+        m.key(f, **act(tk, f, .85, at=MAT, face=0, bend=(.20 - .06 * brk, 0, 0), headr=(.30 - .24 * up + .10 * brk, .05 * brk, .06 * wob(t, 3, .8) + .22 * K(t, (b - 1.9, 0), (b - 1.2, 1))), look=(.10 * math.sin(t * 4) * (1 - up) + .22 * brk, -.30 + .26 * up - .05 * brk), worry=.65 + .35 * brk, frown=.35 + .4 * brk, press=.25 + .35 * brk * (t > b), squint=.10 + .35 * brk, brow=(.15, .15), wide=.05,
+                       blink=blinks(t, (.5, a + 1.5, b - .7, b + .15, b + .55)), handR=("c", -.13, -.30, 1.10 - .06 * brk), handL=Vector((-.36, 2.10, .84)), shrug=.18 * brk, hip=(0, 0, .003 * math.sin(t * 5) * brk)))
+        put(p, Matrix.Translation(m.hw["R"] @ Vector((.02, -.04, -.10)) + Vector((.01, 0, 0))) @ R(.8, 0, PI), f)
+        g.key(f, at=(.02, 2.78, 0), face=-.6, aim=m.headM.translation, aimw=.6, worry=.7, blink=blinks(t, (1.6, 3.9)))
+        cam_key(c, f, K(t, (0, (-.98, 1.42, 1.36)), (d, (-.90, 1.54, 1.38))), m.headM @ Vector((.012, -.03, -.022)), K(t, (0, 37), (d, 41)), m.headM @ Vector((0, -.09, .008)), seed=5, hand=.9)
+
+    return fr
+
+
+def a04(d, ev):
+    """him, and then the thing on the table"""
+    vigil(150)
+    g = cast.grandpa(("relax", "relax"), black=True)
+    many(46, 3)
+    oc = sets.old_camera(1.0)
+    put(oc, T(-.24, 1.62, TBL.z + .085) @ R(0, 0, -.25))
+    light("AREA", (.75, 1.55, 1.75), (.0, 2.35, 1.5), 5, "#ffcf9e", .5)
+    c = camera(1.7)
+    tk = talk(ev, "pop")
+    a, b = ev["p2"]
+
+    def fr(f, t):
+        rk = K(t, (b - .35, 0), (b + .35, 1))
+        dn = K(t, (b - 1.0, 0), (b - .3, 1))
+        g.key(f, **act(tk, f, .75, at=(-.02, 2.46, 0), face=-.12, bend=(.14, 0, 0), aim=Vector((-.8, 2.0, 1.4)).lerp(Vector((-.24, 1.62, .85)), dn), aimw=.55, gaze=Vector((-.8, 2.2, 1.45)).lerp(Vector((-.24, 1.62, .85)), dn), worry=.85, frown=.4, squint=.25, sleepy=.25, blink=blinks(t, (.45, a + 1.1, b - .55, b + .6)), handR=("c", -.17, -.18, .96), handL=("c", .17, -.18, .96)))
+        cam_key(c, f, K(t, (0, (-.33, 1.02, 1.00)), (d, (-.30, 1.10, .985))), K(t, (0, (-.10, 2.3, 1.32)), (b - .3, (-.10, 2.3, 1.31)), (d, (-.16, 2.1, 1.12))), 33, Vector((-.03, 2.30, 1.52)).lerp(Vector((-.235, 1.565, .85)), rk), seed=6, hand=.6)
+
+    return fr
+
+
+def a05(d, ev):
+    """him, fourteen, in the doorway of it"""
+    vigil(150)
+    w = cast.young_wes()
+    m = cast.mom(("flat", "flat"), black=True)
+    many(46, 3)
+    light("AREA", (.05, 1.6, 1.55), (1.0, 2.75, 1.4), 9, "#ffc78e", .5)
+    light("AREA", (2.0, 3.1, 2.2), (1.0, 2.8, 1.4), 14, "#7fa2ff", .5)
+    c = camera(1.8)
+    w2 = ev["w2"]
+
+    def fr(f, t):
+        dn = K(t, (.8, 0), (1.5, 1), (w2[0] - .3, 1), (w2[0] + .3, 0))
+        cam = Vector((.22, 1.55, 1.30))
+        w.key(f, at=(.95, 2.80, 0), face=-.72, bend=(.05, 0, 0), headr=(.10 * dn + .02 * wob(t, 2, .5), .03, 0), gaze=Vector((-.24, 1.62, .85)).lerp(Vector((-.6, 2.3, 1.4)), 1 - dn), worry=.45, press=.35, frown=.2, blink=blinks(t, (.65, 1.9, w2[0] - .1, w2[1] + .1)), handR=("c", -.19, -.04, .87), handL=("c", .19, -.04, .87), hip=(0, 0, .004 * math.sin(t * 1.8)))
+        m.key(f, at=(-.52, 2.45, 0), face=.2, bend=(.45, 0, 0), headr=(.55, 0, 0), handR=Vector((-.75, 2.05, .84)), handL=Vector((-.35, 2.05, .84)), worry=1)
+        cam_key(c, f, K(t, (0, (-.12, 1.10, 1.22)), (d, (.38, 1.86, 1.33)), e=lin), w.headM @ Vector((0, -.02, -.02)) + Vector((0, 0, -.12)) * (1 - t / max(d, .1)), 35, w.headM @ Vector((0, -.09, .01)), seed=4, hand=.6)
+
+    return fr
+
+
+# ================================================================================================= 2 two years later
+def a06(d, ev):
+    """two years later. the camera goes round him and there is everybody he is not standing with"""
     sets.yard()
     sets.sunset(4.6, 0.30, 0.36)
     w = cast.wes(("hold", "hold"))
     g, m, j, e = cast.grandpa(), cast.mom(), cast.june(("flat", "flat")), cast.dee()
     ph = sets.phone(f"{TEX}/p_group.png", 1.3)
     c = camera(2.8)
-    call, take = ev["group"], ev["take"]
+    call, take = ev["d1"][0] + .25, ev["w3"][1] + .15
+    tw, td = talk(ev, "wes"), talk(ev, "dee")
     light("AREA", (0.5, -0.1, 1.9), (0.3, -2.05, 1.4), 26, "#ffdcb4", 1.0)
     for i, (x, y, z) in enumerate(((-4.6, -8.5, 1.35), (-1.9, -10.5, 1.5), (7.2, -9.0, 1.5), (-7.5, -6.0, 1.2))):
         sets.tree((x, y, 0), z, ("#5f8a3a", "#4f7d33")[i % 2], 5 + i, 14000)
@@ -228,19 +261,19 @@ def s04(d, ev):
         pp[0] = K(up, (0, (-0.10, -0.24, 1.05)), (1, (0.0, -0.36, 1.50)), e=lin)
         pp[1] = 0.65 * (1 - up) + 0.02
         pp[2] = 0
-        turn = K(t, (call - 0.75, 0), (call - 0.1, 1))
-        w.key(f, at=(0.30, -2.05, 0), face=PI - 0.55 * (1 - turn), bend=(0.10 - 0.05 * up, 0, 0), headr=(0.10, 0.03 * wob(t, 1), 0), aim=Vector((0.0, 0.7, 1.35)) * turn + Vector((1.1, -0.9, 1.45)) * (1 - turn), aimw=0.75,
+        turn = K(t, (call - 0.05, 0), (call + 0.45, 1))
+        w.key(f, **act(tw, f, 1.0, at=(0.30, -2.05, 0), face=PI - 0.55 * (1 - turn), bend=(0.10 - 0.05 * up, 0, 0), headr=(0.10, 0.03 * wob(t, 1), 0), aim=Vector((0.0, 0.7, 1.35)) * turn + Vector((1.1, -0.9, 1.45)) * (1 - turn), aimw=0.75,
               handR=lambda Hc, He: grip(Pw(Hc), "R", w.s), handL=(lambda Hc, He: grip(Pw(Hc), "L", w.s)) if up > 0.55 else ("c", *K(up, (0, (0.21, -0.06, 0.87)), (0.55, (0.10, -0.30, 1.42)), e=lin)), poleR=(-1, .4, -.7), poleL=(1, .4, -.7),
-              sleepy=.35, smile=K(t, (0.3, 0.05), (0.9, 0.45), (call, 0.45), (call + .3, 0.1)), brow=(0, K(t, (0.5, 0), (0.9, 0.7), (call, .7), (call + .2, 0))), look=(0, 0), blink=blinks(t, (0.4, call + 0.05)), worry=.2, hip=(0.008 * wob(t, 6), 0, 0))
+              sleepy=.35, smile=K(t, (call - .1, 0.05), (call + .45, 0.62), (take, 0.55), (take + .5, 0.05)), brow=(0, K(t, (call - .1, 0), (call + .2, 0.7), (take, .4), (take + .3, 0))), look=(0, 0), blink=blinks(t, (0.4, call + 0.05)), worry=.2, hip=(0.008 * wob(t, 6), 0, 0)))
         put(ph, Pw(w.Hc), f)
-        hey = K(t, (call - 0.2, 0), (call + 0.15, 1), (take + 0.1, 1), (take + 0.6, 0))
+        hey = K(t, (call - 0.2, 0), (call + 0.15, 1), (take + 0.9, 1), (take + 1.6, 0))
         wv = 0.16 * math.sin((t - call) * 13) * hey
         j.key(f, at=(-0.02, 0.10, 0.05 * abs(math.sin((t - call) * 6.5)) * hey), face=0.02, smile=1, open=.35 + .5 * hey, handR=("c", -.36 + wv, -.10, 1.62), handL=("c", .36, -.10, K(t, (take, 1.15), (take + .5, 1.60))), poleR=(-1, .5, -.6), poleL=(1, .5, -.6), aim=(0.3, -2.0, 1.4), aimw=.5, blink=blinks(t, (1.2, 3.1)))
         g.key(f, at=(-0.80, 0.72, 0), face=0.10, smile=.6, handL=("c", .34, .10, 1.24), squint=.3, aim=(0.3, -2.0, 1.5), aimw=.6, bend=(0, 0.02 * wob(t, 11, .7), 0), blink=blinks(t, (.8, 3.4)))
         m.key(f, at=(-0.26, 0.62, 0), face=0.02, smile=.9, open=.2 + .3 * hey, handR=("c", -.14 - .2 * hey, -.24, 1.02 + .3 * hey), aim=(0.3, -2.0, 1.5), aimw=.6, bend=(0, 0.03 * wob(t, 12, .7), 0), blink=blinks(t, (1.7, 3.9)))
-        e.key(f, at=(0.34, 0.66, 0), face=-0.08, smile=1, open=.3, handR=("c", -.30, .02, 1.28), aim=(0.3, -2.0, 1.5), aimw=.6, bend=(0, 0.03 * wob(t, 13, .8), 0), blink=blinks(t, (.5, 2.6)))
+        e.key(f, **act(td, f, 1.25, at=(0.34, 0.66, 0), face=-0.08, smile=1, open=.3, handR=("c", -.30 - .06 * hey, -.10 * hey, 1.28 + .42 * hey), aim=(0.3, -2.0, 1.5), aimw=.6, bend=(0, 0.03 * wob(t, 13, .8), 0), blink=blinks(t, (.5, 2.6, 4.9))))
         # orbit: from his face, round his shoulder, to behind him
-        a_ = K(t, (0.2, 0), (call - 0.75, 0.16), (call + 0.55, 0.92), (d, 1))
+        a_ = K(t, (0.0, 0), (take - 0.55, 0.20), (take + 0.75, 0.90), (d, 1))
         th = -0.62 + a_ * 2.22  # angle from +y toward +x
         r = 1.15 + 0.62 * a_
         ctr = Vector((0.30, -2.05, 1.30))
@@ -252,30 +285,45 @@ def s04(d, ev):
     return fr
 
 
-# ================================================================================================= 5 hallway
-def s05(d, ev):
+
+# ================================================================================================= 3 the hallway
+def a07(d, ev):
+    """nobody has to be cruel. they just have to not know"""
     sets.hallway()
     w = cast.wes(("pinch", "fist"), hood_up=True)
-    ks = [cast.kid(i) for i in range(5)]
+    ks = [cast.kid(i, h=.0068, hh=.0021) if i < 2 else cast.kid(i) for i in range(5)]
+    t1, t2 = talk(ev, "kid1"), talk(ev, "kid2")
     # (lane x, start y, direction, speed, phase)
     lanes = [(-0.62, 7.6, -1, 1.95, .1), (0.74, 6.9, -1, 1.75, .6), (0.52, -0.6, 1, 1.35, .3), (-0.84, 0.6, 1, 1.25, .8), (0.92, 9.2, -1, 1.8, .45)]
     straps = []
     fill = light("AREA", (0, 0, 0), (0, 1, 0), 15, "#fff0da", 0.7)
     w.hands[1].children[0].hide_render = True  # in his pocket
     c = camera(2.2)
-    hoodt = ev["hood"]
-    bump = min(d - 1.0, ev["hair"] - 0.1)
+    hoodt = 99
+    k1, k3 = ev["k1"][0], ev["k3"][1]
+    bump = 99
+    Y0 = 4.75 + .62 * 0
 
     def fr(f, t):
-        y = 4.6 - 1.02 * t
-        q = walk(t, 1.02, 1.02)
+        y = 4.6 - .92 * t
+        q = walk(t, .92, 1.06)
+        hurt = K(t, (k3 - .9, 0), (k3 - .1, 1))
         tug = K(t, (hoodt - 0.35, 0), (hoodt + 0.05, 1), (hoodt + 0.45, 1), (hoodt + 0.95, 0))
         b = math.exp(-((t - bump) / 0.16) ** 2)
         sw = q.pop("swing")
         q["bend"] = (0.17, 0, q["bend"][2] * .6 - 0.30 * b)
-        w.key(f, at=(0.02 - 0.05 * b, y, 0), face=0.0, headr=(0.26 - 0.06 * tug, 0.02 * sw, 0.10 * b), sleepy=.35, worry=.45, frown=.3, press=.4 * b, blink=blinks(t, (0.7, bump, bump + 1.0)), look=(0.10 * wob(t, 3, .6), -.10),
+        w.key(f, at=(0.02 - 0.05 * b, y, 0), face=0.0, headr=(0.26 - 0.06 * tug, 0.02 * sw, 0.10 * b), sleepy=.35, worry=.35 + .45 * hurt, frown=.2 + .3 * hurt, press=.55 * hurt, blink=blinks(t, (0.7, k1 + .4, k3 - .55, k3 + .5)), look=(0.06 * wob(t, 3, .6) - .42 * K(t, (k1 + .25, 0), (k1 + .45, 1), (k1 + .95, 1), (k1 + 1.15, 0)), -.10 - .16 * hurt),
               handL=("c", .115, -.118, 1.00), poleL=(1, .8, -.1), handR=("c", *K(tug, (0, (-.20, -.05 - .10 * sw, .865)), (1, (-.155, -.17, 1.60)), e=lin)), poleR=(-1, .4 - .3 * tug, -.4), shrug=.6, **q)
+        # two of them at the lockers
+        hd = w.headM.translation
+        lean = dict(hip=(0, .02, -.01), bend=(.02, 0, 0))
+        yk = 4.6 - .92 * (k1 + 1.25)
+        tt = K(t, (k1 - .5, 0), (k1 - .05, 1))
+        ks[0].key(f, **act(t1, f, .95, at=(-.86, yk, 0), face=PI / 2 - .35, aim=hd, aimw=.75 * tt, smile=.35 * K(t, (k3 - 1.2, 0), (k3 - .4, 1)), brow=(.1, .35 * tt), handR=("c", -.21, -.10, .93), handL=("c", .20, -.16, .98), blink=blinks(t, (.4, 1.9, 3.7)), **lean))
+        ks[1].key(f, **act(t2, f, .85, at=(-.90, yk - .52, 0), face=PI / 2 + .45, aim=hd, aimw=.7 * tt, sleepy=.4, press=.1, handR=("c", -.12, -.25, 1.12), handL=("c", .13, -.22, 1.02), blink=blinks(t, (1.1, 2.6)), **lean))
         for i, (k, (x, y0, s, v, ph)) in enumerate(zip(ks, lanes)):
+            if i < 2:
+                continue
             qq = walk(t, v * 0.85, 0.86, ph)
             sw2 = qq.pop("swing")
             k.key(f, at=(x, y0 + s * v * t, 0), face=0 if s < 0 else PI, smile=.7, open=.25 + .25 * math.sin(t * 9 + i), aim=None, headr=(0, 0, (.35 if x < 0 else -.35) * (1 if i % 2 else .3)),
@@ -284,50 +332,14 @@ def s05(d, ev):
         look(fill, (0, y, 1.45))
         fill.keyframe_insert("location", frame=f)
         fill.keyframe_insert("rotation_quaternion", frame=f)
-        dist = K(t, (0, 2.05), (d, 1.20))
+        dist = K(t, (0, 2.00), (k3, 1.30), (d, 1.02))
         cam_key(c, f, (0.16 + 0.10 * math.sin(t * 1.1), y - dist, 1.36 + 0.012 * math.sin(t * 6.1)), (0.03, y, 1.37), K(t, (0, 34), (d, 38)), (0, y - 0.08, 1.45), seed=9, hand=1.6)
 
     return fr
 
 
-# ================================================================================================= 6 classroom
-def seat(k, f, x, y, **kw):
-    b = dict(at=(x, y, 0), face=0, hip=(0, 0, -.35), footR=(-.10, -.38, .085), footL=(.10, -.34, .085), bend=(.12, 0, 0), handR=("c", -.12, -.34, .985), handL=("c", .12, -.34, .985), poleR=(-1, .4, -.4), poleL=(1, .4, -.4))
-    b.update(kw)
-    k.key(f, **b)
 
-
-def s06(d, ev):
-    sets.classroom()
-    X = [-1.9, -.7, .5, 1.7]
-    n = 0
-    for j in range(4):
-        for i in range(4):
-            sets.desk(X[i], 0.2 + j * 1.25, seed=n)
-            n += 1
-    w = cast.wes(("flat", "relax"), hood_up=True)
-    ks = [cast.kid(i, ("flat", "relax")) for i in range(6)]
-    spots = [(X[1], .85), (X[2], .82), (X[3], 2.1), (X[0], 2.1), (X[1], 3.35), (X[3], 3.38)]
-    light("AREA", (1.35, 3.55, 1.65), (.5, 4.5, 1.2), 9, "#fff0da", .6)
-    c = camera(2.0)
-    ab, rt = ev["absent"], ev["right"]
-
-    def fr(f, t):
-        for i, (k, (x, y)) in enumerate(zip(ks, spots)):
-            up = K(t, (0.15 + .38 * i, 0), (0.45 + .38 * i, 1), (0.85 + .38 * i, 1), (1.2 + .38 * i, 0))
-            seat(k, f, x, y, smile=.35, open=.35 * up, handR=("c", *K(up, (0, (-.12, -.34, .985)), (1, (-.24, -.10, 1.80)), e=lin)), headr=(.05 + .03 * wob(t, i, .8), 0, .12 * wob(t, i + 9, .7)), blink=blinks(t, (.6 + i * .3, 2.8 + i * .2)))
-        up = K(t, (ab - 0.75, 0), (ab - 0.1, 0.72), (ab + 0.35, 0.80), (rt - 0.1, 0.74), (rt + 0.9, 0))
-        sad = K(t, (rt - .2, 0), (rt + .7, 1))
-        seat(w, f, X[2], 4.60, bend=(.16 + .06 * sad, 0, 0), handR=("c", *K(up, (0, (-.12, -.33, .985)), (.8, (-.27, -.14, 1.74)), e=lin)), headr=(.10 - .10 * up + .20 * sad, 0, 0), brow=(.6 * up, .7 * up), worry=.35 + .45 * sad, open=.22 * up * (1 - sad), frown=.2 + .35 * sad, press=.3 * sad, sleepy=.25,
-             look=(0, .05 - .32 * sad), blink=blinks(t, (1.0, ab + .3, rt + .55)))
-        y = K(t, (0, -1.15), (ab, 1.55), (d, 2.95))
-        x = K(t, (0, -.12), (ab, -.08), (d, .33))
-        cam_key(c, f, (x, y, K(t, (0, 1.55), (d, 1.24))), (K(t, (0, .20), (ab, .47)), 4.6, K(t, (0, 1.12), (d, 1.22))), K(t, (0, 30), (d, 42)), (.5, 4.5, 1.2), seed=4, hand=.9)
-
-    return fr
-
-
-# ================================================================================================= 7 June and the photos
+# ================================================================================================= 4 the same kitchen
 TBL = Vector((-0.55, 1.75, 0.762))
 
 
@@ -347,63 +359,114 @@ def pile(n=20, seed=5, skip=1.0):
 JAT = (-0.55, 2.42, 0.20)
 
 
-def s07(d, ev):
+
+WST = (.62, 1.60, 0)  # where he stands: the end of the table, facing along it
+
+
+def a08(d, ev):
+    """the same frame as two years ago. now she is the one looking"""
     sets.kitchen("evening")
     cube((-0.55, 2.42, 0.10), (.36, .34, .20), sets.wood("#8a5a36"), .01)
     j, m = cast.june(("pinch", "pinch")), cast.mom()
-    P = pile(24)
-    mov = [drawing.print_(f"p_{n}.png", 0.105, 0.105, 0.003) for n in ("two", "cake", "gramps", "blur", "moms")]
-    c = camera(2.6)
-    per = (d - 0.2) / 5
+    many(60, 3)
+    p = drawing.print_("p_group.png", .105, .105, .003)
+    c = camera(2.8)
+    tj = talk(ev, "june")
+    a = ev["j1"][0]
 
     def fr(f, t):
-        i = min(4, int(t / per))
-        u = (t - i * per) / per
-        # pick from her right, hold up, put down on her left
-        A0, H0, B0 = Vector((-.24, -.40, .97)), Vector((-.04, -.33, 1.24)), Vector((.26, -.42, .97))
-        k1, k2 = K(u, (0, 0), (.32, 1)), K(u, (.62, 0), (.95, 1))
-        tgt = A0.lerp(H0, k1).lerp(B0, k2) + Vector((0, 0, .06 * math.sin(PI * k2)))
-        lh = Vector((.10, -.36, 1.06)).lerp(H0 + Vector((.12, 0, 0)), k1 * (1 - k2)).lerp(Vector((.24, -.40, .99)), k2)
-        no = K(t, (d * .55, 0), (d, 1))
-        j.key(f, at=JAT, face=0, bend=(.20, 0, 0), handR=("c", *tgt), handL=("c", *lh), poleR=(-1, .3, -.5), poleL=(1, .3, -.5), headr=(.30 - .10 * k1 * (1 - k2), 0, .22 * (tgt.x + .02) / .26), smile=.45 * (1 - no), worry=.1 + .6 * no, look=(tgt.x * .9, -.18), open=.12, blink=blinks(t, (.8, 2.0, 3.4, 4.6)), brow=(.2, .2))
-        for q, p in enumerate(mov):
-            if q == i:
-                hw = j.hw["R"]
-                lp = hw @ Vector((.02, -.04, -.10))
-                m_ = Matrix.Translation(lp + Vector((.03 * k1, 0, 0))) @ R(K(k1 * (1 - k2), (0, 0.05), (1, .95), e=lin), 0, PI + .25 * math.sin(q * 3)) 
-                put(p, m_, f)
-            elif q < i:
-                put(p, Matrix.Translation((TBL.x + .20 + .035 * q, TBL.y + .20 - .05 * q, TBL.z + .032 + .002 * q)) @ R(0, 0, PI + .4 * math.sin(q * 5)), f)
-            else:
-                put(p, Matrix.Translation((TBL.x - .20, TBL.y + .20, TBL.z + .035 - .002 * q)) @ R(0, 0, PI + .2 * math.sin(q * 5)), f)
-        m.key(f, at=(0.10, 3.05, 0), face=PI - .15, bend=(.12, 0, .05 * wob(t, 3, .9)), handR=("c", -.16 + .05 * wob(t, 5, 1.7), -.36, 1.02), handL=("c", .16 + .05 * wob(t, 6, 1.9), -.36, 1.02), headr=(.2, 0, .1 * wob(t, 7, .5)))
-        cam_key(c, f, K(t, (0, (-1.55, 0.15, 1.75)), (d, (-.18, .62, 1.38))), K(t, (0, (-.50, 2.1, .92)), (d, (-.53, 2.3, 1.00))), K(t, (0, 27), (d, 34)), (-.55, 2.25, 1.10), seed=6)
+        up = K(t, (a - .35, 0), (a + .15, 1))
+        j.key(f, **act(tj, f, 1.0, at=JAT, face=0, bend=(.20 - .06 * up, 0, 0), headr=(.32 * (1 - up), 0, .10 * wob(t, 3)), aim=(.62, 1.6, 1.45), aimw=.55 * up, handR=("c", -.13 + .06 * wob(t, 4, 1.2) * (1 - up), -.36, 1.02), handL=("c", .15 + .05 * wob(t, 5, 1.3) * (1 - up), -.36, 1.02), poleR=(-1, .3, -.5), poleL=(1, .3, -.5), worry=.2, brow=(.2, .3), blink=blinks(t, (.5, 1.7))))
+        put(p, Matrix.Translation(j.hw["R"] @ Vector((.02, -.04, -.10))) @ R(.5, 0, PI), f)
+        m.key(f, at=(-1.02, 3.02, 0), face=PI + .05, bend=(.14, 0, .05 * wob(t, 3, .9)), handR=("c", -.12 + .05 * wob(t, 5, 1.7), -.38, 1.02), handL=("c", .12 + .05 * wob(t, 6, 1.9), -.38, 1.02), headr=(.24, 0, .06 * wob(t, 7, .5)))
+        cam_key(c, f, Vector(WIDE[0]).lerp(Vector(WIDE[1]), t / max(d, .1)), WIDE[2], 29, (-.55, 2.3, 1.05), seed=2, hand=.5)
 
     return fr
 
 
-def s08(d, ev):
-    """close: not in this one either"""
+def wes_table(w, f, t, tk=None, **k):
+    b = dict(at=WST, face=-PI / 2 + .12, bend=(.07, 0, 0), handL=("c", .20, -.05, .87), hip=(0, 0, .004 * math.sin(t * 1.9)))
+    b.update(k)
+    w.key(f, **(act(tk, f, .8, **b) if tk else b))
+
+
+def even_key(e=12):
+    light("AREA", (-.15, .85, 1.95), (.55, 1.6, 1.45), e, "#ffd9ac", .5)
+    light("AREA", (1.6, 2.6, 2.1), (.6, 1.65, 1.5), e * .9, "#ffa860", .4)
+
+
+def a09(d, ev):
+    sets.kitchen("evening")
+    even_key()
+    w = cast.wes(("hold", "relax"))
+    ph = sets.phone(None, 1.3)
+    glow(ph, .8)
+    P, a = hold_phone(w, two=False)
+    many(40, 3)
+    c = camera(2.0)
+    tk = talk(ev, "wes")
+
+    def fr(f, t):
+        wes_table(w, f, t, tk, bend=(.12, 0, 0), headr=(.26, .02, 0), look=(.02 * math.sin(t * 7), -.26), sleepy=.45, blink=blinks(t, (.35, 1.5)), **a)
+        put(ph, P(w.Hc), f)
+        cam_key(c, f, K(t, (0, (-.22, 1.24, 1.30)), (d, (-.17, 1.27, 1.31))), w.headM @ Vector((0, -.02, -.10)), 36, w.headM @ Vector((.03, -.09, .01)), seed=3, hand=.9)
+
+    return fr
+
+
+def june_close(d, ev, line, up_t, kind):
     sets.kitchen("evening")
     j = cast.june(("pinch", "pinch"))
-    pile(24)
+    many(44, 3)
+    light("AREA", (.45, 1.05, 1.65), (-.5, 2.3, 1.15), 5, "#ffd9ac", .4)
     p = drawing.print_("p_group.png")
-    c = camera(2.0)
+    if kind == "give":
+        drawing.finished(p)
+    c = camera(1.9)
+    tk = talk(ev, "june")
+    him = Vector((.60, 1.55, 1.52))
 
     def fr(f, t):
-        up = K(t, (d * .52, 0), (d * .52 + .45, 1))
-        P_ = lambda Hc: (lambda m_: Matrix.Translation(m_.translation) @ m_.to_3x3().normalized().to_4x4())(Hc @ T(0, -.36, 1.21 - .06 * up) @ R(-.95) @ R(0, 0, PI) @ R(PI, 0, PI) @ R(0, 0, PI))
-        j.key(f, at=JAT, face=0, bend=(.16, 0, 0), handR=("c", -.105, -.35, 1.19 - .06 * up), handL=("c", .105, -.35, 1.19 - .06 * up), poleR=(-1, .3, -.6), poleL=(1, .3, -.6), headr=(.30 - .34 * up, -.05 * up, .16 * wob(t, 2, .9) * (1 - up) + .42 * up), look=(.18 * math.sin(t * 5.5) * (1 - up) + .10 * up, -.22 + .30 * up),
-              worry=.45 + .5 * up, frown=.35 * up, open=.10, wide=.25 * up, brow=(.2, .2 + .3 * up), blink=blinks(t, (.55, d * .52 + .1, d - .5)))
-        q = (j.hw["R"] @ Vector((.0, -.03, -.09)) + j.hw["L"] @ Vector((0, -.03, -.09))) / 2
-        put(p, Matrix.Translation(q + Vector((0, .0, .015))) @ R(.70, 0, PI) , f)
-        cam_key(c, f, K(t, (0, (-.36, 1.52, 1.17)), (d, (-.42, 1.62, 1.17))), (-.545, 2.3, 1.155), 40, (-.55, 2.28, 1.17), seed=7, hand=.8)
+        up = K(t, (up_t, 0), (up_t + .5, 1))
+        if kind == "ask":
+            ex = dict(worry=.35 + .45 * up, frown=.10 + .25 * K(t, (ev[line][1] - .2, 0), (ev[line][1] + .3, 1)), brow=(.15, .2), wide=.12 * up)
+            hd = dict(headr=(.30 * (1 - up), .06 * up, .10 * wob(t, 2, .9) * (1 - up)), look=(.16 * math.sin(t * 5.2) * (1 - up), -.26 * (1 - up)))
+        else:
+            ex = dict(smile=.28 + .22 * K(t, (ev[line][1] - .1, 0), (ev[line][1] + .5, 1)), brow=(.25, .3), wide=.10, worry=.05)
+            hd = dict(headr=(0, .10 * K(t, (ev[line][0], 0), (ev[line][0] + .5, 1)), 0))
+            up = 1
+        j.key(f, **act(tk, f, 1.0, at=JAT, face=.16 * up, bend=(.14, 0, 0), aim=him, aimw=.62 * up, gaze=him if up > .5 else None, handR=("c", -.105, -.35, 1.10), handL=("c", .105, -.35, 1.10), poleR=(-1, .3, -.6), poleL=(1, .3, -.6), blink=blinks(t, (up_t + .06, ev[line][1] + .35)), **hd, **ex))
+        q = (j.hw["R"] @ Vector((0, -.03, -.09)) + j.hw["L"] @ Vector((0, -.03, -.09))) / 2
+        put(p, Matrix.Translation(q + Vector((0, 0, .005))) @ R(.55, 0, PI), f)
+        a, b = ((-.22, 1.56, 1.19), (-.25, 1.64, 1.185)) if kind == "ask" else ((-.12, 1.72, 1.24), (-.16, 1.79, 1.23))
+        cam_key(c, f, K(t, (0, a), (d, b), e=lin), j.headM @ Vector((0, -.02, -.035)), 40, j.headM @ Vector((0, -.08, .004)), seed=7, hand=.7)
 
     return fr
 
 
-# ================================================================================================= 9 she draws him in
-def s09(d, ev):
+def a10(d, ev):
+    return june_close(d, ev, "j2", .12, "ask")
+
+
+def a11(d, ev):
+    """her mother has heard this before"""
+    sets.kitchen("evening")
+    m = cast.mom()
+    light("AREA", (.55, 2.2, 1.9), (-.35, 3.0, 1.45), 9, "#ffd9ac", .4)
+    c = camera(1.8)
+    tn = ev["turn"]
+
+    def fr(f, t):
+        st = K(t, (tn - .35, 1), (tn - .05, 0))
+        r = K(t, (tn, 0), (tn + .75, 1))
+        m.key(f, at=(-.40, 3.02, 0), face=PI - .30 * r, bend=(.14 - .10 * r, 0, .05 * wob(t, 3, .9) * st - .45 * r), handR=("c", -.12 + .05 * wob(t, 5, 1.9) * st, -.36, 1.02), handL=("c", .12 + .05 * wob(t, 6, 2.1) * st, -.36, 1.02), headr=(.26 * (1 - r), .04 * r, -.85 * r), look=(-.38 * r, -.12 * r), worry=.4 + .55 * r, frown=.25 * r, open=.13 * r, wide=.18 * r, blink=blinks(t, (tn + .12, tn + 1.1)))
+        cam_key(c, f, K(t, (0, (.36, 2.02, 1.44)), (d, (.27, 2.14, 1.44)), e=lin), m.headM.translation + Vector((0, 0, -.02)), 40, m.headM.translation + Vector((.06, -.06, .01)), seed=5, hand=.7)
+
+    return fr
+
+
+def a12(d, ev):
+    """the last stroke is the smile"""
     sets.kitchen("evening")
     j = cast.june(("relax", "pinch"))
     pile(16, 9)
@@ -411,8 +474,8 @@ def s09(d, ev):
     base = Matrix.Translation((-.56, 2.03, TBL.z + .034)) @ R(0, 0, PI + .07)
     put(p, base)
     D = drawing.Drawing(p)
-    a, k, sm = ev["drew"], ev["phone"], ev["smile"]
-    D.schedule(dict(head=(a, a + .75), hair=(a + .8, a + 1.65), body=(a + 1.7, k - 1.05), arm=(k - 1.0, k - .30), phone=(k - .20, k + .85), eyes=(k + .95, sm - .48), smile=(sm - .32, sm + .30)))
+    k, sm = -.6, ev["smile"]
+    D.schedule(dict(head=(-9, -8), hair=(-8, -7), body=(-7, -6), arm=(-6, -5), phone=(-5, -4), eyes=(.02, sm - .50), smile=(sm - .32, sm + .50)))
     mk = drawing.marker()
     pen = R(-.62, 0, 0) @ R(0, .55, 0)
     # in the hand: the pen passes between thumb and finger
@@ -446,7 +509,49 @@ def s09(d, ev):
     return fr
 
 
-# ================================================================================================= 10-12 the fridge
+
+def a13(d, ev):
+    """he looks at it"""
+    sets.kitchen("evening")
+    even_key(11)
+    w = cast.wes(("pinch", "pinch"))
+    p = drawing.print_("p_group.png")
+    drawing.finished(p)
+    many(40, 3)
+    c = camera(1.9)
+    tk = talk(ev, "wes")
+    a, b = ev["w5"]
+
+    def fr(f, t):
+        g = K(t, (a - .4, 0), (a + .3, 1))
+        wes_table(w, f, t, tk, bend=(.12, 0, 0), headr=(.27 - .03 * g, .05 * g, 0), look=(.03 * math.sin(t * 2.6), -.28), worry=.35 + .4 * g, smile=.16 * g, press=.2, brow=(.1, .25 * g), blink=blinks(t, (.3, a - .25, b + .1)), handR=("c", -.105, -.34, 1.13), handL=("c", .105, -.34, 1.13), poleR=(-1, .3, -.6), poleL=(1, .3, -.6))
+        q = (w.hw["R"] @ Vector((.02, -.03, -.09)) + w.hw["L"] @ Vector((-.02, -.03, -.09))) / 2
+        put(p, Matrix.Translation(q + Vector((-.005, 0, .02))) @ R(0, 0, -PI / 2) @ R(.95, 0, 0), f)
+        cam_key(c, f, K(t, (0, (-.10, 1.30, 1.36)), (d, (-.05, 1.33, 1.37)), e=lin), w.headM @ Vector((0, -.02, -.055)), 38, w.headM @ Vector((.03, -.09, .01)), seed=2, hand=.8)
+
+    return fr
+
+
+def a14(d, ev):
+    return june_close(d, ev, "j4", -.6, "give")
+
+
+def a15(d, ev):
+    """it lands"""
+    sets.kitchen("evening")
+    even_key(11)
+    w = cast.wes(("pinch", "pinch"))
+    c = camera(1.7)
+
+    def fr(f, t):
+        g = K(t, (.15, 0), (.9, 1))
+        wes_table(w, f, t, None, bend=(.10, 0, 0), headr=(.10 + .16 * K(t, (.7, 0), (1.3, 1)), .03, 0), aim=(-.55, 2.3, 1.1), aimw=.30, look=(.10 * (1 - g), -.10 - .16 * K(t, (.8, 0), (1.2, 1))), worry=.45 + .5 * g, smile=.18 * (1 - g), press=.15 + .75 * g, frown=.30 * g, squint=.22 * g, brow=(.1, .1), blink=blinks(t, (.35, 1.0, 1.32)), handR=("c", -.105, -.34, 1.10), handL=("c", .105, -.34, 1.10))
+        cam_key(c, f, K(t, (0, (.06, 1.37, 1.44)), (d, (.12, 1.40, 1.44)), e=lin), w.headM @ Vector((.005, -.03, .0)), 40, w.headM @ Vector((.036, -.09, .01)), seed=2, hand=.6)
+
+    return fr
+
+
+# ================================================================================================= 5 the fridge
 FD = 0.42  # how far the door is open
 
 
@@ -472,53 +577,81 @@ def night_kitchen(col="#dff0ff", e=26):
     return fr, p, L, L2
 
 
-WAT = (1.10, 2.36, 0)
 
-
-def s10(d, ev):
-    """his face, looking at it"""
-    fr_, p, L, L2 = night_kitchen()
-    w = cast.wes(("relax", "relax"))
-    light("AREA", (1.75, 2.35, 1.85), (1.12, 2.3, 1.5), 3.0, "#ffcf9e", .3)
-    c = camera(1.9)
-    bpy.context.view_layer.update()
-    ph = fr_["door"].matrix_world @ Vector((-.50, -.08, 1.45))
-    know = ev["got"]
-
-    def fr(f, t):
-        b = K(t, (know - .3, 0), (know + .5, 1))
-        w.key(f, at=WAT, face=PI - .25, bend=(.08, 0, 0), gaze=ph + Vector((.02 * math.sin(t * 3), 0, .02 * math.sin(t * 2.3 + 1))), aim=ph, aimw=.55, headr=(.06, -.06 - .06 * b, 0), sleepy=.20, worry=.55 + .4 * b, press=.25 + .5 * b, frown=.10 + .30 * b, wide=.10, blink=blinks(t, (.7, know + .25, know + .62)), hip=(0, 0, .004 * math.sin(t * 1.9)))
-        cam_key(c, f, Vector(K(t, (0, (1.335, 2.90, 1.535)), (d, (1.285, 2.86, 1.53)))), w.headM @ Vector((0, -.05, .006)), 37, w.headM @ Vector((.036, -.09, .01)), seed=5, hand=.7)
-
-    return fr
-
-
-def s11(d, ev):
-    """pull back from the drawing until he is small"""
+def a16(d, ev):
+    """pull back from the drawing until he is small, and she is there"""
     fr_, p, L, L2 = night_kitchen(e=30)
     w = cast.wes(("relax", "fist"))
     c = camera(2.6)
     bpy.context.view_layer.update()
     ph = fr_["door"].matrix_world @ Vector((-.48, -.08, 1.43))
     n = (fr_["door"].matrix_world.to_3x3() @ Vector((0, -1, 0))).normalized()
-    bp = ev["beeping"]
+    bp = ev["m3"][0] + .1
+    m = cast.mom()
+    light("AREA", (-1.1, -1.3, 2.1), (-.2, .3, 1.3), 7, "#ffb877", .5)
     ex = (fr_["door"].matrix_world.to_3x3() @ Vector((1, 0, 0))).normalized()
 
     def fr(f, t):
-        jmp = math.exp(-((t - bp - .12) / .10) ** 2) if t > bp - .2 else 0
+        jmp = 0
         w.key(f, at=(1.10, 2.36, 0), face=PI - .25, bend=(.10 - .08 * jmp, 0, 0), aim=ph, aimw=.6, headr=(.05 - .10 * jmp, -.05, 0), shrug=.9 * jmp, hip=(0, 0, .004 * math.sin(t * 1.9)), handR=("c", -.20, -.05, .87), handL=("c", .20, -.06, .87), worry=.5)
-        s = K(t, (.35, 0), (max(bp - .2, 2.2), 1), (d + .5, 1.06))
+        s = K(t, (.35, 0), (max(bp - .1, 2.2), 1), (d + .5, 1.06))
         a0 = ph + n * .27 + ex * .05
         a1 = Vector((1.62, 2.20, 1.52))
         a2 = Vector((-.62, -.75, 1.30))
         pos = a0.lerp(a1, min(1, s / .35)).lerp(a2, max(0, (s - .18) / .82))
         tg = (ph + ex * .055 * (1 - min(1, s * 4))).lerp(Vector((1.02, 2.9, .98)), K(s, (.1, 0), (.8, 1)))
+        m.key(f, at=(-.02, .30, 0), face=PI - .28, aim=(1.10, 2.36, 1.4), aimw=.5, handR=("c", -.08, -.17, 1.12), handL=("c", .10, -.19, 1.08), headr=(0, .07, 0), hip=(.02, 0, .004 * math.sin(t * 1.7)))
         cam_key(c, f, pos, tg, K(s, (0, 40), (1, 29), e=lin), ph.lerp(Vector((1.0, 2.4, 1.2)), min(1, s * 2)), seed=6, hand=.5)
 
     return fr
 
 
-def s12(d, ev):
+
+def fridge_face(d, ev):
+    fr_, p, L, L2 = night_kitchen()
+    w = cast.wes(("relax", "relax"))
+    light("AREA", (1.75, 2.35, 1.85), (1.12, 2.3, 1.5), 3.4, "#ffcf9e", .3)
+    bpy.context.view_layer.update()
+    return w, fr_["door"].matrix_world @ Vector((-.50, -.08, 1.45))
+
+
+def a17(d, ev):
+    """he does not turn round"""
+    w, ph = fridge_face(d, ev)
+    m = cast.mom()
+    c = camera(1.8)
+    tk = talk(ev, "wes")
+    a, b = ev["w6"]
+
+    def fr(f, t):
+        g = K(t, (0, 0), (.5, 1), (b, 1), (b + .4, .2))
+        w.key(f, **act(tk, f, .8, at=(1.10, 2.36, 0), face=PI - .25, bend=(.07, 0, 0), aim=ph, aimw=.45, headr=(.04, -.05, .20 * g), look=(.40 * g, .02), sleepy=.2, worry=.35, brow=(.1, .3 * g), press=.2, frown=.1, smile=.06, shrug=.35 * K(t, (a, 0), (a + .3, 1), (b, 1), (b + .4, 0)), blink=blinks(t, (.25, b + .15)), hip=(0, 0, .004 * math.sin(t * 1.9))))
+        m.key(f, at=(.38, .75, 0), face=PI - .3)
+        cam_key(c, f, K(t, (0, (1.335, 2.92, 1.52)), (d, (1.31, 2.89, 1.52))), w.headM @ Vector((0, -.05, .000)), 34, w.headM @ Vector((.036, -.09, .01)), seed=5, hand=.7)
+
+    return fr
+
+
+def a18(d, ev):
+    """one word"""
+    fr_, p, L, L2 = night_kitchen()
+    m = cast.mom(("relax", "relax"))
+    light("AREA", (.95, 1.35, 1.55), (.0, .35, 1.4), 7.5, "#d6e6ff", .5)
+    light("AREA", (-.95, -.55, 2.0), (.0, .3, 1.45), 16, "#ffb877", .4)
+    c = camera(1.7)
+    tk = talk(ev, "mom")
+    a, b = ev["m4"]
+
+    def fr(f, t):
+        g = K(t, (b - .1, 0), (b + .7, 1))
+        w_ = Vector((1.10, 2.36, 1.45))
+        m.key(f, **act(tk, f, .75, at=(-.02, .30, 0), face=PI - .28, aim=w_, aimw=.75, gaze=w_, headr=(.02 + .05 * g, .06, 0), worry=.75 + .2 * g, frown=.1, smile=.16 * (1 - .6 * g), press=.45 * g, squint=.18, brow=(.1, .1), blink=blinks(t, (.2, b + .25)), handR=("c", -.08, -.17, 1.12), handL=("c", .10, -.19, 1.08), hip=(.02, 0, .004 * math.sin(t * 1.7))))
+        cam_key(c, f, K(t, (0, (.30, 1.13, 1.45)), (d, (.26, 1.05, 1.45)), e=lin), m.headM @ Vector((0, -.03, -.012)), 42, m.headM @ Vector((0, -.09, .008)), seed=8, hand=.6)
+
+    return fr
+
+
+def a19(d, ev):
     """he shuts the fridge; pushes his hair back; there he is"""
     fr_, p, L, L2 = night_kitchen()
     w = cast.wes(("flat", "relax"))
@@ -537,8 +670,8 @@ def s12(d, ev):
     moon = light("AREA", (-.95, 3.35, 1.95), (.30, 2.3, 1.45), 34, "#8fb2ff", .8)
     warm = light("AREA", (1.6, 1.3, 1.9), (.35, 2.3, 1.45), 5.0, "#ffcf9e", .5)
     c = camera(2.2)
-    pic, real = ev["picture"], ev["real"]
-    sw = real - .62
+    sw = ev["sw"]
+    pic, real = sw - 1.1, sw + .62
     at = (.38, 2.35, 0)
 
     def fr(f, t):
@@ -550,7 +683,7 @@ def s12(d, ev):
         done = t >= sw
         dec = K(t, (pic - .4, 0), (pic + .3, 1))
         w.key(f, at=at, face=PI + .55 - .10 * dec, bend=(.12 - .10 * dec, 0, 0), headr=(.20 - .20 * dec - .06 * K(t, (sw - .1, 0), (sw + .3, 1)), .03 * wob(t, 2, .6), .04 * wob(t, 3, .5)), look=(.0, -.22 + .24 * dec), sleepy=.25 * (1 - dec), worry=.55 * (1 - .7 * dec), press=.35, frown=.12, brow=(-.15 * dec, -.15 * dec), handR=("c", *hp), poleR=(-1, .1, -.35),
-              smile=.12 * K(t, (real + .1, 0), (real + .7, 1)), blink=blinks(t, (.9, 2.5, sw - .02, real + .55)))
+              blink=blinks(t, (.7, sw - .02, real + .55)))
         big.hide_render = done
         big.keyframe_insert("hide_render", frame=f)
         for o in keep:
@@ -563,79 +696,52 @@ def s12(d, ev):
     return fr
 
 
-# ================================================================================================= 13-14 how to mog
-def s13(d, ev):
+
+# ================================================================================================= 6 he asks us
+def selfie(d, ev, mood):
+    """his own phone, propped on the desk: he is talking to us"""
     h = sets.bedroom()
-    sets.night_light(1.2, 1.2)
-    light("POINT", h["lamp"], (0, 0, 0), 14, "#ffb468", 0.05)
-    w = cast.wes(("hold", "relax"))
-    ph = sets.phone(f"{TEX}/p_jaw.png", 1.5)
-    glow(ph, .9, "#ffc9de")
-    P, a = hold_phone(w, two=False)
-    a["handR"] = lambda Hc, He: grip(P(Hc), "R", w.s, Matrix.Translation(Vector((0, -0.052, 0.010))) @ OFF["R"])
+    sets.night_light(1.2, 1.0)
+    light("POINT", h["lamp"], (0, 0, 0), 20, "#ffb468", 0.05)
+    w = cast.wes(("relax", "relax"))
+    scr = light("AREA", (.10, 1.62, 1.22), (-.62, 2.3, 1.2), 3.4, "#d5e4ff", .10, .18)
+    scr.visible_camera = False
+    light("AREA", (.55, 1.2, 1.9), (-.6, 2.3, 1.2), 6, "#ffcf9e", .4)
     c = camera(2.8)
-    c.data.clip_start = .10  # his chest is right behind the lens
+    tk = talk(ev, "wes")
+    cam0 = Vector((.02, 1.90, 1.13))
 
     def fr(f, t):
-        on_bed(w, f, t, P, a, handL=("c", .24, -.12, .86), bend=(.36 + .008 * math.sin(t * 2), 0, 0))
-        put(ph, P(w.Hc), f)
-        M = P(w.Hc)
-        s = K(t, (0, 0), (d, 1), e=lin)
-        p, q = M @ Vector((-.040 + .035 * s, -.186 + .012 * s, .016)), M @ Vector((.004, 0, .004))
-        cam_key(c, f, p, q, 28, q, hand=.10, seed=4)
-        up = M.to_3x3() @ Vector((0, 0, 1))
-        z = (Vector(q) - Vector(p)).normalized()
-        x = z.cross(up).normalized()
-        c.rotation_quaternion = (Matrix((x, x.cross(z), -z)).transposed() @ Matrix.Rotation(-.10 + .07 * s, 3, "Z")).to_quaternion()
-        c.keyframe_insert("rotation_quaternion", frame=f)
-
-    show(w.head.e, False, 0)
-    return fr
-
-
-def s14(d, ev):
-    """deadpan, then the phone goes and he talks to us"""
-    h = sets.bedroom()
-    sets.night_light(1.5, 1.6)
-    light("POINT", h["lamp"], (0, 0, 0), 22, "#ffb468", 0.05)
-    light("AREA", (.95, 1.35, 1.75), (-.6, 2.3, 1.1), 11, "#ffcf9e", .5)
-    w = cast.wes(("hold", "relax"))
-    ph = sets.phone(None, 1.3)
-    gl = glow(ph, 1.7, "#ffb9d2")
-    P, a = hold_phone(w, two=False)
-    c = camera(2.2)
-    no, me = ev["no"], ev["easy"]
-    th = no - .15
-    land = Matrix.Translation((-1.28, 2.05, .640)) @ R(-PI / 2 + .05, 0, 2.2)
-
-    def fr(f, t):
-        dead = K(t, (ev["different"] - .15, 0), (ev["different"] + .25, 1))
-        g = K(t, (no - .2, 0), (no + .35, 1))
-        toss = K(t, (th - .35, 0), (th, 1), (th + .45, 1), (th + 1.1, 2))
-        sh = K(t, (me - .7, 0), (me - .3, 1), (me + .3, 1), (me + .7, 0))
-        cam = Vector((.45, 2.02, 1.18))
-        ha = {} if toss <= 0 else dict(handR=("c", *K(toss, (0, (-.09, -.31, 1.10)), (1, (-.36, -.16, 1.12)), (2, (-.17, -.36, .93)), e=lin)))
-        on_bed(w, f, t, P, dict(a, **ha), handL=("c", *K(sh, (0, (.19, -.34, .90)), (1, (.27, -.30, 1.08)), e=lin)), bend=(.40 - .16 * g, 0, -.05 * g), headr=(.32 * (1 - dead) + .02, .07 * sh, 0), aim=cam if dead > 0 else None, aimw=.62 * dead, look=(0, -.30 * (1 - dead)), gaze=cam if dead > .5 else None,
-               sleepy=.50 - .15 * g, frown=.2, worry=.15 + .25 * g + .3 * sh, brow=(.1 + .5 * sh, .1 + .55 * dead * (1 - g) + .4 * sh), press=.45 * dead * (1 - g) + .2 * sh, smile=.30 * sh, open=.10 * g * (.5 + .5 * math.sin(t * 13)) * (1 - sh), shrug=.7 * sh,
-               blink=blinks(t, (.6, ev["different"] + .75, no + .5, no + 2.0, me + .5)))
-        M = P(w.Hc)
-        if t > th:
-            u = min(1, (t - th) / .42)
-            l0, q0, _ = M.decompose()
-            l1, q1, _ = land.decompose()
-            l0 = Vector((-.62, 2.05, 1.05))
-            pos = l0.lerp(l1, u) + Vector((0, 0, .30 * 4 * u * (1 - u) * .5))
-            M = Matrix.Translation(pos) @ q0.slerp(q1, smooth(u)).to_matrix().to_4x4() @ (R(0, 0, 6.283 * u) if u < 1 else R())
-        elif toss > 0:
-            pass
-        put(ph, M, f)
-        cam_key(c, f, K(t, (0, (.52, 1.98, 1.13)), (d, (.24, 2.07, 1.17))), K(t, (0, (-.60, 2.30, 1.05)), (no + .5, (-.68, 2.31, 1.12))), 36, w.headM @ Vector((.02, -.09, .01)), seed=2, hand=1.0)
+        if mood == "vow":
+            a, b, e = ev["w7"], ev["w8"], ev["w9"]
+            you = e[1] - .55
+            on = K(t, (.15, 0), (.7, 1), (a[1] + .02, 1), (a[1] + .3, .25), (b[0] + .1, 1), (b[1] - .2, 1), (b[1] + .2, .3), (e[0], 1))
+            ex = dict(worry=.45 - .15 * K(t, b), smile=.22 * K(t, (e[0] + .8, 0), (e[0] + 1.4, 1), (you - .4, 1), (you, .15)) if False else .20 * K(t, (e[0] + .9, 0), (e[0] + 1.5, 1), (you - .3, 1), (you + .1, 0)), press=.25 * (1 - on), brow=(.05, .10 + .35 * K(t, (you - .1, 0), (you + .2, 1))), sleepy=.18, blink=blinks(t, (.3, a[0] + 1.3, a[1] + .1, b[1] + .15, e[0] + 1.7, you + .75)))
+            hd = (.10 * (1 - on), .05 * wob(t, 2, .8), .10 * wob(t, 4, .7) + .20 * (1 - on))
+            lk = (.35 * (1 - on), -.22 * (1 - on))
+            cam = cam0 + Vector((.10, -.05, 0)) * (1 - t / d)
+            br = .05 * K(t, (a[0] - .7, 0), (a[0] - .35, 1), (a[0] - .02, 0))
+        else:
+            a = ev["w12"]
+            hear = K(t, (a[1] + .35, 0), (a[1] + .6, 1))
+            on, br = 1 - hear, 0
+            ex = dict(worry=.20, sleepy=.35 * (1 - hear), wide=.25 * hear, press=.45 * K(t, (a[1], 0), (a[1] + .15, 1), (a[1] + .4, 1), (a[1] + .6, 0)), brow=(.0, .45 * K(t, (a[0], 0), (a[0] + .3, 1))), blink=blinks(t, (.2, a[1] + .22)))
+            hd = (.02, .06, -.42 * hear)
+            lk = (-.35 * hear, 0)
+            cam = cam0 + Vector((-.02, .02, 0))
+        cam = Vector(cam)
+        on_bed(w, f, t, None, act(tk, f, .95, headr=hd, **ex), bend=(.20 - br, 0, 0), frown=.08, aim=cam, aimw=.72, gaze=cam if on > .6 else None, look=lk, handR=("c", -.14, -.32, .90), handL=("c", .15, -.33, .90), shrug=.10 + 2.2 * br)
+        cam_key(c, f, cam, w.headM @ Vector((0, -.03, -.075)), 33, w.headM @ Vector((.03, -.09, .01)), seed=2, hand=.35, roll=-.015)
 
     return fr
 
 
-# ================================================================================================= 15 A: aunt Dee
-def s15(d, ev):
+def a20(d, ev):
+    return selfie(d, ev, "vow")
+
+
+def a21(d, ev):
+    """A"""
     sets.groomer(.29)
     w, e = cast.wes(("relax", "relax")), cast.dee(("hold", "flat"))
     dog = cast.poodle()
@@ -656,7 +762,8 @@ def s15(d, ev):
     v, t_, _ = mesh("cape5", cape, (-.48, -.70, .52), (.48, .46, 1.44), .011)
     cp_ = meshobj("cape", v, t_, sets.cloth("#d9dfe0", 700, sheen=.35))
     c = camera(2.6)
-    buzz, dogs = ev["cut"], ev["dogs"]
+    buzz, dogs = ev["d3"][0] - .5, ev["dogs"] + .15
+    td = talk(ev, "dee")
 
     def fr(f, t):
         lk = K(t, (dogs - .75, 0), (dogs - .35, 1), (dogs + .55, 1), (dogs + .85, 0))
@@ -668,8 +775,8 @@ def s15(d, ev):
         tip = w.headM @ Vector((-.170 + jit, -.010, .035))
         M = Matrix.Translation(tip + Vector((-.03, .03, .05)) * (1 + 1.6 * (1 - a))) @ R(.2, 1.25, .2)
         rot = (M @ R(0, 0, -PI / 2)).to_3x3()
-        e.key(f, at=(-1.10, 2.40, 0), face=.80, bend=(.10, 0, 0), aim=w.headM @ Vector((-.08, 0, .1)), aimw=.6, handR=lambda Hc, He: (Vector((-.80, 2.10, 1.55)).lerp(tip + Vector((-.17, .06, -.01)), a), (R(0, PI / 2, 0) @ R(0, 0, .3)).to_3x3()) if False else (tip + Vector((-.150, .03, .0 + .07 * (1 - a))), (R(0, -1.35, 0) @ R(0, 0, PI)).to_3x3()),
-              poleR=(-.6, .2, -1), handL=("c", .20, -.30, 1.22), smile=1, open=.35 + .15 * math.sin(t * 8), squint=.25, blink=blinks(t, (1.3, 3.0)))
+        e.key(f, **act(td, f, 1.15, at=(-1.10, 2.40, 0), face=.80, bend=(.10, 0, 0), aim=w.headM @ Vector((-.08, 0, .1)), aimw=.6, handR=lambda Hc, He: (Vector((-.80, 2.10, 1.55)).lerp(tip + Vector((-.17, .06, -.01)), a), (R(0, PI / 2, 0) @ R(0, 0, .3)).to_3x3()) if False else (tip + Vector((-.150, .03, .0 + .07 * (1 - a))), (R(0, -1.35, 0) @ R(0, 0, PI)).to_3x3()),
+              poleR=(-.6, .2, -1), handL=("c", .20, -.30, 1.22), smile=.9, open=.12, squint=.2, blink=blinks(t, (1.3, 3.0, 4.6))))
         hm = e.hw["R"]
         put(cl, Matrix.Translation(hm @ Vector((.030, -.012, -.085))) @ R(.1, 1.05, 0), f)
         dog.rotation_euler = (0, 0, .35 - .55 * lk + .05 * wob(t, 6, 1.3))
@@ -679,7 +786,7 @@ def s15(d, ev):
     return fr
 
 
-# ================================================================================================= 16 B: the phone sleeps in the kitchen
+
 def lock_img():
     p = os.path.join(TEX, "lock.png")
     if not os.path.exists(p):
@@ -697,7 +804,8 @@ def lock_img():
     return p
 
 
-def s16(d, ev):
+def a22(d, ev):
+    """B"""
     fr_ = sets.kitchen("night")
     ph = sets.phone(lock_img(), 1.3)
     base = (-.80, 1.52, .762)
@@ -732,55 +840,90 @@ def s16(d, ev):
     return fr
 
 
-# ================================================================================================= 17 the vote / 18 lights out
-def s17(d, ev):
+
+def a23(d, ev):
+    return selfie(d, ev, "joke")
+
+
+# ================================================================================================= 7 the camera
+def a24(d, ev):
+    """she is in the doorway, with the light behind her"""
     h = sets.bedroom()
-    sets.night_light(1.5, 1.6)
-    light("POINT", h["lamp"], (0, 0, 0), 24, "#ffb468", 0.05)
-    light("AREA", (.95, 1.35, 1.75), (-.6, 2.3, 1.1), 12, "#ffcf9e", .5)
-    w = cast.wes(("pinch", "pinch"))
-    p = drawing.print_("p_group.png")
-    drawing.finished(p)
-    c = camera(2.6)
-    do = ev["actually"]
+    bpy.data.objects.remove(h["oldcam"]) if False else show(h["oldcam"], False, 0)
+    sets.doorway()
+    light("AREA", (.75, 3.40, 1.75), (.4, .4, .9), 40, "#6f9cff", .95, .95)
+    light("AREA", (-.35, 1.5, 1.35), (.5, .1, .95), 4.2, "#ffcf9e", .4)
+    light("AREA", (.55, -1.35, 2.1), (.55, 0, 1.0), 42, "#ffbe78", .5)
+    world("#1a2338", .5, 1.5)
+    j = cast.june(("hold", "hold"))
+    oc = sets.old_camera(1.0)
+    c = camera(2.0)
+    tk = talk(ev, "june")
+    a, b = ev["j5"]
+    him = Vector((-.55, 2.3, 1.2))
 
     def fr(f, t):
-        dn = K(t, (.4, 0), (.9, 1))
-        nod = .06 * math.sin(max(0, min(1, (t - do) / .5)) * PI)
-        cam = Vector((.60, 2.0, 1.25))
-        on_bed(w, f, t, None, {}, bend=(.24, 0, -.04), handR=("c", -.105, -.33, 1.13), handL=("c", .105, -.33, 1.13), poleR=(-1, .3, -.6), poleL=(1, .3, -.6), headr=(.26 * (1 - dn) + nod, .03 * wob(t, 2, .7), 0), aim=cam if dn > 0 else None, aimw=.62 * dn, look=(0, -.28 * (1 - dn)), gaze=cam if dn > .4 else None, sleepy=.2, worry=.35, brow=(.1, .1 + .3 * nod * 16), press=.15, smile=.16 * K(t, (do, 0), (do + .5, 1)), open=.08 * (.5 + .5 * math.sin(t * 13)) * (1 if t < do else 0), blink=blinks(t, (.45, 1.9, 3.3)))
-        q = (w.hw["R"] @ Vector((.02, -.03, -.09)) + w.hw["L"] @ Vector((-.02, -.03, -.09))) / 2
-        put(p, Matrix.Translation(q + Vector((.01, 0, .02))) @ R(0, 0, PI / 2) @ R(1.05, 0, 0), f)
-        cam_key(c, f, K(t, (0, (.78, 1.94, 1.36)), (d, (.62, 1.99, 1.34))), (-.66, 2.31, .86), 31, w.headM @ Vector((.02, -.09, .01)), seed=2, hand=.8)
+        dn = K(t, (b - 1.3, 0), (b - .8, 1), (b + .1, 1), (b + .5, 0))
+        j.key(f, **act(tk, f, .85, at=(.52, .10, 0), face=PI + .22, bend=(.03, 0, 0), aim=him.lerp(Vector((.45, .6, .55)), .55 * dn), aimw=.75, gaze=him.lerp(Vector((.46, .36, .72)), dn), worry=.35, wide=.12, brow=(.25, .3), blink=blinks(t, (.4, b - 1.25, b + .2)), handR=("c", -.115, -.25, 1.075), handL=("c", .115, -.25, 1.075), poleR=(-1, .3, -.7), poleL=(1, .3, -.7), hip=(.01 * wob(t, 3, .7), 0, 0)))
+        q = (j.hw["R"].translation + j.hw["L"].translation) / 2
+        m_ = j.hw["R"].translation - j.hw["L"].translation
+        yaw = math.atan2(m_.y, m_.x)
+        put(oc, Matrix.Translation(q + Vector((0, .055, .012))) @ R(0, 0, yaw) @ R(-.12, 0, 0), f)
+        cam_key(c, f, K(t, (0, (-.10, 2.02, 1.12)), (d, (.06, 1.62, 1.06)), e=lin), K(t, (0, (.50, .1, .92)), (d, (.51, .1, .89)), e=lin), 34, (.5, .2, .95), seed=6, hand=.7)
 
     return fr
 
 
-def s18(d, ev):
-    """the photo on the shelf, leaning on the old camera. the lamp goes off"""
+def a25(d, ev):
+    """he has stopped breathing"""
     h = sets.bedroom()
-    sets.night_light(1.6, 1.0)
-    L = light("POINT", h["lamp"], (0, 0, 0), 26, "#ffb468", 0.05)
-    K2 = light("SPOT", (-.1, 2.5, 2.2), (-.42, 3.48, 1.70), 22, "#ffcf98", .06, angle=.45)
-    oc = h["oldcam"]
-    oc.scale = (1.15,) * 3
-    oc.location, oc.rotation_euler = (-.44, 3.495, 1.668), (0, 0, .14)
-    p = drawing.print_("p_group.png")
-    drawing.finished(p)
-    put(p, Matrix.Translation((-.275, 3.455, 1.707)) @ R(PI / 2 - .20, 0, .10))
-    mo = light("AREA", (.15, 2.75, 2.15), (-.44, 3.45, 1.68), 2.2, "#7ea6ff", .22)
+    sets.night_light(1.3, 1.2)
+    light("POINT", h["lamp"], (0, 0, 0), 20, "#ffb468", 0.05)
+    light("AREA", (.55, .75, 1.7), (-.6, 2.3, 1.2), 12, "#ffc386", .4)
+    w = cast.wes()
+    c = camera(1.7)
+    tk = talk(ev, "wes")
+    a, b = ev["w13"]
+    her = Vector((.50, .25, .80))
+
+    def fr(f, t):
+        on_bed(w, f, t, None, act(tk, f, .8, headr=(.02, .04, 0), worry=.45, wide=.42 * K(t, (.1, 0), (.4, 1)), brow=(.35, .45), press=.05, open=.10), bend=(.16, 0, -.25), frown=.05, sleepy=0, aim=her, aimw=.62, gaze=her, look=(0, 0), handR=("c", -.14, -.32, .90), handL=("c", .15, -.33, .90), blink=blinks(t, (.12,)))
+        cam_key(c, f, K(t, (0, (-.12, 1.62, 1.18)), (d, (-.17, 1.70, 1.185)), e=lin), w.headM @ Vector((0, -.03, -.008)), 40, w.headM @ Vector((.034, -.09, .01)), seed=4, hand=.6)
+
+    return fr
+
+
+def a26(d, ev):
+    """over her shoulder: 35 of 36, and him, out of focus, looking at it"""
+    h = sets.bedroom()
+    show(h["oldcam"], False, 0)
+    sets.night_light(1.2, 1.0)
+    light("POINT", h["lamp"], (0, 0, 0), 26, "#ffb468", 0.05)
+    light("AREA", (.62, -.25, 1.85), (.45, .5, .8), 7, "#ffc386", .3)
+    light("AREA", (-.25, .9, 1.5), (.45, .5, .8), 3.0, "#bcd0ff", .25)
+    w = cast.wes()
+    j = cast.june(("hold", "hold"))
+    oc = sets.old_camera(1.0)
     c = camera(2.4)
-    off = ev["off"]
+    a, b = ev["j6"]
+    sp = [o for o in oc.children_recursive if o.name.startswith("strap")]
 
     def fr(f, t):
-        a = 1 if t < off else max(0, 1 - (t - off) / .06)
-        kv(L.data, "energy", 26 * a, f)
-        kv(K2.data, "energy", 22 * a, f)
-        kv(mo.data, "energy", 2.2 + 11 * (1 - a), f)
-        fo = K(t, (off + .15, 0), (off + 1.0, 1))
-        cam_key(c, f, K(t, (0, (-.24, 2.95, 1.78)), (d, (-.33, 2.60, 1.775))), K(t, (0, (-.28, 3.45, 1.71)), (off, (-.315, 3.45, 1.70)), (d, (-.362, 3.46, 1.695))), 40, Vector((-.275, 3.45, 1.71)).lerp(Vector((-.44, 3.44, 1.668)), fo), seed=7, hand=.35)
+        j.key(f, at=(.52, .10, 0), face=PI + .22, bend=(.05, 0, 0), headr=(.30, 0, 0), handR=("c", -.115, -.25, 1.075), handL=("c", .115, -.25, 1.075), poleR=(-1, .3, -.7), poleL=(1, .3, -.7), hip=(0, 0, .002 * math.sin(t * 2.2)))
+        q = (j.hw["R"].translation + j.hw["L"].translation) / 2
+        m_ = j.hw["R"].translation - j.hw["L"].translation
+        yaw = math.atan2(m_.y, m_.x)
+        M = Matrix.Translation(q + Vector((0, .055, .012))) @ R(0, 0, yaw) @ R(-.22, 0, 0)
+        put(oc, M, f)
+        on_bed(w, f, t, None, {}, bend=(.18, 0, -.25), sleepy=0, headr=(.02, 0, 0), aim=(.5, .3, .8), aimw=.6, gaze=(.5, .3, .8), look=(0, 0), worry=.5, wide=.3, handR=("c", -.14, -.32, .90), handL=("c", .15, -.33, .90))
+        ct = M @ Vector((.0535, .0055, .044))
+        up = K(t, (0, 0), (d, 1), e=lin)
+        pos = M @ Vector(K(up, (0, (.050, .150, .175)), (1, (.052, .070, .098)), e=lin))
+        tg = M @ Vector(K(up, (0, (.030, -.05, .030)), (1, (.050, -.002, .044)), e=lin))
+        cam_key(c, f, pos, tg, K(up, (0, 27), (1, 34), e=lin), ct, seed=3, hand=.10)
 
+    show(j.head.e, False, 0)
     return fr
 
 
-SHOTS = ["s01", "s02", "s03", "s04", "s05", "s06", "s07", "s08", "s09", "s10", "s11", "s12", "s13", "s14", "s15", "s16", "s17", "s18"]
+SHOTS = ["a%02d" % i for i in range(1, 27)]

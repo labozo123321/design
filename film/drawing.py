@@ -64,7 +64,7 @@ def ink(parent, color="#1c2f9c", r=0.00072):
     """curve objects for every stroke, parented to the print. returns [(name, object, points)]"""
     def wet(c):  # the ink carries the same light as the print it is on
         g = N("ink")
-        g.pbr(Base_Color=c, Roughness=0.35, Coat_Weight=0.2, Emission_Color=c, Emission_Strength=GLOW * 0.8)
+        g.pbr(Base_Color=c, Roughness=0.62, Specular_IOR_Level=0.2, Emission_Color=c, Emission_Strength=GLOW * 0.8)
         return g.m
 
     m, blk, red = wet(color), wet("#0d0d12"), wet("#d8262c")
@@ -76,11 +76,11 @@ def ink(parent, color="#1c2f9c", r=0.00072):
             sp = cu.splines.new("POLY")
             sp.points.add(len(pts) - 1)
             for q, (a, b) in zip(sp.points, pts):
-                q.co = (a, b, (0.0004 + 0.0015 * (a / 0.081) ** 2) / 0.35, 1)
+                q.co = (a, b, (0.0004 + 0.0015 * (a / 0.081) ** 2) / 0.12, 1)
             cu.materials.append(red if n == "smile" else blk if n == "phone" else m)
             o = link(bpy.data.objects.new("ink_" + n, cu))
             o.parent = parent
-            o.scale = (1, 1, 0.35)
+            o.scale = (1, 1, 0.12)
             out.append((n, o, np.array(pts)))
     return out
 
