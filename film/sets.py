@@ -86,21 +86,21 @@ def lump(name, c, r, mat, seed=1, amp=0.03, f=7, h=0.012, flat=0.0):
 
 
 def counter_img(n):
-    p = os.path.join(TEX, f"count{n}.png")
+    """a frame counter: the number under the mark is how many pictures have been taken, of 36"""
+    p = os.path.join(TEX, f"counter{n}.png")
     if not os.path.exists(p):
-        im = Image.new("RGB", (512, 512), "#f1ead8")
+        im = Image.new("RGB", (512, 512), "#e9e1cc")
         d = ImageDraw.Draw(im)
-        for k in range(-3, 4):
-            a = math.radians(k * 24 - 90)
-            q = n + k
-            c, s_ = math.cos(a), math.sin(a)
-            d.line([(256 + c * 236, 300 + s_ * 236), (256 + c * 206, 300 + s_ * 206)], fill="#1c1a18", width=9 if q % 2 else 13)
-            if q % 2 and 0 < q <= 36:
-                t = Image.new("L", (170, 170), 0)
-                ImageDraw.Draw(t).text((85, 85), str(q), font=font(96 if k else 128, "Nunito-Bold.ttf"), fill=255, anchor="mm")
-                t = t.rotate(-k * 24, resample=Image.BICUBIC)
-                im.paste(Image.new("RGB", t.size, "#b3261e" if q > 34 else "#1c1a18"), (int(256 + c * 140 - 85), int(300 + s_ * 140 - 85)), t)
-        d.polygon([(256, 8), (240, -20), (272, -20)], fill="#b3261e")
+        for k in range(-1, 2):
+            q, a = n + k, math.radians(k * 72)
+            x, y = 256 + 150 * math.sin(a), 330 - 150 * math.cos(a)
+            if q > 36:
+                continue
+            t = Image.new("L", (260, 260), 0)
+            ImageDraw.Draw(t).text((130, 130), str(q), font=font(200 if k == 0 else 92, "Nunito-Bold.ttf"), fill=255, anchor="mm")
+            t = t.rotate(-math.degrees(a), resample=Image.BICUBIC)
+            im.paste(Image.new("RGB", t.size, "#b3261e" if k == 0 else "#2a2724"), (int(x - 130), int(y - 130)), t)
+        d.polygon([(256, 66), (236, 26), (276, 26)], fill="#b3261e")
         im.save(p)
     return p
 
@@ -138,10 +138,14 @@ def old_camera(s=1.0, count=35):
     for a in np.linspace(0, 2 * math.pi, 36, endpoint=False):
         P.append(cube((0.0330 + 0.0091 * math.cos(a), 0.003 + 0.0091 * math.sin(a), 0.046), (0.0008, 0.0008, 0.0056), blk, 0, (0, 0, a)))
     P.append(lathe([(0.0001, 0), (0.0045, 0), (0.0045, 0.0035), (0.0036, 0.0040), (0.0036, 0.0064), (0.0001, 0.0060)], sil, (0.0480, -0.011, 0.043), 32))
-    P.append(cube((0.058, 0.013, 0.0462), (0.024, 0.0055, 0.0022), sil, 0.001, (0, 0, -0.5)))
+    P.append(cube((0.0585, 0.0165, 0.0462), (0.022, 0.0045, 0.0020), sil, 0.0009, (0, 0, -0.35)))
     # the counter: a printed disc sunk under a small glass
-    P.append(lathe([(0.0058, 0), (0.0076, 0), (0.0076, 0.0022), (0.0066, 0.0028), (0.0058, 0.0020)], sil, (0.0535, 0.0055, 0.0430), 48))
-    dsc = plane((0.0535, 0.0055, 0.0436), 0.0118, 0.0118, image_mat(counter_img(count), 0.05, 0.5), (0, 0, 0))
+    P.append(lathe([(0.0062, -0.0005), (0.0080, -0.0005), (0.0080, 0.0026), (0.0072, 0.0032), (0.0062, 0.0024)], sil, (0.0535, 0.0055, 0.0430), 48))
+    a_ = np.linspace(0, 2 * math.pi, 49)[:-1]
+    dsc = meshobj("counter", np.stack([0.0064 * np.cos(a_), 0.0064 * np.sin(a_), 0 * a_], -1), [list(range(48))], image_mat(counter_img(count), 0.0, 0.6), smooth=False)
+    uv = dsc.data.uv_layers.new(name="uv")
+    uv.data.foreach_set("uv", np.stack([0.5 - 0.5 * np.cos(a_), 0.5 - 0.5 * np.sin(a_)], -1).astype(np.float32).ravel())
+    dsc.location = (0.0535, 0.0055, 0.04575)
     P.append(dsc)
     cu = bpy.data.curves.new("strap", "CURVE")
     cu.dimensions, cu.extrude, cu.bevel_depth = "3D", 0.007, 0.001
@@ -166,6 +170,16 @@ def pendant(e=26, z=1.72):
     cyl((-0.55, 1.75, z + 0.15), (-0.55, 1.75, 2.6), 0.005, pbr("#222222", 0.5))
     lathe([(0.0001, -0.03), (0.02, -0.024), (0.03, 0.0), (0.02, 0.024), (0.0001, 0.03)], emit("#ffd29a", 9), (-0.55, 1.75, z + 0.035), 20)
     return light("SPOT", (-0.55, 1.75, z + 0.03), (-0.55, 1.75, 0), e, "#ffc684", 0.05, angle=2.35, blend=0.8)
+
+
+def hall_behind():
+    """what is behind her at night: a wall, a lamp left on for somebody"""
+    cube((-0.3, -1.95, 1.3), (5.0, 0.1, 2.6), pbr("#c9b48c", 0.9, var=0.05), 0)
+    cube((-1.15, -1.72, 0.40), (0.55, 0.34, 0.80), wood("#6b4a34", 0.8), 0.01)
+    lathe([(0.0001, 0), (0.06, 0), (0.05, 0.02), (0.018, 0.05), (0.03, 0.14), (0.012, 0.24), (0.0001, 0.24)], pbr("#8fa7a0", 0.25, coat=0.6), (-1.15, -1.72, 0.80), 32)
+    lathe([(0.10, 0.26), (0.15, 0.02)], emit("#ffc27a", 2.2), (-1.15, -1.72, 1.02), 40)
+    light("POINT", (-1.15, -1.70, 1.16), (0, 0, 0), 14, "#ffb468", 0.06)
+    frame_pic((0.10, -1.895, 1.55), 0.42, 0.42, f"{TEX}/p_two.png", (math.pi / 2, 0, math.pi), "#3a2c22")
 
 
 def doorway():
@@ -278,9 +292,9 @@ def bedroom(rain=True):
 
 
 def night_light(moon=1.0, fill=1.0):
-    light("AREA", (0.75, 3.40, 1.75), (-0.4, 1.6, 0.5), 60 * moon, "#6f9cff", 0.95, 0.95)
-    light("AREA", (1.2, 0.2, 2.4), (-0.6, 2.4, 0.6), 14 * fill, "#6a82c4", 1.6)
-    world("#22304f", 0.6, 1.5)
+    light("AREA", (0.75, 3.40, 1.75), (-0.4, 1.6, 0.5), 62 * moon, "#93aeea", 0.95, 0.95)
+    light("AREA", (1.2, 0.2, 2.4), (-0.6, 2.4, 0.6), 16 * fill, "#8393b8", 1.6)
+    world("#2b3140", 0.6, 1.5)
 
 
 # ------------------------------------------------------------------------------------------------ outside
@@ -392,11 +406,11 @@ def hallway(n=13):
                 cube((s * 1.207, y, 1.72 - k * 0.035), (0.006, 0.24, 0.010), pbr("#1d3f46", 0.6), 0)
             cube((s * 1.200, y + 0.13, 1.08), (0.020, 0.022, 0.075), pbr("#b9b6ae", 0.3, 0.9), 0.004)
     for i in range(6):
-        plane((0, -1.8 + i * 2.2, 2.74), 0.55, 1.15, emit("#fff3dc", 5.5), (math.pi, 0, 0))
-        light("AREA", (0, -1.8 + i * 2.2, 2.70), (0, -1.8 + i * 2.2, 0), 34, "#ffeccc", 0.6, 1.2)
-    plane((0, 10.9, 1.45), 1.7, 2.3, emit("#e6f1ff", 6.0), (math.pi / 2, 0, 0))
-    light("AREA", (0, 10.7, 1.6), (0, 0, 1.0), 160, "#dcecff", 1.7, 2.2)
-    world("#cfc6b4", 0.55, 2.5)
+        plane((0, -1.8 + i * 2.2, 2.74), 0.55, 1.15, emit("#fff3dc", 3.6), (math.pi, 0, 0))
+        light("AREA", (0, -1.8 + i * 2.2, 2.70), (0, -1.8 + i * 2.2, 0), 21, "#ffeccc", 0.6, 1.2)
+    plane((0, 10.9, 1.45), 1.7, 2.3, emit("#e6f1ff", 3.4), (math.pi / 2, 0, 0))
+    light("AREA", (0, 10.7, 1.6), (0, 0, 1.0), 105, "#dcecff", 1.7, 2.2)
+    world("#c3c0ba", 0.26, 2.0)
 
 
 def desk(x, y, rot=0.0, clutter=True, seed=0):
@@ -450,6 +464,34 @@ def classroom():
 
 
 # ------------------------------------------------------------------------------------------------ kitchen
+def outside(night):
+    """what is on the other side of the kitchen window: a street of roofs and trees, thrown out of focus"""
+    p = os.path.join(TEX, f"outside{int(night)}.png")
+    if os.path.exists(p):
+        return p
+    W, H_ = 640, 600
+    y = np.linspace(0, 1, H_)[:, None, None]
+    st = [(0, "#0a1226"), (.6, "#16244a"), (1, "#2c3a62")] if night else [(0, "#7f93b8"), (.35, "#e0a98c"), (.62, "#ffb765"), (.80, "#ffd58a"), (1, "#ffc06a")]
+    g = np.stack([np.interp(y[:, 0, 0], [a for a, _ in st], [int(c[1 + 2 * k:3 + 2 * k], 16) for _, c in st]) for k in range(3)], -1)[:, None].repeat(W, 1)
+    im = Image.fromarray(g.astype("uint8"))
+    d = ImageDraw.Draw(im)
+    r = np.random.default_rng(3)
+    far, near = ("#121b36", "#0a1022") if night else ("#9c6a58", "#4a3a38")
+    if not night:
+        d.ellipse((400, 330, 470, 400), fill="#fff6dc")
+    for x in range(-20, W, 13):
+        h = 70 + 34 * math.sin(x * .021) + r.uniform(0, 26)
+        d.ellipse((x - 26, H_ - 150 - h, x + 26, H_ - 80), fill=far)
+    d.rectangle((0, H_ - 150, W, H_), fill=far)
+    for x0, w, h in ((-30, 230, 130), (250, 190, 105), (470, 220, 150)):
+        d.polygon([(x0, H_), (x0, H_ - h), (x0 + w / 2, H_ - h - 62), (x0 + w, H_ - h), (x0 + w, H_)], fill=near)
+        for k in range(3):
+            if r.random() < .8:
+                d.rectangle((x0 + 26 + k * w / 3.3, H_ - h + 22, x0 + 54 + k * w / 3.3, H_ - h + 58), fill="#ffcf7a")
+    im.filter(ImageFilter.GaussianBlur(7)).save(p)
+    return p
+
+
 def kitchen(time="evening"):
     walls(4.4, 4.0, 2.6, pbr("#e3cfa4", 0.88, var=0.04), tiles("#c58f63", "#b57f54", 0.32, 0.35), pbr("#efe9dc", 0.95))
     cab, top_ = pbr("#6d8b74", 0.5), pbr("#e9e2d4", 0.25, var=0.06, coat=0.3)
@@ -465,8 +507,12 @@ def kitchen(time="evening"):
     plane((-0.80, 3.985, 1.12), 2.8, 0.42, tiles("#efe8da", "#e6ddcb", 0.15, 0.2, 0.01, False, "bs"), (math.pi / 2, 0, 0))
     night = time == "night"
     cube((-1.08, 3.985, 1.86), (1.10, 0.03, 1.02), pbr("#f0ebe0", 0.5), 0.01)
-    plane((-1.08, 3.965, 1.86), 1.0, 0.92, emit("#0e1830" if night else "#ff9e5e", 1.0 if night else 3.0), (math.pi / 2, 0, 0))
-    cube((-1.08, 3.96, 1.86), (0.03, 0.02, 0.92), pbr("#f0ebe0", 0.5), 0.004)
+    plane((-1.08, 3.965, 1.86), 1.0, 0.92, image_mat(outside(night), 1.0 if night else 2.3), (math.pi / 2, 0, 0))
+    cube((-1.08, 3.955, 1.86), (0.03, 0.03, 0.92), pbr("#f0ebe0", 0.5), 0.004)
+    cube((-1.08, 3.955, 1.80), (1.0, 0.03, 0.025), pbr("#f0ebe0", 0.5), 0.004)
+    for s in (-1, 1):  # half curtains, tied back
+        grid(46, 24, lambda u, v, s=s: (-1.08 + s * (0.50 - (u - 0.5) * (0.24 - 0.09 * np.sin(v * 3.1))), 3.93 + 0.016 * np.sin(u * 34 + v * 2), 1.38 + 0.96 * v), cloth("#d9c7a0", 600), "curtk")
+    cyl((-1.68, 3.93, 2.36), (-0.48, 3.93, 2.36), 0.008, pbr("#8a744a", 0.35, 0.9))
     cyl((-1.08, 3.84, 0.92), (-1.08, 3.84, 1.16), 0.014, pbr("#c8c8c8", 0.15, 1))
     cyl((-1.08, 3.84, 1.16), (-1.08, 3.68, 1.18), 0.012, pbr("#c8c8c8", 0.15, 1))
     for i, (x, c, h_) in enumerate(((-0.35, "#c4553f", 0.16), (-0.22, "#e2b13c", 0.13), (-0.10, "#3c7a78", 0.10))):
@@ -480,16 +526,17 @@ def kitchen(time="evening"):
             cube((-0.55 + sx * 0.60, 1.75 + sy * 0.35, 0.36), (0.055, 0.055, 0.72), wood("#a86f42", 1.0, 0.35), 0.008)
     fr = fridge()
     if not night:
-        light("AREA", (-1.08, 3.85, 1.95), (-0.4, 1.5, 0.7), 95, "#ffae6b", 1.0, 0.9)
+        light("AREA", (-1.08, 3.85, 1.95), (-0.4, 1.5, 0.7), 88, "#ffbe88", 1.0, 0.9)
+        light("SPOT", (-2.05, 3.55, 2.45), (0.35, 1.75, 0.95), 200, "#ffc493", 0.07, angle=1.15, blend=0.6)
         lathe([(0.02, 0.17), (0.17, 0.0), (0.165, 0.0), (0.015, 0.165)], pbr("#3c7a78", 0.4), (-0.55, 1.75, 1.72), 40)
         cyl((-0.55, 1.75, 1.87), (-0.55, 1.75, 2.6), 0.005, pbr("#222222", 0.5))
-        light("POINT", (-0.55, 1.75, 1.70), (0, 0, 0), 26, "#ffd29a", 0.05)
-        light("AREA", (1.4, -0.6, 2.2), (-0.4, 1.9, 0.9), 34, "#ffe3bd", 1.4)
-        world("#e8cfa8", 0.5, 2.0)
+        light("POINT", (-0.55, 1.75, 1.70), (0, 0, 0), 15, "#ffd29a", 0.05)
+        light("AREA", (1.4, -0.6, 2.2), (-0.4, 1.9, 0.9), 15, "#dfe4f2", 1.4)
+        world("#b9b4bd", 0.24, 1.6)
     else:
-        light("AREA", (-1.08, 3.85, 1.95), (0.2, 1.8, 0.4), 24, "#6f93e8", 1.0, 0.9)
-        light("AREA", (-1.6, 0.2, 2.3), (0.6, 2.8, 0.8), 17.0, "#5a74b8", 1.5)
-        world("#1c2745", 0.6, 1.5)
+        light("AREA", (-1.08, 3.85, 1.95), (0.2, 1.8, 0.4), 26, "#8ca5de", 1.0, 0.9)
+        light("AREA", (-1.6, 0.2, 2.3), (0.6, 2.8, 0.8), 18.0, "#7486ae", 1.5)
+        world("#242a39", 0.6, 1.5)
     return fr
 
 

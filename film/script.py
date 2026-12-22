@@ -42,7 +42,7 @@ LINES = [
     ("w7", "wes", "Okay. My sister's birthday is in a hundred days.", "Recording himself on his phone alone at night. Nervous, exhales first, low.", 0.35),
     ("w8", "wes", "And I'm going to be in that picture.", "Quiet, he means it, a little scared of having said it out loud.", 0.8),
     ("w9", "wes", "If I choose where to start, I'll choose nothing. So you choose.", "Honest, dry, half a laugh at himself, then serious.", 0.6),
-    ("w10", "wes", "A. My aunt cuts my hair.", "Dry, already regretting it.", 0.25),
+    ("w10", "wes", "Option A. My aunt cuts my hair.", "Dry, already regretting it.", 0.25),
     ("d3", "dee", "Baby, I do poodles all day. How hard can you be?", "Cheerful, confident, very funny, no idea why he is worried.", 0.6),
     ("w11", "wes", "Or B. No phone in my room. Ten o'clock. Every night.", "Dread, slow, as if reading a prison sentence.", 0.7),
     ("w12", "wes", "I'd honestly rather have the poodle thing.", "Deadpan, fast, under his breath, very funny.", 1.2),

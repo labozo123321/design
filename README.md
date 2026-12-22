@@ -948,25 +948,28 @@ on the other cheek; the last shot's reflection winks on its own (see the comment
 
 Render the `Mog` composition from `src/mog/index.ts` at scale 1 in batches, then mux with the mix.
 
-## In the Picture (3D series, episode 1)
+## In the Picture (3D series, part one)
 
-A 1:20 vertical animated short, built and rendered in Blender (Cycles) from Python: no stock models, sounds or footage.
-Wes has 4,012 photos on his phone and is in none of them, so his little sister draws him into one. Episode 1 fixes
-nothing: it ends with the comments picking the first step. Everything is in `film/`:
+A vertical animated short film, built and rendered in Blender (Cycles) from Python: no stock models, sounds or footage.
+Seven scenes with acted dialogue. A family without a single photo of the father; the son who now takes all the pictures; the
+little sister who draws him in. It ends with the comments picking his first step. Everything is in `film/`:
 
 | File | What it is |
 |---|---|
-| `script.py`, `voice.py`, `takes.py`, `timeline.py` | the lines, the expressive narration (Chatterbox, speaking in a synthetic voice), choosing takes, and `timeline.json` (the cut and every word's time) |
-| `sdf.py`, `bl.py`, `head.py`, `body.py`, `cast.py` | sculpting with distance fields, materials, faces and strand hair, bodies with an IK rig, the cast |
-| `sets.py`, `prints.py`, `drawing.py` | the seven places, the family photos inside the film, June's marker drawing |
-| `anim.py`, `shots.py`, `render.py` | timing helpers, the 18 shots, the frame renderer |
-| `audio.py`, `comp.py` | score, sound effects and mix; captions, vote card and finishing |
+| `script.py`, `voice.py` | who says what and how it is played; voices invented and acted by Qwen3-TTS VoiceDesign from a written character |
+| `takes.py`, `timeline.py` | hearing every take back (words, melody, same voice?), choosing, and `timeline.json`: the cut, every word's time, every mouth |
+| `sdf.py`, `bl.py`, `head.py`, `body.py`, `cast.py` | sculpting with distance fields, materials, faces with teeth and speech shapes, strand hair, bodies with an IK rig, the cast |
+| `sets.py`, `prints.py`, `drawing.py` | the places, the film camera, the family photos inside the film, June's marker drawing |
+| `anim.py`, `shots.py`, `render.py` | timing helpers, the 26 shots, the frame renderer |
+| `audio.py`, `comp.py` | score, foley and dialogue mix; film finish, subtitles, title and vote card |
 | `SERIES.md` | where the series goes next (spoilers) |
 
 ```bash
 export FILM_CACHE=/tmp/film/cache FILM_TEX=/tmp/film/tex        # sculpts and textures
-python voice.py REF.wav TAKES && python takes.py TAKES heard.json && python timeline.py heard.json voice.wav
-for p in group gramps cake moms blur aunt two tooth jaw; do python prints.py $p; done
-python render.py s01 frames/s01 --pct 60 --spp 5                # one shot; needs the bpy module
+python voice.py MODEL_DIR TAKES 6                               # needs qwen-tts
+python takes.py embed TAKES emb.json                            # needs chatterbox-tts (speaker encoder only)
+python takes.py hear TAKES emb.json heard.json && python timeline.py heard.json voice.wav
+for p in group gramps cake moms blur aunt two tooth; do python prints.py $p; done
+python render.py a01 frames/a01 --pct 60 --spp 5                # one shot; needs the bpy module
 python audio.py voice.wav mix.wav && python comp.py frames out
 ```

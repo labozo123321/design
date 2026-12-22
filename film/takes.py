@@ -1,5 +1,5 @@
 """Hear every take back (Whisper), compare its voice with the rest of that character's, measure its melody, keep the best.
-   python takes.py TAKES_DIR OUT_JSON"""
+"""
 import glob, importlib.util, json, os, re, sys
 import numpy as np
 import soundfile as sf
@@ -43,32 +43,49 @@ def wer(a, b):
     return d[-1] / max(1, len(a))
 
 
-if __name__ == "__main__":
+def embed(d, out):
+    """how each take's voice sounds, as a vector (Chatterbox's speaker encoder; runs in its own environment)"""
     import torch
-    from faster_whisper import WhisperModel
     from chatterbox.models.voice_encoder import VoiceEncoder
     from huggingface_hub import hf_hub_download
     from safetensors.torch import load_file
     ve = VoiceEncoder()
     ve.load_state_dict(load_file(hf_hub_download("ResembleAI/chatterbox", "ve.safetensors")))
     ve.eval()
+    E = json.load(open(out)) if os.path.exists(out) else {}
+    for fn in sorted(glob.glob(d + "/*.wav")):
+        if fn not in E:
+            x, sr = sf.read(fn)
+            with torch.no_grad():
+                E[fn] = [round(float(v), 5) for v in ve.embeds_from_wavs([lv.resample(x, sr, 16000).astype(np.float32)], sample_rate=16000)[0]]
+    json.dump(E, open(out, "w"))
+
+
+def hear(d, emb, out):
+    from faster_whisper import WhisperModel
     asr = WhisperModel("small.en", device="cpu", compute_type="int8", cpu_threads=4)
-    old = json.load(open(sys.argv[2])) if os.path.exists(sys.argv[2]) else {}
+    E = json.load(open(emb))
+    old = {q["fn"]: q for r in json.load(open(out)).values() for q in r} if os.path.exists(out) else {}
     R = {}
-    for fn in sorted(glob.glob(sys.argv[1] + "/*.wav")):
+    for fn in sorted(E):
         i, k = os.path.basename(fn)[:-4].split("_")
-        hit = [q for q in old.get(i, []) if q["k"] == int(k) and q["mt"] == os.path.getmtime(fn)]
-        if hit:
-            R.setdefault(i, []).append(hit[0])
-            continue
-        x, sr = sf.read(fn)
-        y = lv.resample(x, sr, 16000).astype(np.float32)
-        seg, _ = asr.transcribe(y, word_timestamps=True, beam_size=5)
-        ws = [dict(w=w.word, s=w.start, e=w.end) for g in seg for w in g.words]
-        said = "".join(w["w"] for w in ws).strip()
-        p = f0(x, sr)
-        with torch.no_grad():
-            em = ve.embeds_from_wavs([y], sample_rate=16000)[0]
-        R.setdefault(i, []).append(dict(k=int(k), mt=os.path.getmtime(fn), wer=round(wer(BY[i][2], said), 2), sd=round(float(np.std(p)), 2), med=round(float(np.median(p)), 1), dur=round(len(x) / sr, 2), said=said, ws=ws, fn=fn, em=[round(float(v), 5) for v in em]))
-    json.dump(R, open(sys.argv[2], "w"))
-    print(sum(map(len, R.values())), "takes heard")
+        q = old.get(fn)
+        if q is None:
+            x, sr = sf.read(fn)
+            seg, _ = asr.transcribe(lv.resample(x, sr, 16000).astype(np.float32), word_timestamps=True, beam_size=5)
+            ws = [dict(w=w.word, s=w.start, e=w.end) for g in seg for w in g.words]
+            said = "".join(w["w"] for w in ws).strip()
+            p = f0(x, sr)
+            q = dict(k=int(k), wer=round(wer(BY[i][2], said), 2), sd=round(float(np.std(p)), 2), med=round(float(np.median(p)), 1), dur=round(len(x) / sr, 2), said=said, ws=ws, fn=fn, em=E[fn])
+        R.setdefault(i, []).append(q)
+    json.dump(R, open(out, "w"))
+    print(sum(map(len, R.values())), "takes heard,", sum(q["wer"] > .01 for r in R.values() for q in r), "with a wrong word")
+    for i, r in R.items():
+        for q in r:
+            if q["wer"] > .01:
+                print(i, q["k"], q["wer"], q["said"])
+
+
+if __name__ == "__main__":
+    """takes.py embed TAKES EMB.json   |   takes.py hear TAKES EMB.json HEARD.json"""
+    dict(embed=embed, hear=hear)[sys.argv[1]](*sys.argv[2:])

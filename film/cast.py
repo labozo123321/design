@@ -138,7 +138,7 @@ BR = "#2a1a10"
 
 
 def wes(hands=("relax", "relax"), hood_up=False, back=0.0, top="#56616f", hoodie=True):
-    S = H.spec(name="wes", skin="#c68b66", acne=46, bad=0.74, bags=0.85, w=0.97, jaw=0.94, cheek=0.95, nose=1.15, iris="#6b4a2a")
+    S = H.spec(name="wes", skin="#c68b66", acne=46, bad=0.74, bags=0.58, w=0.97, jaw=0.94, cheek=0.95, nose=1.15, iris="#6b4a2a")
     C = dict(top=top, pants="#39424f", shoe="#8f8a80", hood=None if hood_up else "down", pocket=True, loose=1.06)
     hr = H.wes_hair
     if back:
@@ -150,7 +150,7 @@ def wes(hands=("relax", "relax"), hood_up=False, back=0.0, top="#56616f", hoodie
 def young_wes(hands=("relax", "relax")):
     """fourteen: no hood, no hair to hide behind"""
     S = H.spec(name="wesy", skin="#c68b66", bags=0.35, w=1.0, jaw=0.95, cheek=1.05, nose=1.02, iris="#6b4a2a", freckles=10, seed=3)
-    C = dict(top="#1d1f25", pants="#17181c", shoe="#111114", collar=True, loose=1.0)
+    C = dict(top="#0d0e12", pants="#0c0d10", shoe="#111114", collar=True, loose=1.0)
     return Char(S, C, crop(0.030, 0.050, n=11000, fwd=-0.7), BR, s=0.93, hs=1.14, hands=hands)
 
 
@@ -167,12 +167,16 @@ def june(hands=("relax", "relax")):
 
 def mom(hands=("relax", "relax"), black=False):
     S = H.spec(name="mom", skin="#c68b66", w=0.96, jaw=0.92, chin=0.85, cheek=1.02, nose=0.9, nose_w=0.85, bags=0.45, iris="#5b3f22", brow_w=0.65, lash=1.5, lips=1.12, lipc="#b0564f", ear=0.9, seed=7)
-    C = dict(top="#5f9ea6", pants="#5f9ea6", shoe="#efece6", sleeve="short", rib=False, hem=0.84, loose=0.99, collar=True)
+    C = dict(top="#6c9098", pants="#6c9098", shoe="#efece6", sleeve="short", rib=False, hem=0.84, loose=1.0, vneck=1.285)
     if black:  # the night before the funeral
-        C.update(top="#1b1c21", pants="#17181c", sleeve="long", rib=True, hem=0.885)
+        C.update(top="#0c0d11", pants="#0c0d10", sleeve="long", rib=True, hem=0.885, vneck=1.315)
     c = Char(S, C, sleek(n=11000), BR, s=0.955, hs=1.06, hands=hands)
     o = bun((0, 0.145, 0.105), 0.046, BR)
     o.parent = c.head.e
+    # what has come loose since the morning
+    for i, (x, y, z, dx, dy, L) in enumerate(((-.083, -.040, .062, -.30, -.30, .135), (.083, -.042, .060, .34, -.34, .115), (-.089, -.016, .044, -.40, .0, .10), (.090, -.012, .042, .40, .0, .12))):
+        q = tail((x, y, z), (dx, dy, -.75), L, n=30, r0=.0032, color=BR, seed=20 + i, curl=.003, fall=1.2)
+        q.parent = c.head.e
     return c
 
 
@@ -186,7 +190,7 @@ def grandpa(hands=("relax", "relax"), black=False):
     S = H.spec(name="gramps", skin="#b97e5a", w=1.0, jaw=1.08, chin=1.2, cheek=0.95, nose=1.4, nose_w=1.25, bags=0.6, iris="#4a4038", brow="#b8b2a8", brow_w=1.5, ear=1.25, lash=0, seed=9)
     C = dict(top="#8c4b36", pants="#6f6552", shoe="#4a3a2c", collar=True, loose=1.05, fat=1.08, seed=6)
     if black:
-        C.update(top="#26262c", pants="#1c1c20")
+        C.update(top="#101116", pants="#0f1013")
     return Char(S, C, crop(0.018, 0.014, n=6000), "#d8d4cc", s=0.98, hs=1.06, hands=hands)
 
 

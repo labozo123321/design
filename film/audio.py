@@ -1,12 +1,11 @@
-"""The soundtrack of In the Picture, episode 1: score and every sound synthesised, the narration on top.
+"""The soundtrack of In the Picture, episode 1: score, room, foley and the dialogue mix. Every sound but the voices is made here.
    python3 audio.py VOICE.wav OUT.wav
 
-THE SCORE  78 BPM, D major. A felt piano that starts with two notes and only gets a whole tune when June draws him in;
-           a lazy kick-and-shaker groove for school that stops dead on "I was right there"; piano alone for the photos,
-           one glass note as the smile is drawn; fridge hum and nothing else; the first full chord when he pushes his hair
-           back; a bad gym beat through a phone speaker; the groove again, hopeful, for A and B; then the two notes.
-MIX        -14 LUFS, true peak under -1 dBTP; the score ducks 8 dB under the voice."""
-import importlib.util, json, os, sys
+THE SCORE  strings (bass, celli, violas, bowed one player at a time) and a felt piano. One idea: two falling notes. In the
+           kitchen they fall a minor third, on the title a major third, and they are the last thing in the film.
+           Silence is scored too: nothing plays while June says she looked at all of them, nor after "Hiding".
+MIX        dialogue first: -14 LUFS, true peak under -1 dBTP, music 7 dB down under a voice."""
+import importlib.util, json, math, os, sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -27,9 +26,10 @@ DUR = TL["frames"] / TL["fps"]
 N = int(round(DUR * SR))
 PAD = SR * 5
 S0 = {k: v["start"] / 24 for k, v in TL["shots"].items()}
-EV = {k: {e: S0[k] + t for e, t in v["ev"].items()} for k, v in TL["shots"].items()}
 LEN = {k: v["frames"] / 24 for k, v in TL["shots"].items()}
+EV = {k: {e: S0[k] + t for e, t in v["ev"].items() if isinstance(t, float)} for k, v in TL["shots"].items()}
 L = TL["lines"]
+s_, e_ = (lambda i: L[i]["s"]), (lambda i: L[i]["e"])
 
 
 def bus():
@@ -65,245 +65,253 @@ def felt(m, sec=2.6, vel=1.0, seed=0):
     return fade(lp(x, 2600, 1) * .30 * vel + k * .30 * vel, 0, .3)
 
 
-BPM = 78
-Q = 60 / BPM
-# D  | Bm7 | G  | A      (low, then the hand)
-PROG = [(38, (57, 62, 66)), (35, (57, 62, 66)), (43, (59, 62, 67)), (45, (57, 61, 64))]
-TUNE = [(0, 78), (.75, 76), (1.5, 74), (2.5, 69), (4, 71), (4.75, 74), (5.5, 73), (6.5, 69), (8, 67), (8.75, 71), (9.5, 74), (10.5, 76), (12, 73), (13, 69), (14, 71)]
+def key(m, t, note, vel=.4, held=1.6, gain=1.0):
+    """one note of the felt piano"""
+    x = g.piano_raw(note, round(held, 2), round(vel, 2), 0) * (midi(note) / 261.6) ** .32
+    put(m, x, t, .55 * gain, float(np.clip((note - 62) / 40, -.4, .4)))
 
 
-def arp(mus, t0, bars, vel=.6, start=0, tune=0.0, low=True, rate=.5):
-    for b in range(bars):
-        lo, ch = PROG[(b + start) % 4]
-        t = t0 + b * 4 * Q
-        if low:
-            put(mus, felt(lo + 12, 3.2, vel * .8, b), t, .9, -.1)
-        pat = [ch[0], ch[1], ch[2], ch[1] + 12, ch[2], ch[1], ch[0], ch[1]]
-        for i, m in enumerate(pat):
-            if rate == 1 and i % 2:
-                continue
-            h = rng("hum", b, i, start)
-            put(mus, felt(m, 2.0, vel * (.72 + .2 * (i % 4 == 0) + h.uniform(-.06, .06)), i), t + i * Q * .5 + h.uniform(-.008, .012), .62, .15 * np.sin(i))
-    if tune:
-        for q, m in TUNE:
-            if q < bars * 4:
-                put(mus, felt(m, 3.0, .8, 7), t0 + q * Q + .008, tune, .12)
+def strings(m, seq, end, dyn, gain=1.0, players=2):
+    """seq: [(t, (bass, cello, cello, viola, viola))]: each voice bowed legato by `players` slightly different hands"""
+    parts = (("bass", -.05, 1.0), ("cello", .28, .95), ("cello", .10, .85), ("viola", -.30, .85), ("viola", -.45, .75))
+    for v, (part, pan, gg) in enumerate(parts):
+        notes = [(t, c[v]) for t, c in seq if v < len(c) and c[v]]
+        if not notes:
+            continue
+        slim = [notes[0]] + [b for a, b in zip(notes, notes[1:]) if a[1] != b[1]]
+        for p in range(1 if part == "bass" else players):
+            y = g.string_line(slim, end, part, dyn, seed=v * 7 + p + int(slim[0][0]) * 31, vib_cents=13 + 4 * p)
+            put(m, y, slim[0][0] + .011 * p, gain * gg * .8, pan + .16 * p)
 
 
-def groove(mus, t0, t1, start=0, bright=1.0, drums=1.0, gain=1.0):
-    t, i = t0, 0
-    while t < t1 - .02:
-        b = i // 8
-        lo, ch = PROG[(b + start) % 4]
-        s = i % 8
-        if s in (0, 5):
-            put(mus, lp(la.kick(i, .8), 1800, 1), t, .62 * drums * gain)
-            put(mus, la.bass(lo, Q * (.9 if s == 0 else .5), i), t, .55 * gain)
-        if s in (2, 6):
-            put(mus, lp(la.snap_clap(i), 5200, 1), t + .006, .26 * drums * gain, .1)
-        sw = .035 if s % 2 else 0
-        put(mus, la.shaker(i), t + sw, .20 * drums * (1.0 if s % 2 else .6) * gain, .35)
-        if s in (0, 3, 6):
-            for k, m in enumerate(ch):
-                put(mus, la.pluck(m + 12 * (k == 0), .7, .6 * bright, i + k), t + sw + k * .012, .30 * gain, -.3 + .25 * k)
-        t = t0 + (i + 1) * Q * .5
-        i += 1
+def solo(m, notes, end, dyn, gain=1.0):
+    put(m, g.string_line(notes, end, "cello", dyn, seed=99, vib_cents=19), notes[0][0], gain, .08)
+
+
+_SP = {}
+
+
+def spic(note, vel=.6, seed=0):
+    """a short bow stroke, off the string"""
+    k = (note, round(vel, 2), seed % 4)
+    if k not in _SP:
+        r = rng("spic", *k)
+        t = ta(.34)
+        f = midi(note)
+        x = np.zeros_like(t)
+        for d in (-4, 5):
+            for h in range(1, int(min(40, 9000 / f)) + 1):
+                x += np.sin(2 * np.pi * f * 2 ** (d / 1200) * h * t + r.uniform(0, 6)) / h * np.exp(-h * f / (900 + 2600 * vel))
+        x = x * smooth(0, .010, t) * np.exp(-t / (.075 + 6 / f)) + bp(r.standard_normal(len(t)), 1400, 6000, 2) * .10 * np.exp(-t / .012)
+        for fq, dB, q in g.BODY["cello" if note < 60 else "viola"]:
+            x = peq(x, fq, dB, q)
+        _SP[k] = fade(x * .10 * vel, .001, .05)
+    return _SP[k]
+
+
+def pizz(note, vel=.7, seed=0):
+    r = rng("pizz", note, seed % 3)
+    t = ta(.7)
+    f = midi(note)
+    x = sum(np.sin(2 * np.pi * f * h * (1 + .0002 * h * h) * t + r.uniform(0, 6)) / h ** 1.2 * np.exp(-t * (5 + 2.6 * h) * (f / 200) ** .4) for h in range(1, 14))
+    return fade((x + bp(r.standard_normal(len(t)), 700, 2600, 2) * .5 * np.exp(-t / .006)) * .22 * vel, .001, .08)
+
+
+def drum(vel=1.0, f=46, tau=.55, seed=0):
+    """a big low drum in a big room"""
+    return lp(la.boom(seed, f, tau), 520, 1) * vel
+
+
+def ostinato(m, t0, t1, step, chords, v0, v1, span=1.0, gain=1.0):
+    """low strings driving in quavers under a changing chord"""
+    n = int((t1 - t0) / step)
+    for i in range(n):
+        c = chords[min(len(chords) - 1, int(i / n * len(chords)))]
+        v = v0 + (v1 - v0) * (i / max(1, n - 1)) ** 1.4
+        put(m, spic(c[(0, 1, 2, 1)[i % 4]], v * (1.0 if i % 4 == 0 else .72), i), t0 + i * step, gain, (-.25, .1, .3, .1)[i % 4])
 
 
 def score():
     m = bus()
-    # two notes, before anything
-    put(m, felt(69, 3, .55), EV["s01"]["yeah"] + .05, .6)
-    put(m, felt(66, 3, .5), EV["s01"]["yeah"] + .95, .55)
-    a = S0["s02"] + .15
-    arp(m, a, 2, .52, 0, 0, True, 1)
-    # yard: warm, moving
-    t4, t5 = S0["s04"], S0["s05"]
-    put(m, la.pad_chord((50, 57, 62, 66), 2.6, 1100, 1, att=.8), t4 - .3, .42)
-    put(m, la.pad_chord((43, 59, 62, 67), LEN["s04"] - 2.4, 1300, 2, att=.7, rel=.7), t4 + 2.4, .42)
-    arp(m, t4 + .05, 1, .6, 0, 0); arp(m, t4 + .05 + 4 * Q, 1, .62, 2, 0)
-    stop = EV["s06"]["right"] - .16
-    groove(m, t5, stop, 1, .9, 1.0, .95)
-    put(m, felt(66, 3.4, .5), EV["s06"]["right"] + .35, .7)
-    # the photos: piano alone
-    t7 = S0["s07"] + .2
-    arp(m, t7, 2, .50, 0, 0, True, 1)
-    put(m, felt(62, 4, .5), L[8]["s"] + .3, .7); put(m, felt(57, 4, .45), L[8]["s"] + .35, .6)
-    # she draws him in: the tune
-    t9 = L[9]["s"] - .05
-    arp(m, t9, 3, .55, 0, .62)
-    put(m, la.pad_chord((50, 57, 62, 66), 3.0, 900, 3, att=1.6), t9, .30)
-    put(m, la.pad_chord((47, 57, 62, 66), 3.0, 1000, 4, att=1.0), t9 + 4 * Q, .34)
-    put(m, la.pad_chord((43, 59, 62, 67), 3.4, 1100, 5, att=1.0, rel=1.4), t9 + 8 * Q, .36)
-    sm = EV["s09"]["smile"] + .28
-    put(m, la.celesta(86, 2.4), sm, .34, .15); put(m, la.celesta(90, 2.6), sm + .13, .30, .2)
-    # "I don't know where she got that"
-    put(m, felt(69, 4, .5), EV["s10"]["got"] + .15, .75); put(m, felt(66, 4.5, .45), EV["s10"]["got"] + .95, .7)
-    # deciding: a slow swell into the one full chord
-    t12 = S0["s12"]
-    hit = EV["s12"]["real"] - .62
-    put(m, la.pad_chord((43, 50, 59, 62), hit - t12 - .6, 900, 6, att=2.0, rel=.9), t12 + .3, .42)
-    put(m, da.reverse_swell(1.9, (57, 61, 64, 69)), hit - 1.9, .30)
-    for i, x in enumerate((38, 50, 57, 62, 66, 69, 74)):
-        put(m, felt(x, 5, .85, i), hit + i * .022, .62, -.3 + .1 * i)
-    put(m, la.pad_chord((38, 50, 57, 62, 66), 1.7, 1900, 7, att=.12, rel=.35), hit, .62)
-    put(m, la.bell(81, 2.5), hit + .05, .10, .3)
-    # A and B: the groove, on its feet
-    t14 = EV["s14"]["no"] + .05
-    t17 = S0["s17"]
-    groove(m, t14, t17 - .02, 2, 1.0, .85, .80)
-    put(m, la.pad_chord((43, 55, 59, 62), 3.4, 1200, 8, att=1.0), t14, .26)
-    # vote: held breath, building
-    put(m, la.pad_chord((45, 57, 61, 64), LEN["s17"] - .2, 1500, 9, att=.5, rel=.8), t17, .46)
-    for i in range(int(LEN["s17"] / (Q * .5))):
-        put(m, la.pluck((69, 73, 76, 81)[i % 4], .5, .7, i), t17 + i * Q * .5, .10 + .012 * i, .3 * (-1) ** i)
-        if i % 2 == 0:
-            put(m, lp(la.kick(i, .6), 900, 1), t17 + i * Q * .5, .40)
-    # the two notes again, answered
-    e = S0["s18"] + .1
-    put(m, la.pad_chord((38, 50, 57, 62), 3.2, 900, 10, att=.4, rel=1.6), e, .36)
-    put(m, felt(69, 4, .55), e, .75); put(m, felt(66, 4, .5), e + .9, .7)
-    off = EV["s18"]["off"]
-    put(m, felt(62, 5, .5), off + .55, .75); put(m, felt(50, 5, .5), off + .57, .6); put(m, la.celesta(86, 3), off + 1.35, .14, .2)
-    wet = g.verb(m[:N + PAD].copy(), "lift_hall", 1.0)
+    # 1. the kitchen. an open fifth so low it is nearly the room
+    a, b = .4, S0["title"]
+    dy = lambda T: .10 + .10 * smooth(s_("p2"), e_("p2"), T) + .16 * smooth(e_("w1"), e_("w2"), T) + .55 * smooth(e_("w2"), b, T)
+    strings(m, [(a, (38, 45, 50, None, None)), (s_("p2") - .1, (34, 46, 50, 58, None)), (s_("w1") - .1, (31, 43, 50, 58, 62)), (e_("w1") + .2, (33, 45, 52, 57, 61))], b - .02, dy, .95)
+    key(m, e_("m2") + .22, 69, .30, 2.0); key(m, e_("m2") + .95, 65, .26, 2.4)
+    key(m, e_("p2") + .35, 62, .24, 2.4)
+    # the title: the same two notes, the third turned major
+    t = b + .30
+    put(m, drum(.75, 41, .8), t, .75)
+    strings(m, [(t, (38, 45, 54, 57, 62))], t + LEN["title"] - .9, lambda T: .34 * (1 - .8 * smooth(t + 1.2, t + 3.4, T)), .9)
+    key(m, t + .05, 69, .42, 2.6, 1.1); key(m, t + 1.0, 66, .36, 3.0, 1.1); key(m, t + .05, 38, .34, 3.0, .8)
+    # 2. the yard: the only easy music in the film. it stops when he takes the picture
+    a, z = S0["a06"] - .15, EV["a06"]["click"]
+    st = 60 / 104 / 2
+    ch = [(43, 59, 62, 67), (38, 57, 62, 66), (40, 59, 64, 67), (36, 60, 64, 67)]
+    n = int((z - a) / st)
+    for i in range(n):
+        c = ch[(i // 8) % 4]
+        key(m, a + i * st, (c[1], c[2], c[3], c[2], c[1] + 12, c[3], c[2], c[3])[i % 8], .27 + .07 * (i % 4 == 0), .5, .62)
+        if i % 8 == 0:
+            key(m, a + i * st, c[0], .36, 1.8, .8)
+    strings(m, [(a + 8 * st * k, (ch[k % 4][0], ch[k % 4][1] - 0, ch[k % 4][2], ch[k % 4][3], None)) for k in range(int(n / 8) + 1) if a + 8 * st * k < z - .4], z - .05, lambda T: .16 + .10 * smooth(a, z, T), .8)
+    # 3. the hallway: a held breath, then one low note
+    t = e_("k3") + .10
+    solo(m, [(t, 50), (t + .95, 49)], S0["a08"] + .55, lambda T: .34 * (1 - smooth(S0["a08"] - .3, S0["a08"] + .6, T)), .95)
+    put(m, la.pad_chord((26, 38), LEN["a07"] - .8, 260, 3, att=1.6, rel=.6), S0["a07"] + .3, .40)
+    # 4. the kitchen again: nothing, until she says it is okay
+    t = s_("j3") - .10
+    st = .44
+    c4 = [(50, 57, 62, 66), (47, 54, 59, 62), (43, 55, 59, 62), (45, 52, 57, 61)]
+    q = e_("j4") + .10
+    i = 0
+    while t + i * st < q:
+        c = c4[(i // 6) % 4]
+        key(m, t + i * st, (c[0], c[1], c[2], c[3], c[2], c[1])[i % 6], .24 + .05 * (i % 6 == 0), 1.0, .72)
+        i += 1
+    sm = EV["a12"]["smile"] + .30
+    key(m, sm, 78, .30, 2.4, .8); key(m, sm + .7, 74, .26, 2.4, .8)
+    z = S0["a16"] + 1.9
+    dy = lambda T: .10 + .13 * smooth(e_("w5"), q, T) + .30 * smooth(q, q + 1.7, T) - .42 * smooth(q + 2.2, z, T)
+    strings(m, [(e_("j3") + .2, (None, 50, 54, 57, None)), (e_("w5") + .1, (43, 50, 55, 59, None)), (q, (35, 47, 54, 62, 66)), (q + 1.8, (31, 43, 55, 62, 67)), (q + 3.3, (33, 45, 52, 62, 64))], z, dy, .95)
+    key(m, q + .5, 69, .34, 2.6); key(m, q + 1.45, 66, .30, 3.0)
+    # 5. "Hiding." and nothing. then the cello has something to say, and he does something about it
+    sw = EV["a19"]["sw"]
+    t = e_("m4") + .62
+    solo(m, [(t, 57), (t + .62, 59), (t + 1.05, 62), (sw - .42, 61), (sw - .02, 62)], sw + 2.4, lambda T: .22 + .34 * smooth(t, sw, T) - .4 * smooth(sw + 1.4, sw + 2.6, T), .9)
+    ostinato(m, S0["a19"] + .35, sw - .05, .165, [(38, 45, 50), (35, 47, 50), (31, 43, 50), (33, 45, 49)], .22, .85, 1, .85)
+    strings(m, [(S0["a19"] + .4, (38, 45, 50, 57, None)), (sw - .75, (33, 45, 52, 57, 61)), (sw, (38, 50, 57, 62, 66)), (sw + 1.5, (43, 50, 59, 62, 67))], S0["a20"] + .75, lambda T: .10 + .62 * smooth(S0["a19"] + .4, sw + .1, T) - .50 * smooth(sw + .9, S0["a20"] + .5, T), .95)
+    put(m, da.reverse_swell(1.3, (57, 61, 64, 69)), sw - 1.3, .22)
+    put(m, drum(1.0, 44, .9, 2), sw, .95); put(m, drum(.55, 58, .5, 3), sw + .75, .6)
+    for i, x in enumerate((38, 50, 57, 62, 66, 69)):
+        key(m, sw + i * .018, x, .50, 3.0, .8)
+    # 6. he talks to us: a pulse that will not sit down
+    a, z = s_("w7") - .3, e_("w9") + .22
+    st = .24
+    ch = [(38, 45, 50), (38, 45, 50), (35, 42, 50), (35, 42, 50), (31, 43, 50), (33, 45, 49)]
+    ostinato(m, a, z, st, ch, .16, .46, 1, .80)
+    strings(m, [(s_("w8") - .1, (35, 47, 54, 62, None)), (s_("w9") - .1, (31, 43, 50, 59, 62)), (e_("w9") - .9, (33, 45, 52, 57, 64))], z, lambda T: .08 + .20 * smooth(s_("w8"), z, T), .9)
+    key(m, e_("w8") + .18, 69, .30, 2.0); key(m, e_("w8") + .75, 66, .28, 2.0)
+    # A: Dee's shop. plucked, pleased with itself
+    a, z = S0["a21"] + .04, S0["a22"]
+    st = 60 / 124 / 2
+    pt = [(43, 0), (62, 2), (67, 3), (38, 4), (62, 6), (66, 7), (40, 8), (59, 10), (64, 11), (45, 12), (61, 13), (64, 14), (67, 15)]
+    bar = 0
+    while a + bar * 16 * st < z:
+        for nn, k in pt:
+            t = a + (bar * 16 + k) * st
+            if t < z - .06:
+                put(m, pizz(nn, .9 if nn < 50 else .62, k), t, .62, -.2 + (nn - 40) / 60)
+        bar += 1
+    # B: one long low chord with a clock in it
+    a, z = S0["a22"] + .05, S0["a23"]
+    strings(m, [(a, (26 + 12, 44, 50, None, None)), (EV["a22"]["ten"], (37, 44, 50, 56, None))], z - .02, lambda T: .16 + .30 * smooth(a, z, T), .9)
+    put(m, drum(.7, 40, .8, 5), EV["a22"]["ten"], .7)
+    # the joke is played dry; one pluck afterwards
+    put(m, pizz(50, .8), e_("w12") + .16, .55); put(m, pizz(45, .7), e_("w12") + .42, .5)
+    # 7. the doorway
+    a, z = S0["a24"] + .25, EV["a26"]["click"]
+    for k_, (n_, pn) in enumerate(((81, -.4), (86, .4))):
+        t = ta(z - a)
+        x = np.sin(2 * np.pi * midi(n_) * t + 1.1 * np.sin(2 * np.pi * 4.6 * t) * .05) * smooth(0, 2.2, t) * (.5 + .5 * smooth(z - a - 2.5, z - a, t))
+        put(m, fade(x, .01, .01) * .010, a, 1.0, pn)
+    key(m, e_("j5") + .18, 69, .30, 2.6); key(m, e_("j5") + .95, 65, .28, 2.6)
+    strings(m, [(s_("j5") + .4, (38, None, None, None, None)), (s_("w13"), (38, 45, 50, None, None)), (S0["a26"], (34, 46, 53, 58, 62)), (e_("j6") + .1, (33, 45, 52, 57, 64))], z - .01, lambda T: .10 + .06 * smooth(s_("w13"), S0["a26"], T) + .62 * smooth(e_("j6") - .1, z, T) ** 1.3, 1.0)
+    put(m, da.reverse_swell(1.5, (45, 57, 61, 64)), z - 1.5, .24)
+    # the shutter. the card: the whole of the theme, once
+    t = S0["end"] + .34
+    put(m, drum(1.0, 41, 1.0, 7), t, .95)
+    strings(m, [(t, (38, 50, 57, 62, 66)), (t + 1.35, (43, 50, 59, 62, 67)), (t + 2.35, (38, 45, 57, 62, 66))], DUR + .6, lambda T: .56 * (1 - .75 * smooth(t + 1.4, DUR + .3, T)), 1.0)
+    key(m, t + .02, 69, .5, 2.4, 1.1); key(m, t + .92, 66, .42, 3.0, 1.1); key(m, t + .02, 38, .42, 3.0, .9)
     out = m.copy()
+    wet = g.verb(m[:N + PAD].copy(), "lift_hall", 1.0)
     k = min(len(out), len(wet))
-    out[:k] += .30 * wet[:k]
-    # the phone's own music: a gym beat through a tiny speaker, cut off mid-bar
-    ph = np.zeros(N + PAD)
-    a0, a1 = S0["s13"], EV["s14"]["different"] + .42
-    n = int((a1 - a0) * SR)
-    x = np.zeros(n + SR)
-    bt = 60 / 140
-    for i in range(int((a1 - a0) / (bt / 2)) + 1):
-        t = int(i * bt / 2 * SR)
-        def ad(y, k_):
-            q = min(len(y), len(x) - t)
-            x[t:t + q] += y[:q] * k_
-        if i % 4 in (0, 3):
-            ad(la.kick(i, 1.4), 1.0)
-        ad(la.hat(i), .35)
-        cb = np.sign(np.sin(2 * np.pi * midi((62, 62, 65, 60, 62, 67, 65, 60)[i % 8]) * ta(.17))) * np.exp(-ta(.17) / .06)
-        ad(cb, .5)
-        ad(np.tanh(3 * np.sin(2 * np.pi * midi((38, 38, 41, 36)[(i // 2) % 4]) * ta(.2))), .5)
-    x = x[:n]
-    x = bp(np.tanh(1.6 * x), 480, 4200, 2)
-    x[-600:] *= np.linspace(1, 0, 600)
-    ph[int(a0 * SR):int(a0 * SR) + n] = x
-    out += pan2(ph, .08)[: len(out)] * .15
+    out[:k] += .42 * wet[:k]
     return out
 
 
-def beep():
-    t = ta(.16)
-    return fade(np.sin(2 * np.pi * 2010 * t) * .5 + .08 * np.sin(2 * np.pi * 4020 * t), .004, .02)
-
-
 def sounds():
-    s, b = bus(), bus()
-    def bed(x, t0, t1, gain, pan=0, f=.25):
+    s = bus()
+
+    def bed(x, t0, t1, gain, pan=0, f=.12):
         n = int((t1 - t0) * SR)
         x = (x if x.ndim == 2 else pan2(x, pan))[:n].copy()
-        k = int(f * SR)
+        k = min(int(f * SR), len(x) // 2)
         x[:k] *= np.linspace(0, 1, k)[:, None]; x[-k:] *= np.linspace(1, 0, k)[:, None]
-        put(b, x, t0, gain)
-    r = rng("film")
-    rain = lambda sec, k: da.rain(sec, k)
-    room = lambda sec, k: la.noise_bed(sec, 60, 420, k)
-    # 1 bedroom, rain on the glass
-    for a_, z_, k in ((0, S0["s04"], 1), (S0["s13"], S0["s15"], 2), (S0["s17"], DUR + 1.5, 3)):
-        bed(rain(z_ - a_ + 1, k), max(0, a_ - .12), z_ + .12, .30)
-        bed(room(z_ - a_ + 1, k), a_, z_, .10)
-    put(s, g.switch_click(1), .18, .5); put(s, la.blip(76), .21, .10)
-    fl = EV["s01"]["accident"]
-    put(s, g.cloth(.35, "cotton", 2), fl, 1.6); put(s, la.whoosh(.25, 300, 900, 2), fl - .02, .18)
-    end1 = S0["s02"]
-    put(s, la.whoosh(.55, 260, 1500, 3), end1 - .45, .55); put(s, g.pillow(2, .8), end1 + .02, .8); put(s, g.phone_down(1), end1 + .03, .5)
-    # 3 thumb on glass
-    z = EV["s03"]["zero"]
-    for t in (S0["s03"] + .12, S0["s03"] + .55, z - 1.25):
-        put(s, bp(rng("sw", t).standard_normal(int(.28 * SR)), 1500, 5200, 2) * np.hanning(int(.28 * SR)), t, .055)
-    for i in range(34):
-        u = i / 34
-        put(s, g.odo_tick(i), S0["s03"] + .15 + (z - S0["s03"] - .3) * (u ** .9), .10 + .05 * r.random(), .2 * np.sin(i))
-    put(s, la.pop(60), z + .02, .22)
-    # 4 yard
-    t4, t5 = S0["s04"], S0["s05"]
-    bed(la.noise_bed(t5 - t4 + 1, 300, 2600, 4), t4 - .1, t5 + .1, .055)
-    for i in range(9):
-        t = t4 + r.uniform(0, LEN["s04"] - .4)
-        f = r.uniform(3000, 4600); q = ta(.09)
-        for k in range(r.integers(1, 4)):
-            put(s, fade(np.sin(2 * np.pi * (f + 900 * np.sin(2 * np.pi * 22 * q)) * q) * np.hanning(len(q)), .004, .01), t + k * .13, .022, r.uniform(-.8, .8))
-    put(s, la.crowd(1.5, 3, .5), EV["s04"]["group"] - .25, .14, -.2)
-    tk = EV["s04"]["take"]
-    put(s, g.cloth(.5, "cotton", 5), tk - .3, 1.4)
-    put(s, _shutter(), t5 - .20, .55)
-    # 5 hallway
-    t6 = S0["s06"]
-    bed(la.crowd(t6 - t5 + 1, 5, .15), t5 - .1, t6 + .15, .16)
-    put(s, lv.steps(LEN["s05"], 1.96, 2), t5, .35); put(s, lv.steps(LEN["s05"], 3.4, 5), t5 + .1, .22, .5); put(s, lv.steps(LEN["s05"], 3.1, 6), t5 + .2, .20, -.5)
-    for t, p in ((t5 + .7, -.7), (t5 + 2.6, .6)):
+        put(s, x, t0, gain)
+    r = rng("film2")
+    room = lambda sec, k: g.room_tone(sec, "night" if k % 2 else "first", k) * 1.0
+    cloth = lambda t, sec=.45, gain=1.0, k=1: put(s, g.cloth(sec, "cotton", k), t, 1.3 * gain)
+    paper = lambda t, k, gain=.5: put(s, da.paper(k, .22, 1.0), t, gain, .3 * math.sin(k * 3))
+    # 1. night: the clock, the fridge, paper
+    z = S0["title"]
+    bed(room(z + 1, 1), 0, z, 1.5, f=.4)
+    hum = lambda sec: sum(a_ * np.sin(2 * np.pi * f * ta(sec) + a_) for f, a_ in ((60, .6), (120, 1), (180, .35), (240, .3), (360, .12))) * .12
+    bed(hum(z + .5), 0, z, .07, .4, .5)
+    for i in range(int(z)):
+        put(s, g.clock_tick(i % 2 == 1, i), .55 + i, .55, -.45)
+    per = max(.62, (LEN["a01"] - .1) / 5.2)
+    for i in range(int(LEN["a01"] / per) + 1):
+        if i * per < LEN["a01"] - .3:
+            paper(i * per + .06, i, .62); put(s, g.paper_tap(i), i * per + per * .90, .8, .1)
+    for i, t in enumerate((S0["a02"] + .5, S0["a02"] + 1.5, S0["a03"] + .5)):
+        paper(t, 20 + i, .35)
+    cloth(s_("m2") - .1, .5, .7, 3); cloth(e_("m2") + .3, .5, .6, 4)
+    # 2. late sun, birds, people who love him, too far away
+    a, z = S0["a06"], S0["a07"]
+    bed(g.birds(z - a + 1, .8, 3), a - .05, z, 1.0, f=.3); bed(la.noise_bed(z - a + 1, 300, 2600, 4), a - .05, z, .05, f=.3)
+    put(s, lp(la.crowd(1.6, 3, .3), 2600, 1), s_("d1") - .5, .10, .3); put(s, lp(la.crowd(1.6, 8, .3), 2600, 1), e_("d2") - .3, .10, .3)
+    cloth(e_("w3") - .2, .6, 1.0, 5); put(s, _shutter(), EV["a06"]["click"], .9)
+    # 3. school
+    a, z = S0["a07"], S0["a08"]
+    q = (.55 + .45 * (1 - smooth(e_("k3") - .1, e_("k3") + .8, a + ta(z - a + .4))))[:, None]
+    c = la.crowd(z - a + 1, 5, .08)[: len(q)]
+    bed(c * q[: len(c)], a, z + .15, .17)
+    put(s, lv.steps(LEN["a07"], 1.88, 2), a, .40); put(s, lv.steps(LEN["a07"] - 1.5, 3.3, 5), a + .1, .18, .5); put(s, lv.steps(LEN["a07"] - 1.5, 3.0, 6), a + .3, .16, -.5)
+    for t, p in ((a + .6, -.7), (a + 2.4, .6)):
         put(s, da.clank(int(t * 10), .5), t, .16, p)
-    bp_ = min(t5 + LEN["s05"] - 1.0, EV["s05"]["hair"] - .1)
-    put(s, lv.thud(3), bp_, .45); put(s, g.cloth(.3, "cotton", 7), bp_, 1.8); put(s, g.cloth(.45, "cotton", 8), EV["s05"]["hood"] - .3, 1.8)
-    # 6 classroom: a clock, a pen ticking names off
-    t7 = S0["s07"]
-    bed(room(t7 - t6 + 1, 6), t6, t7, .16)
-    for i in range(int(LEN["s06"])):
-        put(s, g.clock_tick(i % 2 == 1, i), t6 + .3 + i, .5, .4)
-    for i in range(5):
-        put(s, da.scribble(.12, i), t6 + .32 + .38 * i, .28, -.3)
-    # 7-9 the kitchen, photos, the marker
-    t10 = S0["s10"]
-    bed(room(t10 - t7 + 1, 7), t7, t10, .15)
-    bed(la.noise_bed(t10 - t7 + 1, 90, 240, 8), t7, t10, .06)
-    per = (LEN["s07"] - .2) / 5
-    for i in range(5):
-        put(s, da.paper(i, .2, 1.0), t7 + i * per + .05, .55, -.2); put(s, g.paper_tap(i), t7 + i * per + per * .93, .7, .2)
-    put(s, da.paper(9, .3, 1.0), S0["s08"] + .5, .45)
-    a, k, sm = EV["s09"]["drew"], EV["s09"]["phone"], EV["s09"]["smile"]
-    for x, y in ((a, a + .75), (a + .8, a + 1.65), (a + 1.7, k - 1.05), (k - 1.0, k - .30), (k - .20, k + .85), (k + .95, sm - .48), (sm - .32, sm + .30)):
-        put(s, da.scribble(max(.12, y - x), int(x * 7)), x, .34, .1)
-    # 10-12 the fridge
-    t13 = S0["s13"]
-    sh = S0["s12"] + .25
-    t = ta(sh + .5 - t10 + .4)
-    hum = sum(a_ * np.sin(2 * np.pi * f * t + a_) for f, a_ in ((60, .6), (120, 1), (180, .35), (240, .3), (360, .12)))
-    bed(hum * .12 * (1 + .1 * np.sin(2 * np.pi * 7 * t)), t10 - .05, sh + .52, .42)
-    bed(room(t13 - t10 + 1, 9), t10, t13, .14)
-    bz = EV["s11"]["beeping"]
-    for i in range(3):
-        put(s, beep(), bz + i * .30, .16, .25)
-    put(s, lv.thud(8), sh + .5, .8, .2); put(s, g.metal([(210, .1, 1), (540, .05, .5)], 3), sh + .5, .25, .2)
-    rl = EV["s12"]["real"] - .62
-    put(s, g.cloth(.7, "cotton", 11), rl - .65, 1.8); put(s, la.whoosh(.5, 500, 2200, 9), rl - .22, .14)
-    # 14 the phone goes
-    no = EV["s14"]["no"] - .15
-    put(s, g.cloth(.4, "cotton", 12), no - .3, 1.8); put(s, la.whoosh(.35, 400, 1400, 12), no, .22); put(s, g.pillow(5, 1.0), no + .40, .9, -.3)
-    # 15 clippers
-    t15, t16 = S0["s15"], S0["s16"]
-    cu = EV["s15"]["cut"]
-    x = da.clippers(t16 - cu + .55, 3)
-    put(s, fade(x, .05, .06), cu - .5, .30, -.25)
-    dg = EV["s15"]["dogs"]
-    put(s, g.tags(3, 2), dg - .25, .8, .4); put(s, _yip(), dg + .42, .32, .4)
-    # 16 the kitchen at ten
-    bed(room(LEN["s16"] + 1, 10), t16, S0["s17"], .16)
-    for i in range(4):
-        put(s, g.clock_tick(i % 2 == 1, i + 9), t16 + .25 + i, .8, -.4)
-    put(s, _buzz(), t16 + .35, .32); put(s, _buzz(), EV["s16"]["ten"] + .55, .30)
-    # 17 paper in his hands; two soft taps as the cards land
-    put(s, da.paper(12, .3, .8), S0["s17"] + .1, .4)
-    for k_ in ("a", "b"):
-        put(s, la.pop(64 if k_ == "a" else 69), EV["s17"][k_] - .02, .30)
-    # 18 lamp off
-    off = EV["s18"]["off"]
-    put(s, g.switch_click(4), off, 1.3, .2)
+    # 4. evening
+    a, z = S0["a08"], S0["a16"]
+    bed(room(z - a + 1, 7), a, z, 1.4); bed(g.birds(z - a + 1, .25, 9), a, z, .35)
+    tn = EV["a11"]["turn"]
+    x = da.water_run(tn - a + .3, 2)
+    bed(x, a, tn + .12, .16, -.4, .1)  # the tap: she turns it off
+    put(s, g.metal([(310, .05, 1), (820, .03, .5)], 6), tn - .02, .16, -.4)
+    for i, t in enumerate((a + .3, a + 1.0, s_("j2") - .35)):
+        paper(t, 30 + i, .5)
+    sm = EV["a12"]["smile"]
+    put(s, da.scribble(max(.3, sm - S0["a12"] - .55), 3), S0["a12"] + .05, .36, .1); put(s, da.scribble(.82, 9), sm - .32, .46, .1)
+    paper(S0["a13"] + .1, 41, .5); cloth(S0["a15"] + .75, .6, .5, 12)
+    # 5. the fridge
+    a, z = S0["a16"], S0["a20"]
+    sh = S0["a19"] + .25
+    bed(hum(sh + .55 - a), a - .02, sh + .5, .34, .1); bed(room(z - a + 1, 9), a, z, 1.3)
+    put(s, lv.thud(8), sh + .5, .75, .2); put(s, g.metal([(210, .1, 1), (540, .05, .5)], 3), sh + .5, .22, .2)
+    sw = EV["a19"]["sw"]
+    cloth(sw - .7, .8, 1.3, 11)
+    # 6. his room, rain; the shop; the kitchen at ten
+    bed(da.rain(S0["a21"] - z + 1, 2), z - .1, S0["a21"], .26); bed(room(S0["a21"] - z + 1, 3), z, S0["a21"], 1.0)
+    put(s, la.blip(76), z + .28, .10); cloth(s_("w7") - .6, .5, .6, 15)
+    a, z = S0["a21"], S0["a22"]
+    x = da.clippers(z - a - .3, 3)
+    e = np.interp(np.arange(len(x)) / SR + a, [a, s_("d3") - .9, s_("d3") - .5, s_("d3") - .1, e_("d3"), e_("d3") + .15, z], [0, 0, 1, .28, .28, .9, .9])
+    put(s, x * (e if x.ndim == 1 else e[:, None]), a, .30, -.25)
+    put(s, g.tags(3, 2), EV["a21"]["dogs"] + .3, .8, .4); put(s, _yip(), min(z - .55, e_("d3") + .12), .34, .4)
+    a, z = S0["a22"], S0["a23"]
+    bed(room(z - a + 1, 11), a, z, 1.4)
+    for i in range(int(z - a + .6)):
+        put(s, g.clock_tick(i % 2 == 1, i + 9), a + .25 + i, 1.1, -.4)
+    put(s, _buzz(), a + .35, .32); put(s, _buzz(), EV["a22"]["ten"] + 1.0, .30)
+    # 7. rain, a floorboard, the shutter
+    a, z = S0["a23"], EV["a26"]["click"]
+    bed(da.rain(z - a + 1, 5), a, z, .24); bed(room(z - a + 1, 3), a, z, 1.0)
+    put(s, g.creak(.45, 170, 230, 4), S0["a24"] - .50, .30, .4); cloth(S0["a24"] + .3, .5, .6, 21)
+    put(s, g.odo_detent(2), S0["a26"] + 1.2, .5, .1)
+    put(s, _shutter(), z, 1.25)
     wet = g.verb(s.copy(), "lift_room", 1.0)
     k = min(len(s), len(wet))
     s[:k] += .22 * wet[:k]
-    return s, b
+    return s
 
 
 def _shutter():
@@ -335,35 +343,54 @@ def _yip():
     return o * .4
 
 
+# where each line is spoken: how much room there is round it, how far off it is, which side it comes from
+PLACE = dict(d1=(.16, 3600, .20, -2.0), d2=(.16, 3600, .20, -2.0), k1=(.42, 5200, -.45, 0), k2=(.42, 5200, -.55, 0), k3=(.42, 5200, -.40, 0), p1=(.16, 7000, .25, 0), p2=(.12, 9000, .05, 0), m1=(.12, 9000, 0, 0), m2=(.12, 9000, 0, 0),
+             w1=(.03, 12000, 0, 0), w2=(.03, 12000, 0, 0), j1=(.20, 6500, 0, 0), m3=(.18, 6500, -.18, 0), d3=(.14, 9000, -.12, 0), w10=(.03, 12000, 0, 0), w11=(.03, 12000, 0, 0), j5=(.14, 8000, .08, 0), j6=(.08, 10000, .05, 0))
+
+
+def dialogue(x):
+    v = np.zeros((N + PAD, 2))
+    send, hall = v.copy(), v.copy()
+    for i, l in L.items():
+        a, b = int(max(0, l["s"] - .05) * SR), int((l["e"] + .10) * SR)
+        y = hp(x[a:b], 72, 2)
+        rv, top, pan, db = PLACE.get(i, (.10, 11000, 0, 0))
+        y = peq(peq(y, 230, 1.0, .8), 3200, 1.8, .9)
+        if top < 11000:
+            y = lp(y, top, 1)
+        e = np.sqrt(lp(y ** 2, 12, 1).clip(1e-9))
+        y = y * np.clip((.10 / np.maximum(e, .02)) ** .22, .75, 1.4) * 10 ** (db / 20)
+        put(v, y, a / SR, 1.0, pan)
+        put(hall if i[0] in "kd" and i != "d3" else send, y, a / SR, rv, pan * .5)
+    for q, n in ((send, "lift_room"), (hall, "lift_hall")):
+        w = g.verb(q, n, 1.0)
+        k = min(len(v), len(w))
+        v[:k] += w[:k]
+    return v
+
+
 def main(voice, out):
     import soundfile as sf
     x, sr = sf.read(voice, dtype="float64")
-    vo = np.zeros(N + PAD)
-    vo[: min(len(x), len(vo))] = x[: len(vo)]
-    vo = hp(vo, 75, 2); vo = peq(vo, 210, 1.5, .8); vo = peq(vo, 420, -1.5, 1.0); vo = peq(vo, 3400, 2.5, .9); vo = peq(vo, 7500, 1.0, .8)
-    e = np.sqrt(lp(vo ** 2, 12, 1).clip(1e-9))
-    vo *= np.clip((.10 / np.maximum(e, .02)) ** .28, .7, 1.5)  # a gentle levelling, so quiet lines stay quiet but clear
-    v = pan2(vo, 0)
-    air = g.verb(v.copy(), "lift_room", 1.0)
-    k = min(len(v), len(air)); v[:k] += .045 * air[:k]
-    mus, (sfx, amb) = score(), sounds()
-    dm, df = la.duck_env(np.r_[vo][: len(mus)], 8.0), la.duck_env(np.r_[vo][: len(mus)], 3.0)
-    def fit(d, n):
-        return np.pad(d, (0, max(0, n - len(d))), mode="edge")[:n]
-    music = mus * fit(dm, len(mus))[:, None]
-    fx = sfx * fit(df, len(sfx))[:, None] + amb * fit(df, len(amb))[:, None]
+    x = np.pad(x, (0, max(0, N + PAD - len(x))))[: N + PAD]
+    v = dialogue(x)
+    mus, sfx = score(), sounds()
+    fit = lambda d, n: np.pad(d, (0, max(0, n - len(d))), mode="edge")[:n]
+    dm, df = la.duck_env(x, 9.0), la.duck_env(x, 3.0)
+    music, fx = mus * fit(dm, len(mus))[:, None], sfx * fit(df, len(sfx))[:, None]
     I = lambda q: g.integrated(q[:N])
-    a, b, c = I(v), I(mus), I(sfx + amb)
-    mix = (v + music * 10 ** ((a - 5.5 - b) / 20) + fx * 10 ** ((a - 9.0 - c) / 20))[:N]
-    mix *= np.clip((DUR - np.arange(N) / SR) / .9, 0, 1)[:, None]
+    a, b, c = I(v), I(mus), I(sfx)
+    gm, gf = 10 ** ((a - 3.5 - b) / 20), 10 ** ((a - 11.0 - c) / 20)
+    mix = (v[: len(mus)] + music * gm + fx * gf)[:N]
+    mix[int(S0["title"] * SR):int((S0["title"] + .02) * SR)] *= 1
+    mix *= np.clip((DUR - np.arange(N) / SR) / .7, 0, 1)[:, None]
     for _ in range(3):
         mix = g.limit(mix * 10 ** ((-14.0 - g.integrated(mix)) / 20))
     g.write_wav24(out, mix)
     print(f"mix {g.integrated(mix):.1f} LUFS, true peak {g.true_peak_db(mix):.1f} dBTP, {DUR:.2f} s; voice {a:.1f} music {b:.1f} fx {c:.1f}")
-    # is the voice always on top? voice vs everything else, line by line
-    rest = mix * 0 + (music * 10 ** ((a - 5.5 - b) / 20) + fx * 10 ** ((a - 9.0 - c) / 20))[:N]
-    rm = lambda q, s_, e_: 20 * np.log10(np.sqrt((q[int(s_ * SR):int(e_ * SR)] ** 2).mean()) + 1e-9)
-    print("voice over bed, dB:", " ".join(f"{i}:{rm(v, l['s'], l['e']) - rm(rest, l['s'], l['e']):.0f}" for i, l in enumerate(L)))
+    rest = (music * gm + fx * gf)[:N]
+    rm = lambda q, s0, e0: 20 * np.log10(np.sqrt((q[int(s0 * SR):int(e0 * SR)] ** 2).mean()) + 1e-9)
+    print("voice over bed, dB:", " ".join(f"{i}:{rm(v, l['s'], l['e']) - rm(rest, l['s'], l['e']):.0f}" for i, l in L.items()))
 
 
 if __name__ == "__main__":

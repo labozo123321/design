@@ -7,8 +7,8 @@ from takes import lv, LINES, BY, SR, HERE
 
 FPS = 24
 # room for silence that belongs to the picture, before a line
-PRE = dict(m1=1.7, d1=3.1, k1=2.0, j1=2.0, w7=5.1, m3=4.3, w5=0.5, w13=0.3)
-LEVEL = dict(m1=.80, p1=.72, m2=1.0, p2=.80, w1=.92, w2=.78, d1=1.05, w3=.95, d2=1.0, k1=.55, k2=.55, k3=.62, j1=.95, w4=.85, j2=.90, j3=.90, w5=.80, j4=.88, m3=.80, w6=.80, m4=.72, w7=.92, w8=.88, w9=.95, w10=.95, d3=1.08, w11=.95, w12=.90, j5=.72, w13=.70, j6=.72)
+PRE = dict(m1=1.5, d1=2.3, k1=1.4, j1=1.6, w7=4.6, m3=3.5, w5=0.4, w13=0.2)
+LEVEL = dict(m1=.80, p1=.72, m2=1.0, p2=.80, w1=.92, w2=.78, d1=1.05, w3=.95, d2=1.0, k1=.55, k2=.55, k3=.62, j1=.95, w4=.85, j2=.90, j3=.90, w5=.80, j4=.88, m3=.80, w6=.80, m4=.72, w7=.92, w8=.88, w9=.95, w10=.95, d3=1.08, w11=1.02, w12=.90, j5=.72, w13=.92, j6=.92)
 
 VOW = dict(AA=(.95, 0, .1), AE=(.85, 0, .45), AH=(.52, 0, .12), AO=(.75, .45, 0), AW=(.80, .30, 0), AY=(.80, 0, .35), EH=(.60, 0, .40), ER=(.38, .40, 0), EY=(.50, 0, .70), IH=(.38, 0, .50), IY=(.28, 0, .90), OW=(.55, .80, 0), OY=(.6, .6, .1), UH=(.40, .60, 0), UW=(.30, 1.0, 0))
 CON = dict(M="p", B="p", P="p", F="f", V="f", W=(.14, .90, 0), R=(.24, .45, 0), SH=(.18, .55, 0), CH=(.18, .55, 0), JH=(.18, .50, 0), ZH=(.18, .55, 0), TH=(.24, 0, .15), DH=(.22, 0, .15), L=(.30, 0, .20), Y=(.22, 0, .60))
@@ -70,6 +70,8 @@ def pick(R):
             q["score"] = q["sim"] * 3 + .05 * min(q["sd"], 6) - .35 * max(0, sec - .75)
             if i not in P or q["score"] > P[i]["score"]:
                 P[i] = q
+    for i, r in R.items():  # nothing word-perfect yet: the nearest one, for a draft
+        P.setdefault(i, min(r, key=lambda q: q["wer"]))
     return P
 
 

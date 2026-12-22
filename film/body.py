@@ -84,7 +84,12 @@ def top_f(C):
             d = smin(d, polycap(q, [(0, -0.052, 1.383), (0.045, -0.02, 1.402), (0.058, 0.035, 1.42), (0.0, 0.085, 1.425)], [0.007] * 4, 0.01), 0.006)
         # neck hole
         nk = cap(p, (0, 0.030, 1.36), (0, 0.030, 1.60), 0.053, 0.060)
-        return smax(d, -nk, 0.006)
+        d = smax(d, -nk, 0.006)
+        if C.get("vneck"):  # open at the throat, with a stitched band
+            v = (q[:, 0] - np.clip(p[:, 2] - C["vneck"], 0, 1) * 0.52) * 0.88
+            v = np.maximum(v, p[:, 1] - 0.02)
+            d = np.minimum(smax(d, -v, 0.004), smax(d - 0.0028, np.abs(v - 0.007) - 0.008, 0.002))
+        return d
 
     return f
 
@@ -210,7 +215,7 @@ def garment(color, denim=False, var=0.10):
     h = g.math("ADD", g.math("MULTIPLY", mid, 0.9), g.math("ADD", g.math("MULTIPLY", knit, 0.22), g.math("MULTIPLY", pill, 0.30)))
     h = g.math("ADD", h, g.math("MULTIPLY", g.math("MULTIPLY", rib, ribm), 0.45))
     h = g.math("SUBTRACT", h, g.math("MULTIPLY", line, 0.9))
-    g.pbr(Base_Color=col, Roughness=0.93, Sheen_Weight=0.45 if not denim else 0.15, Sheen_Roughness=0.42, Specular_IOR_Level=0.15, Normal=g.bump(h, 0.75, 0.0032))
+    g.pbr(Base_Color=col, Roughness=0.93, Sheen_Weight=(0.45 if not denim else 0.15) * min(1, 0.12 + float(c.max()) * 6), Sheen_Roughness=0.42, Specular_IOR_Level=0.15, Normal=g.bump(h, 0.75, 0.0032))
     MATS[k] = g.m
     return g.m
 
@@ -349,7 +354,7 @@ class Char:
             o.parent = self.arm
             return o
 
-        tk = {k: v for k, v in C.items() if k in ("loose", "fat", "sleeve", "hem", "hood", "pocket", "collar", "rib", "seed")}
+        tk = {k: v for k, v in C.items() if k in ("loose", "fat", "sleeve", "hem", "hood", "pocket", "collar", "vneck", "rib", "seed")}
         up = ["hips", "chest", "uaR", "faR", "uaL", "faL"]
         self.top = skinned("top7" + repr(sorted(tk.items())), top_f(C), (-0.50, -0.20, min(0.83, C.get("hem", 0.885) - 0.03)), (0.50, 0.22, 1.50), h, C.get("mat") or garment(C["top"]), up + (["thR", "thL"] if C.get("hem", 0.885) < 0.8 else []), "top")
         if C.get("sleeve") == "short":
