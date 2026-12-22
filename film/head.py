@@ -463,7 +463,9 @@ class Head:
         self.S = S
         S["_acne"] = acne_pts(S)
         sig = repr({k: v for k, v in S.items() if k not in ("skin", "iris", "brow", "lipc", "name", "flush", "bags", "freckles")})
-        v, t, at = mesh("head7" + sig, head_f(S), (-0.135, -0.150, -0.25), (0.135, 0.150, 0.165), h, paint(S))
+        tip = 0.114 + 0.026 * S["nose"]  # a long nose must not touch the edge of the box, or its tip is cut open
+        y0 = -0.150 if tip < 0.146 else -tip - 0.010
+        v, t, at = mesh("head7" + sig + ("" if y0 == -0.150 else f"y{y0:.3f}"), head_f(S), (-0.135, y0, -0.25), (0.135, 0.150, 0.165), h, paint(S))
         self.e = link(bpy.data.objects.new(S["name"] + "_head", None))
         self.o = meshobj("head", v, t, skin_mat(S), at)
         self.o.parent = self.e
