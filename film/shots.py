@@ -297,7 +297,7 @@ def a06(d, ev):
 
 # ================================================================================================= 3 the hallway
 def a07(d, ev):
-    """nobody has to be cruel. they just have to not know"""
+    """he walks past them, and the whole corridor behind him is having a wonderful time"""
     sets.hallway()
     w = cast.wes(("pinch", "fist"), hood_up=True)
     ks, own = [], []
@@ -309,7 +309,7 @@ def a07(d, ev):
     # (lane x, start y, direction, speed, phase)
     lanes = [(-0.62, 7.6, -1, 1.95, .1), (0.74, 6.9, -1, 1.75, .6), (0.52, -0.6, 1, 1.35, .3), (-0.84, 0.6, 1, 1.25, .8), (0.92, 9.2, -1, 1.8, .45)]
     phs = [sets.phone(None, 1.5) for _ in range(2)]
-    k2e = ev["k2"][1]
+    k2s, k2e = ev["k2"]
     fill = light("AREA", (0, 0, 0), (0, 1, 0), 19, "#fff0da", 0.7)
     fill2 = light("AREA", (0, 0, 0), (0, 1, 0), 19, "#fff0da", 0.7)  # the same light for the boy who overtakes: it comes up slowly as he walks into it
     late = bpy.data.collections.new("late")
@@ -323,15 +323,20 @@ def a07(d, ev):
     for x in rest.collection_objects:
         x.light_linking.link_state = "EXCLUDE"
     w.hands[1].children[0].hide_render = True  # in his pocket
-    c = camera(2.2)
+    c = camera(4.5)
+    yl = 6.1 - .84 * (k2s + 1.3)
+    who = bpy.data.collections.new("who")
+    for o in own[0] + own[1]:
+        who.objects.link(o)
+    light("AREA", (-.15, yl - 1.5, 1.75), (-.65, yl - .2, 1.4), 11, "#fff0da", .5).light_linking.receiver_collection = who  # so that we see who is laughing
     hoodt = 99
     k1, k3 = ev["k1"][0], ev["k3"][1]
     bump = 99
     Y0 = 4.75 + .62 * 0
 
     def fr(f, t):
-        y = 4.6 - .92 * t
-        q = walk(t, .92, 1.06)
+        y = 6.1 - .84 * t
+        q = walk(t, .84, 1.10)
         hurt = K(t, (k3 - .9, 0), (k3 - .1, 1))
         tug = K(t, (hoodt - 0.35, 0), (hoodt + 0.05, 1), (hoodt + 0.45, 1), (hoodt + 0.95, 0))
         b = math.exp(-((t - bump) / 0.16) ** 2)
@@ -342,12 +347,13 @@ def a07(d, ev):
         # two of them at the lockers
         hd = w.headM.translation
         lean = dict(hip=(0, .02, -.01), bend=(.02, 0, 0))
-        yk = 4.6 - .92 * (k1 + 1.25)
+        yk = 6.1 - .84 * (k2s + 1.3)
+        fo = K(t, (k2s + 1.2, 0), (k2s + 2.2, 1))  # they turn after him and step out to see better
         tt = K(t, (k1 - .5, 0), (k1 - .05, 1))
         ha = K(t, (k2e - .5, 0), (k2e, .6), (k3 - .7, .7), (k3, 1))  # it gets funnier
         sh = .05 * ha * math.sin(t * 21)
-        ks[0].key(f, **act(t1, f, 1.0, at=(-.86, yk, 0), face=PI / 2 - .35, aim=hd, aimw=.75 * tt, smile=.55 + .45 * ha, open=.45 * ha + sh, squint=.7 * ha, brow=(.1, .35 * tt), shrug=.25 * ha + 4 * sh, handR=("c", -.12, -.25, 1.18), handL=("c", .20, -.16, .98), blink=blinks(t, (.4, 1.9, 3.7)), **dict(lean, bend=(.02 + .10 * ha, 0, 0))))
-        ks[1].key(f, **act(t2, f, 1.0, at=(-.90, yk - .52, 0), face=PI / 2 + .45, aim=hd, aimw=.7 * tt, smile=.5 + .5 * ha, open=.55 * ha - sh, squint=.6 * ha, shrug=.25 * ha - 4 * sh, handR=("c", -.12, -.25, 1.14), handL=("c", .05 , -.20, 1.05 + .30 * ha), blink=blinks(t, (1.1, 2.6)), **lean))
+        ks[0].key(f, **act(t1, f, 1.0, at=(-.86 + .30 * fo, yk - .25 * fo, 0), face=(PI / 2 - .35) * (1 - fo) + .30 * fo, aim=hd, aimw=.75 * tt, smile=.55 + .45 * ha, open=.85 * ha + 3 * sh, squint=.7 * ha, brow=(.1, .35 * tt), shrug=.25 * ha + 4 * sh, handR=("c", -.12, -.25, 1.18), handL=("c", .20, -.16, .98), blink=blinks(t, (.4, 1.9, 3.7)), **dict(lean, bend=(.02 + .20 * ha * fo + .6 * sh, 0, 0), headr=(-.22 * ha * fo + sh, .10 * ha * fo, 0))))
+        ks[1].key(f, **act(t2, f, 1.0, at=(-.90 + .02 * fo, yk - .52 + .30 * fo, 0), face=(PI / 2 + .45) * (1 - fo) + .45 * fo, aim=hd, aimw=.7 * tt, smile=.5 + .5 * ha, open=.90 * ha - 3 * sh, squint=.6 * ha, shrug=.25 * ha - 4 * sh, headr=(-.10 * ha * fo - sh, -.18 * ha * fo, 0), handR=("c", -.12, -.25, 1.14), handL=("c", .05 , -.20, 1.05 + .30 * ha), blink=blinks(t, (1.1, 2.6)), **lean))
         for k, p_ in zip(ks, phs):
             put(p_, Matrix.Translation(k.hw["R"] @ Vector((.018, -.030, -.085))) @ k.hw["R"].to_3x3().normalized().to_4x4() @ R(PI, 0, 0), f)
         for i, (k, (x, y0, s, v, ph)) in enumerate(zip(ks, lanes)):
@@ -363,8 +369,8 @@ def a07(d, ev):
             q_.keyframe_insert("location", frame=f)
             q_.keyframe_insert("rotation_quaternion", frame=f)
         kv(fill2.data, "energy", 19 * K(t, (1.72, 0), (2.95, 1)), f)
-        dist = K(t, (0, 2.00), (k3, 1.30), (d, 1.02))
-        cam_key(c, f, (0.16 + 0.10 * math.sin(t * 1.1), y - dist, 1.36 + 0.012 * math.sin(t * 6.1)), (0.03, y, 1.37), K(t, (0, 34), (d, 38)), (0, y - 0.08, 1.45), seed=9, hand=1.6)
+        dist = K(t, (0, 2.00), (k2e, 1.55), (d, 1.25))
+        cam_key(c, f, (0.16 + 0.05 * math.sin(t * 1.1) - .40 * K(t, (k2s + .2, 0), (k2s + 2.4, 1)), y - dist, 1.36 + 0.012 * math.sin(t * 6.1)), (0.03 - .17 * K(t, (k2s + .2, 0), (k2s + 2.4, 1)), y, 1.37), K(t, (0, 34), (d, 35)), (0, y - 0.08, 1.45), seed=9, hand=1.6)
 
     return fr
 
@@ -421,12 +427,12 @@ WP, MP = Vector((.15, 3.60, 0)), Vector((-.45, 2.90, 0))
 def lockers(back=True):
     """the two of them, and the ones who are laughing"""
     sets.hallway()
-    w, m = cast.wes(("relax", "relax"), hood_up=False), cast.miles()
+    w, m = cast.wes(("relax", "relax"), hood_up=True), cast.miles()
     ks = [cast.kid(0), cast.kid(1), cast.kid(2), cast.kid(4)]
     light("AREA", (-1.0, 2.2, 1.9), (.15, 3.6, 1.4), 9, "#fff0da", .6)
 
-    def crowd(f, t, amt=1.0):
-        for i, (k, (x, y, fc)) in enumerate(zip(ks, ((-.75, .55, 2.75), (-.15, .25, -2.95), (.85, 6.6, -.35), (.35, 7.3, .1)))):
+    def crowd(f, t, amt=1.0, where=((-.75, .55, 2.75), (-.15, .25, -2.95), (.85, 6.6, -.35), (.35, 7.3, .1))):
+        for i, (k, (x, y, fc)) in enumerate(zip(ks, where)):
             hh = max(0, math.sin(t * 1.3 + i * 1.9)) * amt
             k.key(f, at=(x, y, 0), face=fc, smile=1, open=.15 + .5 * hh * (.6 + .4 * math.sin(t * 19 + i)), squint=.6 * hh, headr=(-.10 * hh, .05 * i, 0), bend=(.12 * hh, 0, 0), shrug=.2 * hh * math.sin(t * 19 + i), handR=("c", -.12, -.25, 1.15), handL=("c", .20, -.10, .95))
     return w, m, crowd
@@ -475,18 +481,20 @@ def d07(d, ev):
 
 
 def e07(d, ev):
-    """what is left"""
+    """he goes and sits with them"""
     w, m, crowd = lockers()
-    c = camera(1.6)
+    c = camera(2.4)
 
     def fr(f, t):
-        crowd(f, t, 1.2)
-        go = K(t, (.1, 0), (1.1, 1))
-        q = walk(t, 1.0, .95)
+        crowd(f, t, 1.3, ((-.88, 5.75, .95), (-.30, 6.55, .10), (-.98, 6.75, .75), (.25, 6.9, -.45)))
+        go = K(t, (0, 0), (d + .3, 1), e=lin)
+        q = walk(t, 1.12, .90)
         q.pop("swing")
-        m.key(f, at=(MP.x - .1 - .9 * go, MP.y - 1.3 * go, 0), face=2.43 + 2.6 * K(t, (0, 0), (.4, 1)), **q)
-        wes_hall(w, f, t, lambda f: None, aim=(-.9, 1.4, 1.35), aimw=.4, gaze=Vector((-.45, 2.9, 1.52)).lerp(Vector((-.25, 2.8, .7)), K(t, (.9, 0), (1.4, 1))), headr=(.08 + .16 * K(t, (.9, 0), (1.7, 1)), .05, 0), press=.9, worry=1, frown=.75, squint=.25, blink=blinks(t, (.55, 1.3)))
-        cam_key(c, f, K(t, (0, (-.46, 2.62, 1.47)), (d, (-.33, 2.84, 1.47))), w.headM @ Vector((0, -.04, -.035)), 44, w.headM @ Vector((.03, -.09, .01)), seed=16, hand=.7)
+        m.key(f, at=(-.62 + .10 * go, 3.35 + 1.12 * (d + .3) * go, 0), face=PI - .10, headr=(.18, 0, 0), handR=("c", -.20, -.06, .88), handL=("c", .20, -.06, .88), **q)
+        dn = K(t, (1.0, 0), (1.7, 1))
+        wes_hall(w, f, t, lambda f: None, aim=(-.9, 1.4, 1.35), aimw=.4, gaze=Vector((-.45, 2.6, 1.50)).lerp(Vector((-.25, 2.6, .7)), dn), headr=(.08 + .14 * dn, .05, 0), press=.9, worry=1, frown=.75, squint=.25, blink=blinks(t, (.55, 1.5)))
+        h = w.headM.translation
+        cam_key(c, f, K(t, (0, (.28, 2.34, 1.47)), (d, (.24, 2.46, 1.47)), e=lin), (h.x - .17, h.y, h.z - .06), 40, w.headM @ Vector((.03, -.09, .01)), seed=16, hand=.7)
 
     return fr
 

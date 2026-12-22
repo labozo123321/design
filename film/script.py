@@ -30,7 +30,7 @@ LINES = [
     ("k3", "kid1", "Bro, he's gonna think it's real.", "Laughing so hard he can barely get it out, trying to keep his voice down.", 1.5),
     ("w14", "wes", "Miles. Tell me it wasn't you.", "Quiet, shaky, already knows the answer. Pleading with his only friend. A long gap after the name.", 0.9),
     ("f1", "miles", "It's just a joke, man.", "Weak, guilty, cannot look at him, a nervous half laugh that dies.", 0.7),
-    ("f2", "miles", "They said I could sit with them.", "Very quiet and ashamed. The truth. He knows how bad it is.", 2.2),
+    ("f2", "miles", "They said I could sit with them.", "Very quiet and ashamed. The truth. He knows how bad it is.", 2.8),
     # 4. the kitchen again
     ("j1", "june", "Wes? Which one are you in?", "Busy, curious, looking through photos on a table.", 0.4),
     ("w4", "wes", "Keep looking.", "Distracted, not really listening, light.", 0.9),
@@ -47,7 +47,7 @@ LINES = [
     ("w8", "wes", "My best friend did it.", "Barely gets it out. The part that actually hurts. Voice almost breaks, then goes flat.", 1.3),
     ("w15", "wes", "They wanted a king. Okay.", "Slow. Something in him turns cold and calm. The last word is quiet, final, dangerous.", 0.8),
     ("w16", "wes", "In a hundred days, nobody in that building laughs unless I laugh first.", "Low, cold, certain, slow. No shouting. Every word is a promise. Quiet power.", 1.0),
-    ("w9", "wes", "If I choose where to start, I'll choose nothing. So you choose.", "Honest, dry, half a laugh at himself, then serious.", 0.6),
+    ("w9", "wes", "I don't even know where to start. So you choose.", "The coldness drops and he is a kid again. An honest, tired half laugh on the first sentence. Then straight at us, quiet, meaning it.", 0.35),
     ("w10", "wes", "Option A. My aunt cuts my hair.", "Dry, already regretting it.", 0.25),
     ("d3", "dee", "Baby, I do poodles all day. How hard can you be?", "Cheerful, confident, very funny, no idea why he is worried.", 0.6),
     ("w11", "wes", "Or B. My grandpa trains me. Five a.m. Every day.", "Dread, slow, as if reading a prison sentence.", 0.5),
