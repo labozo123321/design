@@ -390,8 +390,10 @@ def wes_table(w, f, t, tk=None, **k):
     w.key(f, **(act(tk, f, .8, **b) if tk else b))
 
 
-def even_key(e=12):
+def even_key(e=12, sky=0):
     light("AREA", (-.25, .95, 1.95), (.55, 1.6, 1.45), e, "#ffe9d2", .5)
+    if sky:  # what is left of the daylight, on the side of his face we see
+        light("AREA", (-.55, 1.15, 1.25), (.55, 1.6, 1.45), sky, "#bcd4ff", .7)
     light("AREA", (1.6, 2.6, 2.1), (.6, 1.65, 1.5), e * .9, "#ffb577", .4)
 
 
@@ -513,7 +515,7 @@ def a12(d, ev):
 def a13(d, ev):
     """he looks at it"""
     sets.kitchen("evening")
-    even_key(11)
+    even_key(7, 9)
     w = cast.wes(("pinch", "pinch"))
     p = drawing.print_("p_group.png")
     drawing.finished(p)
@@ -539,7 +541,7 @@ def a14(d, ev):
 def a15(d, ev):
     """it lands"""
     sets.kitchen("evening")
-    even_key(11)
+    even_key(7, 9)
     w = cast.wes(("pinch", "pinch"))
     c = camera(1.7)
 
@@ -699,7 +701,7 @@ def a19(d, ev):
 
 
 # ================================================================================================= 6 he asks us
-def selfie(d, ev, mood):
+def selfie(d, ev, mood, nearer=Vector((0, 0, 0))):
     """his own phone, propped on the desk: he is talking to us"""
     h = sets.bedroom()
     sets.night_light(1.2, 1.0)
@@ -716,11 +718,11 @@ def selfie(d, ev, mood):
         if mood == "vow":
             a, b, e = ev["w7"], ev["w8"], ev["w9"]
             you = e[1] - .55
-            on = K(t, (.15, 0), (.7, 1), (a[1] + .02, 1), (a[1] + .3, .25), (b[0] + .1, 1), (b[1] - .2, 1), (b[1] + .2, .3), (e[0], 1))
-            ex = dict(worry=.45 - .15 * K(t, b), smile=.22 * K(t, (e[0] + .8, 0), (e[0] + 1.4, 1), (you - .4, 1), (you, .15)) if False else .20 * K(t, (e[0] + .9, 0), (e[0] + 1.5, 1), (you - .3, 1), (you + .1, 0)), press=.25 * (1 - on), brow=(.05, .10 + .35 * K(t, (you - .1, 0), (you + .2, 1))), sleepy=.18, blink=blinks(t, (.3, a[0] + 1.3, a[1] + .1, b[1] + .15, e[0] + 1.7, you + .75)))
+            on = K(t, (a[0] - .85, 0), (a[0] - .3, 1), (a[1] + .02, 1), (a[1] + .3, .25), (b[0] + .1, 1), (b[1] - .2, 1), (b[1] + .2, .3), (e[0], 1))
+            ex = dict(worry=.45 - .15 * K(t, (b[0], 0), (b[1], 1)), smile=.20 * K(t, (e[0] + .9, 0), (e[0] + 1.5, 1), (you - .3, 1), (you + .1, 0)), press=.25 * (1 - on), brow=(.05, .10 + .35 * K(t, (you - .1, 0), (you + .2, 1))), sleepy=.18, blink=blinks(t, (.3, a[0] + 1.3, a[1] + .1, b[1] + .15, e[0] + 1.7, you + .75)))
             hd = (.10 * (1 - on), .05 * wob(t, 2, .8), .10 * wob(t, 4, .7) + .20 * (1 - on))
             lk = (.35 * (1 - on), -.22 * (1 - on))
-            cam = cam0 + Vector((.10, -.05, 0)) * (1 - t / d)
+            cam = cam0 + nearer + Vector((.10, -.05, 0)) * (1 - t / d)
             br = .05 * K(t, (a[0] - .7, 0), (a[0] - .35, 1), (a[0] - .02, 0))
         else:
             a = ev["w12"]
@@ -739,6 +741,11 @@ def selfie(d, ev, mood):
 
 def a20(d, ev):
     return selfie(d, ev, "vow")
+
+
+def a20b(d, ev):
+    """he has picked the phone up"""
+    return selfie(d, ev, "vow", Vector((-.13, .10, .035)))
 
 
 def a21(d, ev):
@@ -853,7 +860,7 @@ def a24(d, ev):
     bpy.data.objects.remove(h["oldcam"]) if False else show(h["oldcam"], False, 0)
     sets.doorway()
     light("AREA", (.75, 3.40, 1.75), (.4, .4, .9), 40, "#6f9cff", .95, .95)
-    light("AREA", (-.35, 1.5, 1.35), (.5, .1, .95), 4.2, "#ffcf9e", .4)
+    light("AREA", (-.35, 1.5, 1.35), (.5, .1, 1.0), 13, "#ffdcb8", .5)
     light("AREA", (.55, -1.35, 2.1), (.55, 0, 1.0), 42, "#ffbe78", .5)
     world("#1a2338", .5, 1.5)
     j = cast.june(("hold", "hold"))
@@ -928,4 +935,4 @@ def a26(d, ev):
     return fr
 
 
-SHOTS = ["a%02d" % i for i in range(1, 27)]
+SHOTS = ["a%02d" % i for i in range(1, 21)] + ["a20b"] + ["a%02d" % i for i in range(21, 27)]

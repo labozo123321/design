@@ -7,7 +7,7 @@ from takes import lv, LINES, BY, SR, HERE
 
 FPS = 24
 # room for silence that belongs to the picture, before a line
-PRE = dict(m1=1.5, d1=2.3, k1=1.4, j1=1.6, w7=4.6, m3=3.5, w5=0.4, w13=0.2)
+PRE = dict(m1=1.5, d1=2.0, k1=1.1, j1=1.35, w7=3.9, m3=3.1, w5=0.4, w13=0.2)
 LEVEL = dict(m1=.80, p1=.72, m2=1.0, p2=.80, w1=.92, w2=.78, d1=1.05, w3=.95, d2=1.0, k1=.55, k2=.55, k3=.62, j1=.95, w4=.85, j2=.90, j3=.90, w5=.80, j4=.88, m3=.80, w6=.80, m4=.72, w7=.92, w8=.88, w9=.95, w10=.95, d3=1.08, w11=1.02, w12=.90, j5=.72, w13=.92, j6=.92)
 
 VOW = dict(AA=(.95, 0, .1), AE=(.85, 0, .45), AH=(.52, 0, .12), AO=(.75, .45, 0), AW=(.80, .30, 0), AY=(.80, 0, .35), EH=(.60, 0, .40), ER=(.38, .40, 0), EY=(.50, 0, .70), IH=(.38, 0, .50), IY=(.28, 0, .90), OW=(.55, .80, 0), OY=(.6, .6, .1), UH=(.40, .60, 0), UW=(.30, 1.0, 0))
@@ -64,10 +64,11 @@ def pick(R):
             keep = s >= np.quantile(s, .55)
             c = E[keep].mean(0)
         c /= np.linalg.norm(c)
+        mp = np.median([q["med"] for (_, q), e in zip(T, E) if e @ c > np.median(E @ c)])  # their usual pitch
         for (i, q), e in zip(T, E):
             sec = q["dur"] / max(2, len(BY[i][2].split()))
             q["sim"] = round(float(e @ c), 3)
-            q["score"] = q["sim"] * 3 + .05 * min(q["sd"], 6) - .35 * max(0, sec - .75)
+            q["score"] = q["sim"] * 3 + .05 * min(q["sd"], 6) - .35 * max(0, sec - .75) - .07 * max(0, abs(q["med"] - mp) - 3)
             if i not in P or q["score"] > P[i]["score"]:
                 P[i] = q
     for i, r in R.items():  # nothing word-perfect yet: the nearest one, for a draft
@@ -115,17 +116,17 @@ def main(heard, out, picks=None):
 
     cut = [("a01", 0), ("a02", en("m1") + .45), ("a03", st("m2") - .30), ("a04", st("p2") - .55), ("a05", st("w1") - .55), ("title", en("w2") + .75), ("a06", st("d1") - .85),
            ("a07", st("k1") - .95), ("a08", st("j1") - 1.05), ("a09", st("w4") - .30), ("a10", st("j2") - .45), ("a11", en("j2") + .30), ("a12", st("j3") - .45), ("a13", st("w5") - .75), ("a14", st("j4") - .40), ("a15", en("j4") + .30),
-           ("a16", st("m3") - 2.6), ("a17", st("w6") - .30), ("a18", st("m4") - .45), ("a19", en("m4") + .75), ("a20", st("w7") - 1.05), ("a21", st("w10") - .12), ("a22", st("w11") - .18), ("a23", st("w12") - .30),
+           ("a16", st("m3") - 2.6), ("a17", st("w6") - .30), ("a18", st("m4") - .45), ("a19", en("m4") + .75), ("a20", st("w7") - 1.05), ("a20b", st("w9") - .30), ("a21", st("w10") - .12), ("a22", st("w11") - .18), ("a23", st("w12") - .30),
            ("a24", st("j5") - .55), ("a25", st("w13") - .45), ("a26", st("j6") - .60), ("end", en("j6") + 1.75)]
-    total = cut[-1][1] + 3.4
+    total = cut[-1][1] + 4.0
     lines = {i: span[i] for i in span}
-    extra = dict(a12=dict(smile=en("j3") - .55), a19=dict(sw=en("m4") + 2.3), a21=dict(dogs=at("d3", "poodles")), a22=dict(ten=at("w11", "ten")), a06=dict(click=en("d2") + .55), a26=dict(click=en("j6") + 1.70), a02=dict(), a11=dict(turn=en("j2") + .55))
+    extra = dict(a12=dict(smile=en("j3") - .55), a19=dict(sw=en("m4") + 2.15), a21=dict(dogs=at("d3", "poodles")), a22=dict(ten=at("w11", "ten")), a06=dict(click=en("d2") + .55), a26=dict(click=en("j6") + 1.70), a02=dict(), a11=dict(turn=en("j2") + .55))
     fr = [round(c * FPS) for _, c in cut] + [round(total * FPS)]
     shots = {}
     for k, (n, _) in enumerate(cut):
         f0, f1 = fr[k], fr[k + 1]
         assert f1 - f0 > 14, (n, f1 - f0)
-        ev = {i: [round(s - f0 / FPS, 3), round(e - f0 / FPS, 3)] for i, (s, e) in lines.items() if e > f0 / FPS - 1 and s < f1 / FPS + 1}
+        ev = {i: [round(s - f0 / FPS, 3), round(e - f0 / FPS, 3)] for i, (s, e) in lines.items() if e > f0 / FPS - (12 if n == "a20b" else 1) and s < f1 / FPS + 1}
         ev.update({q: round(v - f0 / FPS, 3) for q, v in extra.get(n, {}).items()})
         ev["f0"] = f0
         shots[n] = dict(start=f0, frames=f1 - f0, ev=ev)

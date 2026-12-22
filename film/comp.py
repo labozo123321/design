@@ -163,9 +163,9 @@ def overlay(im, s, k, f):
     t, u = f / FPS, k / FPS
     if s == "a06":
         centre(im, shade(text("Two years later", 58)), 270, ease((u - .35) / .5) * (1 - ease((u - 2.5) / .5)))
-    if s in ("a20", "a23"):  # his own phone is filming
+    if s in ("a20", "a20b", "a23"):  # his own phone is filming
         d = ImageDraw.Draw(im, "RGBA")
-        sec = int(u) + (0 if s == "a20" else 21)
+        sec = int(t - START["a20"] / FPS)
         if int(t * 1.6) % 2 == 0:
             d.ellipse((452, 196, 480, 224), fill=(235, 64, 52, 235))
         paste(im, shade(text(f"0:{sec:02d}", 44)), 462, 126, .92)
