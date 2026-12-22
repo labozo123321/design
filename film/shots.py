@@ -385,7 +385,8 @@ def vote_img():
     q.text((360, 95), "PROM KING", font=font(92, "Nunito-Black.ttf"), fill="#ffd76a", anchor="mm")
     q.text((360, 185), "Live vote", font=font(44, "Nunito-Bold.ttf"), fill="#cfc4f5", anchor="mm")
     f = Image.open(os.path.join(TEX, "p_wesid.png")).convert("RGB")
-    f = f.crop((95, 25, 555, 485)).resize((500, 500), Image.LANCZOS)
+    e = f.width / 640
+    f = f.crop(tuple(int(q * e) for q in (95, 25, 555, 485))).resize((500, 500), Image.LANCZOS)
     m = Image.new("L", (500, 500), 0)
     ImageDraw.Draw(m).rounded_rectangle((0, 0, 499, 499), 40, fill=255)
     im.paste(f, (110, 280), m)

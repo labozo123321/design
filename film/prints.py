@@ -126,7 +126,7 @@ if __name__ == "__main__":
     globals()[n]()
     w, h = (900, 780) if n == "group" else (430, 900) if n == "jaw" else (640, 640) if n == "wesid" else (480, 480)
     k = float(sys.argv[2]) if len(sys.argv) > 2 else 1
-    sc = settings(100, 32, blur=False)
+    sc = settings(100, 24, blur=False)
     sc.render.resolution_x, sc.render.resolution_y = int(w * k), int(h * k)
     sc.render.filepath = os.path.join(TEX, f"p_{n}.png")
     bpy.ops.render.render(write_still=True)

@@ -302,13 +302,21 @@ def hair_mat(color, rough=0.30, var=0.35):
     k = ("hair", str(color), rough)
     if k in MATS:
         return MATS[k]
+    # opaque: a matt strand with a sheen along it. nothing shines through, so three samples a pixel are enough to draw every one
     g = N("hair")
     info = g.n("ShaderNodeHairInfo")
     c = A(srgb(color))
-    rnd = info.outputs["Random"]
-    base = g.ramp(rnd, [(0.0, tuple(c * (1 - var))), (0.6, tuple(c)), (1.0, tuple(np.minimum(1, c * (1 + 1.6 * var))))])
+    m = c.mean()
+    lt = float(np.clip((m - 0.03) / 0.07, 0, 1))  # brown hair needs its warmth back, light hair its brightness
+    c = np.clip(m + (c - m) * (1.35 - 0.68 * lt), 0.002, 1) * (A((0.92, 0.82, 0.72)) * (1 - lt) + 1.25 * lt)
+    v = 0.6 - 0.25 * lt
+    base = g.ramp(info.outputs["Random"], [(0.0, tuple(c * (1 - v))), (0.5, tuple(c)), (1.0, tuple(np.minimum(1, c * (1 + 1.8 * v))))])
     base = g.mix(g.math("MULTIPLY", info.outputs["Intercept"], 0.35), base, tuple(np.minimum(1, c * 1.9)))
-    h = g.n("ShaderNodeBsdfHairPrincipled", {"model": "CHIANG", "parametrization": "COLOR"}, Color=base, Roughness=rough, Radial_Roughness=0.45, Coat=0.25, IOR=1.5)
+    d = g.n("ShaderNodeBsdfDiffuse", Color=base)
+    r = g.n("ShaderNodeBsdfHair", {"component": "Reflection"}, Color=(0.55, 0.50, 0.45, 1), RoughnessU=0.28, RoughnessV=0.9)
+    h = g.n("ShaderNodeMixShader", Fac=0.10)
+    g.t.links.new(d.outputs[0], h.inputs[1])
+    g.t.links.new(r.outputs[0], h.inputs[2])
     g.t.links.new(h.outputs[0], g.out.inputs[0])
     MATS[k] = g.m
     return g.m
