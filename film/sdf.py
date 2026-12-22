@@ -96,12 +96,12 @@ def evalgrid(f, lo, hi, h):
     return out
 
 
-def mesh(key, f, lo, hi, h, attrs=None):
+def mesh(key, f, lo, hi, h, attrs=None, relax=0):
     """(verts, tris, {attr: per-vertex values}); cached on `key` (a string that names everything f depends on)"""
     from skimage.measure import marching_cubes
 
     os.makedirs(CACHE, exist_ok=True)
-    fn = os.path.join(CACHE, hashlib.sha1(f"{key}|{lo}|{hi}|{h}".encode()).hexdigest()[:20] + ".npz")
+    fn = os.path.join(CACHE, hashlib.sha1(f"{key}|{lo}|{hi}|{h}{"|r%d" % relax if relax else ""}".encode()).hexdigest()[:20] + ".npz")
     if os.path.exists(fn):
         z = np.load(fn)
         v, t = z["v"], z["t"]
@@ -110,8 +110,12 @@ def mesh(key, f, lo, hi, h, attrs=None):
         v, t, _, _ = marching_cubes(g, 0.0, spacing=(h, h, h))
         v = v + A(lo)
         t = t[:, ::-1]
-        # pull the vertices onto the surface
-        for _ in range(2):
+        # pull the vertices onto the surface; relax slides them along it first, so no sliver triangle can fold over
+        ed = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]])
+        cnt = np.maximum(np.bincount(ed[:, 0], minlength=len(v)), 1)[:, None]
+        for k in range(2 + relax):
+            if k < relax:
+                v = v + 0.6 * (np.stack([np.bincount(ed[:, 0], v[ed[:, 1], c], len(v)) for c in range(3)], -1) / cnt - v)
             e = h * 0.25
             d = f(v)
             n = np.stack([f(v + A(o) * e) - f(v - A(o) * e) for o in ((1, 0, 0), (0, 1, 0), (0, 0, 1))], -1) / (2 * e)

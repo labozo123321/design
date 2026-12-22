@@ -51,6 +51,11 @@ def head_f(S):
         d = smin(d, cap(q, (0.02, -0.088, 0.037), (0.062 * w, -0.070, 0.036), 0.012), 0.022)
         # sockets
         d = smax(d, -ell(q, (ex, ey - 0.012, ez), (er * 1.055, er * 1.12, er * 1.02)), 0.007)
+        # the cheek comes up to meet the lower lid, so only a thin rim of it shows; tired eyes keep a pouch
+        a = 0.60 + 0.23 * S["bags"]
+        e = q - A((ex, ey, ez))
+        fill = smax(length(e) - er * 1.150, (e[:, 2] * math.cos(0.30) + e[:, 1] * math.sin(0.30) * 0.35 + er * 1.15 * math.sin(a)), 0.006)
+        d = smin(d, fill, 0.011)
         # nose
         ns, nw = S["nose"], S["nose_w"]
         d = smin(d, cap(p, (0, -0.088, 0.016), (0, -0.094 - 0.026 * ns, -0.026), 0.0085, 0.0125 * nw), 0.018)
@@ -167,8 +172,15 @@ def skin_mat(S, face=True):
         o = g.math("MULTIPLY", g.attr("oil"), 0.24 if S["acne"] else 0.10)
         o = g.math("ADD", o, g.math("MULTIPLY", g.attr("lip"), 0.16))
         rough = g.math("SUBTRACT", 0.54, o)
-    pores = g.bump(g.noise(520, 2), 0.16, 0.0006)
-    g.pbr(Base_Color=col, Roughness=rough, Subsurface_Weight=0.22, Subsurface_Radius=(0.012, 0.004, 0.002), Subsurface_Scale=1.0, Normal=pores, Specular_IOR_Level=0.45)
+    # pores: small pits, uneven oil, and the blotchy blood under the skin that keeps it from being plastic
+    vo = g.n("ShaderNodeTexVoronoi", {"feature": "F1"}, Vector=g.coord("Object"), Scale=430.0).outputs[0]
+    pit = g.math("ADD", g.math("MULTIPLY", g.math("POWER", vo, 0.6), 1.0), g.math("MULTIPLY", g.noise(900, 2), 0.35))
+    pores = g.bump(pit, 0.30, 0.0011)
+    blot = g.noise(46, 4, rough=0.65)
+    col = g.mix(g.math("MULTIPLY", g.math("SUBTRACT", blot, 0.44, clamp=True), 1.3), col, tuple(np.minimum(1, c * A((1.0, 0.62, 0.52)))))
+    mot = g.math("MULTIPLY", g.math("SUBTRACT", g.noise(120, 3), 0.5), 0.26)
+    rough = g.math("ADD", rough, mot)
+    g.pbr(Base_Color=col, Roughness=rough, Subsurface_Weight=0.22, Subsurface_Radius=(0.012, 0.004, 0.002), Subsurface_Scale=1.0, Normal=pores, Sheen_Weight=0.16, Sheen_Roughness=0.35, Specular_IOR_Level=0.45)
     MATS[k] = g.m
     return g.m
 
@@ -234,6 +246,22 @@ def lid(er, up, S, lash):
             sp.points[j].radius = 0.0011 * lash * (0.35 + 0.65 * math.cos(t * 1.0) ** 0.5 if abs(t) < 1.5 else 0.2)
         cu.materials.append(MATS[("lash",)])
         l = link(bpy.data.objects.new("lash", cu))
+        l.parent = o
+    if not up:
+        # the wet line where the lid meets the eye
+        if ("tear",) not in MATS:
+            g = N("tear")
+            g.pbr(Base_Color="#d9988a", Roughness=0.08, Coat_Weight=1.0, Coat_Roughness=0.02, Specular_IOR_Level=0.8)
+            MATS[("tear",)] = g.m
+        cu = bpy.data.curves.new("tear", "CURVE")
+        cu.dimensions, cu.bevel_depth, cu.bevel_resolution = "3D", 0.00085, 3
+        s = np.linspace(-1.38, 1.38, 30)
+        sp = cu.splines.new("POLY")
+        sp.points.add(len(s) - 1)
+        for j, t in enumerate(s):
+            sp.points[j].co = (math.sin(t) * er * 1.022, -math.cos(t) * er * 1.022, 0.0004, 1)
+        cu.materials.append(MATS[("tear",)])
+        l = link(bpy.data.objects.new("tear", cu))
         l.parent = o
     return o
 
@@ -378,7 +406,7 @@ class Head:
         self.S = S
         S["_acne"] = acne_pts(S)
         sig = repr({k: v for k, v in S.items() if k not in ("skin", "iris", "brow", "lipc", "name", "flush", "bags", "freckles")})
-        v, t, at = mesh("head5" + sig, head_f(S), (-0.135, -0.150, -0.25), (0.135, 0.150, 0.165), h, paint(S))
+        v, t, at = mesh("head6" + sig, head_f(S), (-0.135, -0.150, -0.25), (0.135, 0.150, 0.165), h, paint(S))
         self.e = link(bpy.data.objects.new(S["name"] + "_head", None))
         self.o = meshobj("head", v, t, skin_mat(S), at)
         self.o.parent = self.e

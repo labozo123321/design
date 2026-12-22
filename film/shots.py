@@ -574,14 +574,15 @@ def s13(d, ev):
     P, a = hold_phone(w, two=False)
     a["handR"] = lambda Hc, He: grip(P(Hc), "R", w.s, Matrix.Translation(Vector((0, -0.052, 0.010))) @ OFF["R"])
     c = camera(2.8)
+    c.data.clip_start = .10  # his chest is right behind the lens
 
     def fr(f, t):
-        on_bed(w, f, t, P, a, handL=("c", .24, -.12, .86), bend=(.42 + .008 * math.sin(t * 2), 0, 0))
+        on_bed(w, f, t, P, a, handL=("c", .24, -.12, .86), bend=(.36 + .008 * math.sin(t * 2), 0, 0))
         put(ph, P(w.Hc), f)
         M = P(w.Hc)
         s = K(t, (0, 0), (d, 1), e=lin)
-        p, q = M @ Vector((-.045 + .04 * s, -.242 + .017 * s, .02)), M @ Vector((.004, 0, .004))
-        cam_key(c, f, p, q, 36, q, hand=.10, seed=4)
+        p, q = M @ Vector((-.040 + .035 * s, -.186 + .012 * s, .016)), M @ Vector((.004, 0, .004))
+        cam_key(c, f, p, q, 28, q, hand=.10, seed=4)
         up = M.to_3x3() @ Vector((0, 0, 1))
         z = (Vector(q) - Vector(p)).normalized()
         x = z.cross(up).normalized()
@@ -647,10 +648,13 @@ def s15(d, ev):
         r = np.interp(p[:, 2], [.55, .80, 1.10, 1.30, 1.40], [.335, .295, .225, .172, .072])
         a = np.arctan2(p[:, 1], p[:, 0])
         rr = np.hypot(p[:, 0], (p[:, 1] + .215 * np.clip((1.33 - p[:, 2]) / .42, 0, 1)) * 1.05)
-        o = (rr - r * (1 + .055 * np.sin(a * 11 + 2 * noise(p, 5, 2)) * np.clip((1.36 - p[:, 2]) / .5, 0, 1))) * .75
+        ph = a * 7.5 + 2.2 * noise(p * np.array((1, 1, .35)), 5, 2)
+        dr = np.clip((1.38 - p[:, 2]) / .55, 0, 1)
+        o = (rr - r * (1 + .085 * (1.5 * np.sqrt(np.sin(ph) ** 2 + .015) - 1) * dr + .02 * np.sin(ph * 2.7 + 1) * dr)) * .7
+        o = o - .0045 * fbm(p * np.array((1, 1, .4)), 15, 3, 3)
         return smax(smax(o, p[:, 2] - 1.40, .01), .56 - p[:, 2], .01)
-    v, t_, _ = mesh("cape4", cape, (-.48, -.70, .52), (.48, .46, 1.44), .011)
-    cp_ = meshobj("cape", v, t_, sets.cloth("#f4efe6", 500, sheen=.2))
+    v, t_, _ = mesh("cape5", cape, (-.48, -.70, .52), (.48, .46, 1.44), .011)
+    cp_ = meshobj("cape", v, t_, sets.cloth("#d9dfe0", 700, sheen=.35))
     c = camera(2.6)
     buzz, dogs = ev["cut"], ev["dogs"]
 

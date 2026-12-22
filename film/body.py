@@ -51,7 +51,10 @@ def top_f(C):
         if long:
             s = smin(cap(q, sh, el, 0.054 * lo, 0.049 * lo), cap(q, el, wr - AD * 0.015, 0.050 * lo, 0.043 * lo), 0.015)
             # bunching above the cuff and in the elbow
-            fold = 0.0042 * lo * np.sin((t - UA) * 150 + 3 * noise(p, 14, 2)) * (np.exp(-((t - UA) / 0.05) ** 2) + 1.3 * np.exp(-((t - 0.43) / 0.05) ** 2))
+            # (round folds with narrow valleys, never the other way about: sharp ridges read as torn cloth)
+            ph = (t - UA) * 62 + 15 * q[:, 1] + 2.4 * noise(p, 7, 2) + 2.0 * np.sign(p[:, 0])
+            ridge = 2 * np.sqrt(np.sin(ph) ** 2 + 0.02) - 1.2
+            fold = 0.0040 * lo * ridge * (np.exp(-((t - UA) / 0.055) ** 2) + 0.9 * np.exp(-((t - 0.415) / 0.040) ** 2) + 0.25) * np.clip((0.462 - t) / 0.03, 0, 1)
             s = s - fold
             s = smax(s, t - 0.468, 0.006)
             s = np.minimum(s, smax(cap(q, wr - AD * 0.05, wr + AD * 0.012, 0.032, 0.0305), t - 0.508, 0.004))
@@ -184,6 +187,61 @@ def cloth(color, scale=900, rough=0.92, sheen=0.35, var=0.10, bump=0.35, key="")
     return g.m
 
 
+def garment(color, denim=False, var=0.10):
+    """sewn cloth: a knit that sticks to the body (rest-pose coordinates), ribbed cuffs and hem, seams, wear"""
+    k = ("garment", str(color), denim)
+    if k in MATS:
+        return MATS[k]
+    g = N("garment")
+    c = A(srgb(color))
+    rest = g.vattr("rest")
+    big, mid = g.noise(5, 4, vec=rest), g.noise(38, 5, vec=rest, rough=0.62)
+    knit = g.noise(1.0, 2, vec=g.mapv(rest, (1500, 1500, 420) if not denim else (1700, 1700, 700)))
+    pill = g.noise(260, 3, vec=rest, rough=0.7)
+    col = g.ramp(big, [(0.3, tuple(c * (1 - var))), (0.72, tuple(np.minimum(1, c * (1 + var))))])
+    col = g.mix(g.math("MULTIPLY", g.math("SUBTRACT", pill, 0.42, clamp=True), 1.5), col, tuple(np.minimum(1, c * 1.45 + 0.012)))
+    col = g.mix(g.math("MULTIPLY", g.math("SUBTRACT", knit, 0.40, clamp=True), 1.0), col, tuple(c * 0.55))
+    rib = g.math("SINE", g.math("MULTIPLY", g.attr("ribu"), 2 * math.pi / 0.0062))
+    ribm = g.attr("ribm")
+    col = g.mix(g.math("MULTIPLY", ribm, g.math("MULTIPLY", g.math("SUBTRACT", 0.0, rib), 0.55, clamp=True)), col, tuple(c * 0.45))
+    st = g.attr("seam")
+    line = g.math("MULTIPLY", g.math("SUBTRACT", 0.0022, g.math("ABSOLUTE", st)), 460.0, clamp=True)
+    col = g.mix(g.math("MULTIPLY", line, 0.6), col, tuple(c * 0.5))
+    h = g.math("ADD", g.math("MULTIPLY", mid, 0.9), g.math("ADD", g.math("MULTIPLY", knit, 0.22), g.math("MULTIPLY", pill, 0.30)))
+    h = g.math("ADD", h, g.math("MULTIPLY", g.math("MULTIPLY", rib, ribm), 0.45))
+    h = g.math("SUBTRACT", h, g.math("MULTIPLY", line, 0.9))
+    g.pbr(Base_Color=col, Roughness=0.93, Sheen_Weight=0.45 if not denim else 0.15, Sheen_Roughness=0.42, Specular_IOR_Level=0.15, Normal=g.bump(h, 0.75, 0.0032))
+    MATS[k] = g.m
+    return g.m
+
+
+def sewn(v, C, kind):
+    """vertex attributes for garment()"""
+    x, y, z = v.T
+    q = np.abs(v) * A((1, 0, 0)) + v * A((0, 1, 1))
+    n = len(v)
+    ribm, ribu, seam = np.zeros(n), np.zeros(n), np.full(n, 0.05)
+    if kind == "top":
+        zb = C.get("hem", 0.885)
+        t = (q - joint("sh")) @ AD
+        side = q - joint("sh") - t[:, None] * AD
+        arm = (q[:, 0] > 0.175) | (t > 0.10) & (length(side) < 0.075)
+        if zb > 0.8 and C.get("rib", True):
+            ribm = np.clip((zb + 0.047 - z) / 0.004, 0, 1) * ~arm
+        ribu = np.arctan2(x, -y) * 0.15
+        if C.get("sleeve", "long") == "long":
+            cu = np.clip((t - 0.460) / 0.004, 0, 1) * (q[:, 0] > 0.25)
+            pr = side @ A((math.cos(ARM), 0, math.sin(ARM)))
+            ribu = np.where(cu > 0, np.arctan2(pr, -y) * 0.034, ribu)
+            ribm = np.maximum(ribm, cu)
+        seam = np.where((z > 1.18) & (q[:, 0] > 0.11), t - 0.012, 0.05)
+        if C.get("sleeve") == "short":
+            seam = np.where(arm & (t > 0.10), t - 0.150, seam)
+    elif kind == "pants":
+        seam = np.where(z < 0.12, z - 0.075, np.where(z < 0.84, y - 0.004 + 0 * z, 0.05))
+    return dict(rest=v, ribm=ribm, ribu=ribu, seam=np.clip(seam, -0.05, 0.05))
+
+
 # ------------------------------------------------------------------------------------------------ rig
 def frame_m(o, d, pole):
     """matrix at o with -z along d and y toward the pole"""
@@ -227,9 +285,17 @@ def segs():
     return o
 
 
-def weights(v, use):
+def weights(v, use, short=0.0):
     sg = segs()
     D = np.stack([cap(v, sg[b][0], sg[b][1], sg[b][2]) for b in use], -1)
+    if short:  # a loose tee: only the sleeve goes with the arm, never the side of the body
+        q = v * A((0, 1, 1)) + np.abs(v) * A((1, 0, 0)) - joint("sh")
+        t = q @ AD
+        side = length(q - t[:, None] * AD)
+        pen = np.clip((side - 0.064 * short) / 0.030, 0, 1) * np.clip((t + 0.01) / 0.05, 0, 1)
+        for i, b in enumerate(use):
+            if b[:2] in ("ua", "fa"):
+                D[:, i] += 0.25 * pen + (1.0 if b[:2] == "fa" else 0)
     D = D - D.min(1)[:, None]
     W = np.exp(-D / 0.022)
     W[W < 0.03] = 0
@@ -237,6 +303,10 @@ def weights(v, use):
 
 
 SIDE = {"R": -1, "L": 1}
+
+
+def hash_(s):
+    return sum((i + 3) * ord(c) for i, c in enumerate(s))
 
 
 class Char:
@@ -261,10 +331,10 @@ class Char:
         for b in BONES:
             self.arm.pose.bones[b].rotation_mode = "QUATERNION"
 
-        def skinned(key, f, lo, hi, hh_, mat, use):
-            v, t, _ = mesh(key, f, lo, hi, hh_)
-            o = meshobj(self.name + "_" + key[:6], v, t, mat)
-            W = weights(v, use)
+        def skinned(key, f, lo, hi, hh_, mat, use, kind=None):
+            v, t, _ = mesh(key, f, lo, hi, hh_, relax=4)
+            o = meshobj(self.name + "_" + key[:6], v, t, mat, sewn(v, C, kind) if kind else None)
+            W = weights(v, use, C.get("loose", 1.0) if kind == "top" and C.get("sleeve") == "short" else 0)
             for i, b in enumerate(use):
                 g = o.vertex_groups.new(name=b)
                 w = W[:, i]
@@ -281,12 +351,12 @@ class Char:
 
         tk = {k: v for k, v in C.items() if k in ("loose", "fat", "sleeve", "hem", "hood", "pocket", "collar", "rib", "seed")}
         up = ["hips", "chest", "uaR", "faR", "uaL", "faL"]
-        self.top = skinned("top5" + repr(sorted(tk.items())), top_f(C), (-0.50, -0.20, min(0.83, C.get("hem", 0.885) - 0.03)), (0.50, 0.22, 1.50), h, C.get("mat") or cloth(C["top"]), up + (["thR", "thL"] if C.get("hem", 0.885) < 0.8 else []))
+        self.top = skinned("top7" + repr(sorted(tk.items())), top_f(C), (-0.50, -0.20, min(0.83, C.get("hem", 0.885) - 0.03)), (0.50, 0.22, 1.50), h, C.get("mat") or garment(C["top"]), up + (["thR", "thL"] if C.get("hem", 0.885) < 0.8 else []), "top")
         if C.get("sleeve") == "short":
             self.armskin = skinned("arms3", arms_f, (-0.48, -0.06, 0.80), (0.48, 0.10, 1.42), h, skin, up[2:])
         self.shoes = []
         if legs:
-            self.pants = skinned("pants3" + str(C.get("pl", 1)), pants_f(C), (-0.20, -0.16, 0.03), (0.20, 0.16, 1.02), h, C.get("pmat") or cloth(C["pants"], 1200, var=0.16), ["hips", "thR", "shR", "thL", "shL"])
+            self.pants = skinned("pants3" + str(C.get("pl", 1)), pants_f(C), (-0.20, -0.16, 0.03), (0.20, 0.16, 1.02), h, C.get("pmat") or garment(C["pants"], True, 0.16), ["hips", "thR", "shR", "thL", "shL"], "pants")
             for n in "RL":
                 e = link(bpy.data.objects.new("foot" + n, None))
                 v, t, _ = mesh("shoe2", shoe_f, (-0.06, -0.21, -0.10), (0.06, 0.09, 0.05), 0.0035)
@@ -339,10 +409,27 @@ class Char:
             cut = ell(p, (0, -0.150, -0.020), (0.103, 0.120, 0.152))
             return smax(smax(d, -cut, 0.012), -(p[:, 2] + 0.155), 0.01)
 
-        v, t, _ = mesh("hood4", f, (-0.17, -0.17, -0.19), (0.17, 0.22, 0.21), 0.0045)
-        o = meshobj("hood", v, t, cloth(C["top"]))
+        v, t, _ = mesh("hood4", f, (-0.17, -0.17, -0.19), (0.17, 0.22, 0.21), 0.0045, relax=4)
+        o = meshobj("hood", v, t, garment(C["top"]), sewn(v, C, "hood"))
         o.parent = self.head.e
         self.hoodo = o
+        # tuck the hair in: whatever is behind the opening is pressed inside the lining
+        hr = self.head.hair
+        if hr is not None:
+            P = A(self.head.hairP).reshape(-1, 3).copy()
+            out = np.full(len(P), 9.0)
+            best = P.copy()
+            for c, r in (((0, 0.024, 0.030), (0.128, 0.146, 0.138)), ((0, 0.050, -0.11), (0.110, 0.105, 0.10))):
+                q = P - A(c)
+                e = length(q / A(r))
+                m = e < out
+                out[m] = e[m]
+                best[m] = (A(c) + q * np.minimum(1, 0.93 / np.maximum(e, 1e-6))[:, None])[m]
+            w = np.clip((P[:, 1] + 0.105) / 0.045, 0, 1)
+            w = (w * w * (3 - 2 * w))[:, None]
+            P = P * (1 - w) + best * w
+            at = hr.data.attributes["position"].data
+            at.foreach_set("vector", P.astype(np.float32).ravel())
 
     # ---------------------------------------------------------------------------------------- posing
     def key(self, frame, at=(0, 0, 0), face=0.0, hip=(0, 0, 0), hipr=(0, 0, 0), bend=(0, 0, 0), headr=(0, 0, 0), headt=(0, 0, 0), handR=None, handL=None, poleR=None, poleL=None, rotR=None, rotL=None, footR=None, footL=None,
@@ -351,6 +438,16 @@ class Char:
         handR/L: wrist target ('c', x, y, z) in chest space of the rest pose, or a world Vector. rotR/L: world matrix 3x3 or euler in chest space.
         footR/L: ankle target in body space (x, y, z) relative to `at`/`face`, or ('w', x, y, z) world."""
         s = self.s
+        if frame is not None:  # nobody is ever perfectly still: breath, weight, and eyes that jump
+            tt = frame / 24 + 1.7 * (hash_(self.name) % 7)
+            br = math.sin(tt * 1.75)
+            bend = (bend[0] + 0.009 * br, bend[1] + 0.006 * math.sin(tt * 0.83 + 1), bend[2] + 0.006 * math.sin(tt * 0.61))
+            shrug = shrug + 0.05 * br
+            headr = (headr[0] - 0.007 * br + 0.010 * math.sin(tt * 1.13 + 2) * math.sin(tt * 0.47), headr[1] + 0.010 * math.sin(tt * 0.91 + 4), headr[2] + 0.012 * math.sin(tt * 0.77 + 5) * math.sin(tt * 0.39 + 1))
+            k0 = int(tt / 0.58)
+            rj = np.random.default_rng(hash_(self.name) + k0)
+            lk = fx.get("look", (0, 0))
+            fx["look"] = (lk[0] + rj.normal(0, 0.026), lk[1] + rj.normal(0, 0.014))
         G = (base if base is not None else Matrix.Translation(Vector(at)) @ Matrix.Rotation(face, 4, "Z")) @ Matrix.Scale(s, 4)
         self.G = G
 
@@ -445,6 +542,7 @@ class Char:
                 if frame <= 1:
                     pb.keyframe_insert("scale", frame=frame)
         self._set(self.head.e, He, frame)
+        self.hair_lag(He, frame)
         for n, o in zip("RL", self.hands):
             self._set(o, self.hw[n], frame)
         if gaze is not None:
@@ -452,6 +550,28 @@ class Char:
             lk = fx.get("look", (0, 0))
             fx["look"] = (max(-0.6, min(0.6, math.atan2(v.x, -v.y))) + lk[0], max(-0.5, min(0.42, math.atan2(v.z, math.hypot(v.x, v.y)))) + lk[1])
         self.head.pose(frame, **fx)
+
+    def hair_lag(self, He, frame):
+        """hair trails the head on a loose spring: it swings a little late and settles after a stop"""
+        o = self.head.hair
+        if o is None or frame is None or getattr(self, "hoodo", None):
+            return
+        tip = He @ Vector((0, -0.02, -0.12))
+        st = getattr(self, "_lag", None)
+        if st is None or frame <= st[0] or frame - st[0] > 1:
+            self._lag = [frame, tip.copy(), Vector((0, 0, 0))]
+            o.rotation_euler = (0, 0, 0)
+        else:
+            _, p, v = st
+            for _ in range(4):
+                h = 1 / 96
+                v = v + ((tip - p) * 170 - v * 15) * h
+                p = p + v * h
+            d = He.to_3x3().inverted() @ (p - tip)
+            lim = lambda a: 0.075 * math.tanh(a / 0.075)
+            o.rotation_euler = (lim(-d.y * 1.1), lim(-d.x * 1.1), 0)
+            self._lag = [frame, p, v]
+        o.keyframe_insert("rotation_euler", frame=frame)
 
     def _set(self, o, m, frame):
         o.rotation_mode = "QUATERNION"

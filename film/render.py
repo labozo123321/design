@@ -27,7 +27,7 @@ reset()
 fr = getattr(shots, a.shot)(n / FPS, s["ev"])
 t1 = time.time()
 lo, hi = max(0, min(fs) - 1), min(n + 1, max(fs) + 2)
-every = range(lo, hi) if len(fs) > 12 else sorted({g for f in fs for g in (f - 1, f, f + 1) if g >= 0})
+every = range(max(0, lo - 14), hi) if len(fs) > 12 else sorted({g for f in fs for g in (f - 1, f, f + 1) if g >= 0})
 for f in every:
     fr(f, f / FPS)
 # keyed samples are one per frame: straight lines between them

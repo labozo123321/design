@@ -62,9 +62,12 @@ ORDER = ["head", "hair", "body", "arm", "phone", "eyes", "smile"]
 
 def ink(parent, color="#1c2f9c", r=0.00072):
     """curve objects for every stroke, parented to the print. returns [(name, object, points)]"""
-    m = pbr(color, 0.35, coat=0.2)
-    blk = pbr("#0d0d12", 0.35, coat=0.2)
-    red = pbr("#d8262c", 0.35, coat=0.2)
+    def wet(c):  # the ink carries the same light as the print it is on
+        g = N("ink")
+        g.pbr(Base_Color=c, Roughness=0.35, Coat_Weight=0.2, Emission_Color=c, Emission_Strength=GLOW * 0.8)
+        return g.m
+
+    m, blk, red = wet(color), wet("#0d0d12"), wet("#d8262c")
     out = []
     for n in ORDER:
         for pts in strokes()[n]:

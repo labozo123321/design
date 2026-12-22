@@ -44,8 +44,9 @@ def meshobj(name, v, t, mat=None, attrs=None, smooth=True):
     if smooth:
         me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool))
     for k, a in (attrs or {}).items():
-        at = me.attributes.new(k, "FLOAT", "POINT")
-        at.data.foreach_set("value", np.asarray(a, np.float32))
+        a = np.asarray(a, np.float32)
+        at = me.attributes.new(k, "FLOAT_VECTOR" if a.ndim == 2 else "FLOAT", "POINT")
+        at.data.foreach_set("vector" if a.ndim == 2 else "value", a.ravel())
     o = link(bpy.data.objects.new(name, me))
     if mat:
         me.materials.append(mat)
@@ -173,6 +174,9 @@ class N:
 
     def attr(self, name):
         return self.n("ShaderNodeAttribute", {"attribute_name": name}).outputs["Fac"]
+
+    def vattr(self, name):
+        return self.n("ShaderNodeAttribute", {"attribute_name": name}).outputs["Vector"]
 
     def math(self, op, a, b=0.0, c=0.0, clamp=False):
         x = self.n("ShaderNodeMath", {"operation": op, "use_clamp": clamp})
