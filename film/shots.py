@@ -788,13 +788,13 @@ def a17(d, ev):
     """he does not turn round"""
     w, ph = fridge_face(d, ev)
     m = cast.mom()
-    c = camera(1.8)
+    c = camera(3.2)
     tk = talk(ev, "wes")
     a, b = ev["w6"]
 
     def fr(f, t):
         g = K(t, (0, 0), (.5, 1), (b, 1), (b + .4, .2))
-        w.key(f, **act(tk, f, .8, at=(1.10, 2.36, 0), face=PI - .25, bend=(.07, 0, 0), aim=ph, aimw=.45, headr=(.04, -.05, .20 * g), look=(.40 * g, .02), sleepy=.2, worry=.35, brow=(.1, .3 * g), press=.2, frown=.1, smile=.06, shrug=.35 * K(t, (a, 0), (a + .3, 1), (b, 1), (b + .4, 0)), blink=blinks(t, (.25, b + .15)), hip=(0, 0, .004 * math.sin(t * 1.9))))
+        w.key(f, **act(tk, f, .8, at=(1.10, 2.36, 0), face=PI - .25, bend=(.07, 0, 0), aim=ph, aimw=.45, headr=(-.02, -.05, 0), look=(.44 * g, .02), sleepy=.2, worry=.35, brow=(.1, .3 * g), press=.2, frown=.1, smile=.06, shrug=.35 * K(t, (a, 0), (a + .3, 1), (b, 1), (b + .4, 0)), blink=blinks(t, (.25, b + .15)), hip=(0, 0, .004 * math.sin(t * 1.9))))
         m.key(f, at=(-.46, .42, 0), face=PI - .6)
         cam_key(c, f, K(t, (0, (1.335, 2.92, 1.52)), (d, (1.31, 2.89, 1.52))), w.headM @ Vector((0, -.05, .000)), 34, w.headM @ Vector((.036, -.09, .01)), seed=5, hand=.7)
 
