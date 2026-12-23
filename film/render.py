@@ -22,7 +22,7 @@ os.makedirs(a.out, exist_ok=True)
 fs = [f for f in fs if not os.path.exists(f"{a.out}/{f:04d}.png")]
 if not fs:
     print("nothing to do"); sys.exit()
-BLUR = {"a01": 0.12, "a06": 0.45}  # shutter, only where hands (short: the first shot must read sharp) or the camera are fast
+BLUR = {"a01": 0.25, "a21": 0.18, "a06": 0.45}  # shutter, only where hands (short: the first shot must read sharp) or the camera are fast
 t0 = time.time()
 reset()
 fr = getattr(shots, a.shot)(n / FPS, s["ev"])

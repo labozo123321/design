@@ -121,12 +121,12 @@ def a01(d, ev):
     vigil()
     m = cast.mom(("pinch", "pinch"), black=True)
     many(46, 3)
-    N_ = ["two", "gramps", "tooth", "aunt", "cake", "moms"]
+    N_ = ["two", "gramps", "aunt", "tooth", "cake", "moms"]
     mov = [drawing.print_(f"p_{n}.png", .105, .105, .003) for n in N_]
     oc = sets.old_camera(1.0)
     put(oc, T(-.17, 1.60, TBL.z + .085) @ R(.0, 0, -.35))
     c = camera(2.2)
-    per = max(.62, (d - .1) / 5.2)
+    per = 1.2  # slow hands: nobody hurries tonight
     A0, H0, B0 = Vector((-.90, 1.98, .815)), Vector((-.66, 1.96, .945)), Vector((-.42, 1.93, .815))
     L0 = Vector((-.40, 2.02, .82))
 
@@ -139,16 +139,16 @@ def a01(d, ev):
     def fr(f, t):
         i = min(5, int(t / per))
         u = (t - i * per) / per
-        k1, k2, k3 = K(u, (.0, 0), (.26, 1)), K(u, (.42, 0), (.66, 1)), K(u, (.68, 0), (1, 1))
+        k1, k2, k3 = K(u, (.0, 0), (.33, 1)), K(u, (.48, 0), (.72, 1)), K(u, (.72, 0), (1, 1))
         hr = A0.lerp(H0, k1).lerp(B0, k2).lerp(A0, k3) + Vector((0, .02, .075)) * math.sin(math.pi * k3)
         hl = L0.lerp(H0 + Vector((.09, .02, 0)), k1 * (1 - k2))
         lp = pose(f, t, hr, hl)
         for q, p in enumerate(mov):
             yaw = .10 * math.sin(q * 3)
-            if q == i and u < .66:
+            if q == i and u < .72:
                 put(p, Matrix.Translation(lp + Vector((.02 * k1, 0, 0))) @ R(1.05 * k1 * (1 - k2) + .10, 0, yaw), f)
             elif q <= i:  # let go: it settles on the pile over the next few frames
-                g = K((t - (q + .66) * per) / .12, (0, 0), (1, 1))
+                g = K((t - (q + .72) * per) / .16, (0, 0), (1, 1))
                 a = Vector((drop.x + .02, drop.y, drop.z))
                 put(p, Matrix.Translation(a.lerp(Vector((a.x + .012 * math.sin(q * 4), a.y - .012, TBL.z + .052 + .002 * q)), g)) @ R(.10 * (1 - g), 0, yaw + .22 * math.sin(q * 5) * g), f)
             else:
@@ -965,9 +965,9 @@ def a21(d, ev):
     td = talk(ev, "dee")
 
     def fr(f, t):
-        lk = K(t, (dogs - .75, 0), (dogs - .35, 1), (dogs + .55, 1), (dogs + .85, 0))
+        lk = K(t, (dogs - .60, 0), (dogs - .15, 1), (dogs + .55, 1), (dogs + .85, 0))
         z = .010 * math.sin(t * 1.9)
-        w.key(f, at=(-.55, 2.02, 0), face=.10, hip=(0, 0, -.30), footR=(-.12, -.40, .085), footL=(.12, -.38, .085), headr=(.02, .02 * wob(t, 3, 2), .75 * lk), look=(.35 * lk, -.02), wide=.45 + .4 * lk, worry=.75, frown=.35, press=.5, brow=(.4, .5), shrug=.5, blink=blinks(t, (.8, dogs - .5, dogs + .75)), handR=("c", -.1, -.2, .86), handL=("c", .1, -.2, .86))
+        w.key(f, at=(-.55, 2.02, 0), face=.10, hip=(0, 0, -.30), footR=(-.12, -.40, .085), footL=(.12, -.38, .085), headr=(.02, .02 * wob(t, 3, 2), .0 * lk), look=(.50 * lk, -.02), wide=.45 + .4 * lk, worry=.75, frown=.35, press=.5, brow=(.4, .5), shrug=.5, blink=blinks(t, (.8, dogs - .55, dogs + .75)), handR=("c", -.1, -.2, .86), handL=("c", .1, -.2, .86))
         put(cp_, Matrix.Translation((-.55, 2.02, -.265)) @ R(0, 0, .1), f)
         a = K(t, (buzz - .5, 0), (buzz + .1, 1))
         jit = .0016 * math.sin(t * 150) * a
@@ -980,7 +980,7 @@ def a21(d, ev):
         put(cl, Matrix.Translation(hm @ Vector((.030, -.012, -.085))) @ R(.1, 1.05, 0), f)
         dog.rotation_euler = (0, 0, .35 - .55 * lk + .05 * wob(t, 6, 1.3))
         dog.keyframe_insert("rotation_euler", frame=f)
-        cam_key(c, f, K(t, (0, (-.86, .02, 1.42)), (dogs - .7, (-.86, .26, 1.42)), (dogs - .05, (-.12, -.32, 1.26)), (d, (-.10, -.28, 1.25))), K(t, (0, (-.86, 2.1, 1.26)), (dogs - .8, (-.88, 2.1, 1.27)), (dogs - .05, (-.12, 2.05, 1.13)), (d, (-.11, 2.05, 1.12))), K(t, (0, 34), (d, 33)), (-.54, 1.95, 1.35), seed=9, hand=.9)
+        cam_key(c, f, K(t, (0, (-.86, .02, 1.42)), (dogs - .95, (-.86, .26, 1.42)), (dogs + .05, (-.12, -.32, 1.26)), (d, (-.10, -.28, 1.25))), K(t, (0, (-.86, 2.1, 1.26)), (dogs - .95, (-.88, 2.1, 1.27)), (dogs + .05, (-.12, 2.05, 1.13)), (d, (-.11, 2.05, 1.12))), K(t, (0, 34), (d, 33)), (-.54, 1.95, 1.35), seed=9, hand=.9)
 
     return fr
 

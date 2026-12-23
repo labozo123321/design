@@ -260,10 +260,10 @@ def sounds():
     bed(hum(z + .5), 0, z, .07, .4, .5)
     for i in range(int(z)):
         put(s, g.clock_tick(i % 2 == 1, i), .55 + i, .55, -.45)
-    per = max(.62, (LEN["a01"] - .1) / 5.2)
+    per = 1.2  # same as shots.a01
     for i in range(int(LEN["a01"] / per) + 1):
         if i * per < LEN["a01"] - .3:
-            paper(i * per + .06, i, .62); put(s, g.paper_tap(i), i * per + per * .68, .8, .1)
+            paper(i * per + .06, i, .62); put(s, g.paper_tap(i), i * per + per * .72, .8, .1)
     for i, t in enumerate((S0["a02"] + .5, S0["a02"] + 1.5, S0["a03"] + .5)):
         paper(t, 20 + i, .35)
     cloth(s_("m2") - .1, .5, .7, 3); cloth(e_("m2") + .3, .5, .6, 4)
