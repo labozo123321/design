@@ -406,7 +406,7 @@ def vote_img():
 def b07(d, ev):
     """the joke, in somebody's hand"""
     sets.hallway()
-    k, o = cast.kid(0, h=.0068, hh=.0021), cast.kid(3)
+    k, o = cast.kid(0, ("offer", "relax"), h=.0068, hh=.0021), cast.kid(3)
     ph = sets.phone(vote_img(), 1.15)
     light("AREA", (.5, 2.2, 1.9), (0, 3.0, 1.2), 8, "#fff0da", .5)
     c = camera(1.5)
@@ -415,7 +415,12 @@ def b07(d, ev):
         sh = .004 * math.sin(t * 23) * K(t, (.7, 0), (1.2, 1))
         P = Matrix.Translation((0, 2.70, 1.26 + sh)) @ R(-.12, .03 * wob(t, 2), .06)
         put(ph, P, f)
-        k.key(f, at=(.10, 3.12, 0), face=0, smile=1, handR=lambda Hc, He: grip(P @ T(0, 0, -.073), "R", k.s), poleR=(-.9, .5, -.7), handL=("c", .2, -.1, .9), headr=(.3, 0, 0))
+
+        def hold(Hc, He):  # open palm behind the phone, wrist under it, thumb along the edge
+            H = (P @ R(0, .16, 0) @ Matrix(((0, -1, 0, 0), (-1, 0, 0, 0), (0, 0, -1, 0), (0, 0, 0, 1)))).to_3x3()
+            return P @ Vector((0, .0050, .0)) - H @ Vector((.0245, .004, -.098)) * k.s, H
+
+        k.key(f, at=(.07, 3.02, -.09), face=0, smile=1, handR=hold, poleR=(-.35, -.1, -1), handL=("c", .2, -.1, .9), headr=(.3, 0, 0))
         o.key(f, at=(-.55, 3.9, 0), face=.25, smile=1, open=.4 + .3 * math.sin(t * 17), squint=.6, headr=(.1, .1, 0), handR=("c", -.12, -.25, 1.1))
         cam_key(c, f, K(t, (0, (.03, 2.20, 1.29)), (d, (.02, 2.34, 1.285)), e=lin), (.0, 2.70, 1.262), 36, (0, 2.695, 1.26), seed=4, hand=.45)
 
