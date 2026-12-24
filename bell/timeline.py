@@ -15,7 +15,7 @@ BY = {l[0]: l for l in LINES}
 GAP = dict(n16=3.0, n19=2.5, n20=4.3, b4=1.7, n23=4.6, n12=.6, k2=.9)
 PRE = dict(n1=1.25)
 LEVEL = dict(g1=1.15, g2=1.15, g3=1.15, r1=.9, r2=.85, n7=.92, n24=.9)
-SPEED = {}
+SLOW = dict(giant=.80)
 
 
 def main(heard, out, picks=None):
@@ -47,6 +47,10 @@ def main(heard, out, picks=None):
             y[:n] *= np.linspace(0, 1, n); y[-5 * n:] *= np.linspace(1, 0, 5 * n)
             y *= .12 / np.sqrt((y[np.abs(y) > .15 * np.abs(y).max()] ** 2).mean()) * LEVEL.get(i, 1.0)
             tm = lv.align(ws, q["ws"])
+            if who in SLOW:  # a chest the size of a church: lower and longer, words and mouth with it
+                r = SLOW[who]
+                y = np.interp(np.arange(int(len(y) / r)) * r, np.arange(len(y)), y)
+                tm = [((s - a / SR) / r + a / SR, (e - a / SR) / r + a / SR) for s, e in tm]
         t += PRE.get(i, 0)
         off, d = t - a / SR, len(y) / SR
         span[i] = (t, t + d)

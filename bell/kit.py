@@ -23,6 +23,8 @@ def _wrap(g, shader):
     cam = g.n("ShaderNodeLightPath").outputs["Is Camera Ray"]
     x = g.math("MULTIPLY", g.math("MAXIMUM", g.math("SUBTRACT", dist, FOG["start"]), 0.0), -FOG["d"])
     fac = g.math("MULTIPLY", g.math("MULTIPLY", g.math("SUBTRACT", 1.0, g.math("EXPONENT", x)), FOG["top"]), cam)
+    if getattr(g, "m", None) and not getattr(g, "lit", False):
+        g.m.cycles.emission_sampling = "NONE"  # the fog term only reaches the camera: without this every object counts as a lamp
     e = g.n("ShaderNodeEmission", Color=FOG["color"], Strength=1.0)
     m = g.n("ShaderNodeMixShader")
     g.set(m, "0", fac)
@@ -33,17 +35,32 @@ def _wrap(g, shader):
 
 def _pbr(self, **inp):
     b = self.n("ShaderNodeBsdfPrincipled", **inp)
-    _wrap(self, b.outputs[0])
+    sh = b.outputs[0]
+    self.lit = "Emission_Strength" in inp
+    if not any(k.split("_")[0] in ("Emission", "Alpha", "Transmission", "Subsurface") for k in inp):
+        # what the camera sees gets every detail; light bouncing off it only needs the colour
+        m = self.n("ShaderNodeMixShader")
+        self.set(m, "0", self.n("ShaderNodeLightPath").outputs["Is Camera Ray"])
+        self.t.links.new(self.n("ShaderNodeBsdfDiffuse", Color=inp.get("Base_Color", "#808080")).outputs[0], m.inputs[1])
+        self.t.links.new(sh, m.inputs[2])
+        sh = m.outputs[0]
+    _wrap(self, sh)
     return b
 
 
 def _emit(self, color, strength=1.0):
+    self.lit = True
     b = self.n("ShaderNodeEmission", Color=color, Strength=strength)
     _wrap(self, b.outputs[0])
     return b
 
 
-bl.N.pbr, bl.N.emit = _pbr, _emit
+def _noise(self, scale, detail=2, coord="Object", rough=0.5, vec=None):
+    """octaves finer than a pixel cost time and shimmer when things move"""
+    return self.n("ShaderNodeTexNoise", Vector=vec or self.coord(coord), Scale=scale, Detail=min(detail, 3), Roughness=rough).outputs[0]
+
+
+bl.N.pbr, bl.N.emit, bl.N.noise = _pbr, _emit, _noise
 
 
 def cached(k, f):
@@ -176,8 +193,8 @@ def sky(top="#1a2350", mid="#5a4a78", low="#e8905c", cloud=("#c98f86", "#3a335e"
     z = g.math("SUBTRACT", g.n("ShaderNodeSeparateXYZ", Vector=v).outputs[2], horizon)
     base = g.ramp(g.math("ADD", g.math("MULTIPLY", z, .9), .12), [(.06, low), (.30, mid), (.72, top)], "EASE")
     q = g.mapv(v, (scale, scale, scale * 2.7), loc=(seed, seed * 1.7, seed * .3))
-    n = g.n("ShaderNodeTexNoise", Vector=q, Scale=1.6, Detail=7, Roughness=.52, Distortion=.35).outputs[0]
-    lit = g.n("ShaderNodeTexNoise", Vector=g.mapv(q, loc=(0, 0, .10)), Scale=1.6, Detail=7, Roughness=.52, Distortion=.35).outputs[0]
+    n = g.n("ShaderNodeTexNoise", Vector=q, Scale=1.6, Detail=5, Roughness=.52, Distortion=.35).outputs[0]
+    lit = g.n("ShaderNodeTexNoise", Vector=g.mapv(q, loc=(0, 0, .10)), Scale=1.6, Detail=5, Roughness=.52, Distortion=.35).outputs[0]
     m = g.ramp(n, [(cover, "#000000"), (cover + .10, "#ffffff")], "EASE")
     sh = g.math("ADD", .5, g.math("MULTIPLY", g.math("SUBTRACT", n, lit), 5.0), clamp=True)
     c = g.mix(sh, cloud[1], cloud[0])
@@ -345,9 +362,12 @@ class Puffs:
 
     def __init__(self, n, mat, seed=0):
         r = np.random.default_rng(seed)
-        base = ico((0, 0, -9999), 1.0, mat, 3, "puff")
-        tx = bpy.data.textures.new("puff", "CLOUDS"); tx.noise_scale = .7
-        m = base.modifiers.new("d", "DISPLACE"); m.texture = tx; m.strength = .35
+        g = Group()  # a clump of tumbling crumbs: dust the way this blocky world would do it
+        for _ in range(26):
+            v = r.normal(size=3); v *= r.uniform(.25, 1.0) / np.linalg.norm(v)
+            q = r.uniform(.16, .46) * (1.15 - .5 * np.linalg.norm(v))
+            g.box(tuple(v), (q * 1.1, q, q * .9), mat, q * .28, tuple(r.uniform(-1.5, 1.5, 3)))
+        base = g.done("puff"); base.location = (0, 0, -9999)
         self.o = [dup(base) for _ in range(n)]
         self.u = r.uniform(size=(n, 6)); self.d = r.normal(size=(n, 3)); self.d /= np.linalg.norm(self.d, axis=1, keepdims=True)
 

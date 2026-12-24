@@ -20,7 +20,7 @@ LINES = [
     ("n9", "bram", "I've missed every one of my daughter's birthdays.", "Low, ashamed, soft.", .50),
     ("r1", "wren", "What if you just stayed?", "Quiet, hopeful, looking up at her dad in a doorway.", .35),
     ("b1", "bram", "Then who'd ring it?", "Gentle, tired, to his little girl. It hurts to say.", .75),
-    ("n10", "bram", "Then we got a new king. He liked his sleep.", "Dry contempt.", .35),
+    ("n10", "bram", "Then we got a new king. He liked to sleep.", "Dry contempt.", .35),
     ("k1", "king", "Three hundred years. Has anyone ever seen this giant?", "Lounging on a throne, amused, mocking.", .45),
     ("b2", "bram", "No. That's how you know it's working.", "Firm, dry, standing his ground in front of a king.", .70),
     ("k2", "king", "Melt it.", "Bored. Two words, like ordering lunch.", 1.00),

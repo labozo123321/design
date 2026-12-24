@@ -335,8 +335,8 @@ class Toy:
         self.hairs = [self.add("head", strands(P, r, m, seed))]
         # a cap of the same colour so no skin shows between the roots
         self.box("head", (0, .006, HZ * .985), (HX * 1.94, HY * 1.90, .055), pbr(c1, .6), .024)
-        if style in ("long", "curl", "swept"):
-            self.box("head", (0, HY * .985, HZ * .10 if style != "swept" else HZ * .45), (HX * 1.9, .04, HZ * (1.7 if style != "swept" else 1.0)), pbr(c1, .6), .018)
+        if style in ("long", "curl", "swept", "mop"):
+            self.box("head", (0, HY * .985, HZ * .10 if style not in ("swept", "mop") else HZ * .45), (HX * 1.9, .04, HZ * (1.7 if style not in ("swept", "mop") else 1.0)), pbr(c1, .6), .018)
         if beard_:
             P, r = beard(seed + 5, *beard_)
             self.hairs.append(self.add("head", strands(P, r, m, seed + 5)))

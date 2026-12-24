@@ -6,7 +6,7 @@ import shots
 
 
 a = argparse.ArgumentParser()
-a.add_argument("shot"); a.add_argument("out"); a.add_argument("--pct", type=int, default=100); a.add_argument("--spp", type=int, default=3)
+a.add_argument("shot"); a.add_argument("out"); a.add_argument("--pct", type=int, default=75); a.add_argument("--spp", type=int, default=2)
 a.add_argument("--frames", default=""); a.add_argument("--noblur", action="store_true"); a.add_argument("--tl", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "timeline.json"))
 a = a.parse_args()
 s = json.load(open(a.tl))["shots"][a.shot]
@@ -34,6 +34,7 @@ for f in every:
 # keyed samples are one per frame: straight lines between them
 t2 = time.time()
 sc = settings(a.pct, a.spp, FPS, blur=a.shot in BLUR and not a.noblur)
+sc.cycles.denoising_prefilter, sc.cycles.denoising_quality = "FAST", "BALANCED"
 sc.render.motion_blur_shutter = BLUR.get(a.shot, 0.45)
 print(a.shot, "build", round(t1 - t0, 1), "keys", round(t2 - t1, 1), flush=True)
 for f in fs:

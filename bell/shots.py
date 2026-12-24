@@ -6,7 +6,7 @@ TL = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ti
 DUSK = dict(top="#1d2a66", mid="#6a4f8c", low="#ff9a5c", cloud=("#ffb08c", "#4a3d74"))
 NIGHT = dict(top="#0b1230", mid="#24306a", low="#5c5a94", cloud=("#5a6bb0", "#161d44"), stars=1)
 DAY = dict(top="#3f78c8", mid="#8fb8e4", low="#ffe0b0", cloud=("#fff2e0", "#9fb2d4"))
-STORM = dict(top="#1a1f3c", mid="#3d3a68", low="#a0607a", cloud=("#7d6a9c", "#1c1c3c"), cover=.46)
+STORM = dict(top="#26337a", mid="#6c5aa4", low="#ff9a78", cloud=("#d39ab4", "#343064"), cover=.46)
 DAWN = dict(top="#35508f", mid="#a07aa6", low="#ffb878", cloud=("#ffc9a0", "#6a5a92"))
 
 
@@ -98,8 +98,8 @@ def s01(d, ev):
         b = .5 + .5 * math.sin(t * 1.3)
         G.key(f, T(0, -.5, -23.5 + .25 * b), head=(.10, 0, 0), lid=.0, jaw=.02, arms=dict(R=((-39, -14, -46), (-15, -22, -71)), L=((39, -14, -46), (15, -22, -71))), hands=dict(R=R(0, 0, -.25), L=R(0, 0, .25)), curl=(.10, .10))
         M.key(f)
-        u_ = K(t, (.15, 0), (d - .25, 1))
-        cam_key(c, f, (0 + 3 * (1 - u_), -98 - 8 * u_, 19 - 48 * u_), (0, 0, 10 - 50 * u_), 25 - 2 * u_, None, 0, 6)
+        u_ = K(t, (.75, 0), (d - .15, 1))
+        cam_key(c, f, (2 * (1 - u_), -74 - 32 * u_, 17 - 46 * u_), (3 * (1 - u_), 0, 27.5 - 67.5 * u_), 26 - 3 * u_, None, 0, 6)
     return fr
 
 
@@ -125,16 +125,16 @@ def ringer(p, d, ev, t0, camera_, lights, sm=1.0, per=2.4, hang=False, city=True
             u = max(0, math.sin(2 * PI * (t - t0) / per - 1.0))
             h = .55 * u
             zz = 1.62 - dn * .6 + h * .55
-            p.key(f, at=(0, .20, h), face=0, handR=(-.03, 0, zz), handL=(.03, 0, zz - .19), hip=(0, 0, 0), legR=(.35 * u + .1, .8 * u), legL=(-.1 + .5 * u, 1.0 * u), head=(-.32, 0, 0), blink=False, **x)
+            p.key(f, at=(-.17, .17, h), face=.2, handR=(-.03, 0, zz), handL=(.03, 0, zz - .19), hip=(0, 0, 0), legR=(.35 * u + .1, .8 * u), legL=(-.1 + .5 * u, 1.0 * u), head=(-.32, 0, 0), blink=False, **x)
         else:
             k = dn / .34
-            p.key(f, at=(0, .52, 0), face=0, hip=(0, .02 * k, -.10 * k), bend=(.05 + .30 * k, 0, 0), handR=(.0, .02, 2.22 * sm - .62 * k), handL=(.0, .03, 1.98 * sm - .62 * k), legR=(.24 * k + .06, .42 * k), legL=(.24 * k - .12, .42 * k), head=(-.10 - .2 * k, 0, 0), pole=(0, .2, -1), **x)
+            p.key(f, at=(-.27, .42, 0), face=.62, hip=(0, .02 * k, -.10 * k), bend=(.05 + .30 * k, 0, 0), handR=(.0, .02, 1.40 * sm - .42 * k), handL=(.0, .03, 1.19 * sm - .42 * k), legR=(.24 * k + .06, .42 * k), legL=(.24 * k - .12, .42 * k), head=(-.10 - .2 * k, 0, 0), pole=(0, .2, -1), **x)
         M.key(f)
         camera_(c, f, t)
     return fr
 
 
-L3 = [("AREA", (4.2, 4.6, 5.0), (0, 0, 2), 620, "#7f9dff", 2.0), ("AREA", (-2.6, -3.4, 2.0), (0, .3, 1.8), 150, "#ffb468", 1.0)]
+L3 = [("AREA", (4.2, 4.6, 5.0), (0, 0, 2), 620, "#7f9dff", 2.0), ("AREA", (-1.5, -2.4, 2.2), (-.3, .4, 1.6), 130, "#ffb468", 1.0)]
 
 
 def s02(d, ev):
@@ -142,7 +142,7 @@ def s02(d, ev):
     face = lambda t: dict(eyes="half", brows="angry" if swing(t, b - .6)[1] > .1 else "flat", mouth="grit" if swing(t, b - .6)[1] > .12 else "flat", blink=blinks(t, (1.1, 3.0)) > .5)
     def cm(c, f, t):
         u = K(t, (0, 0), (d, 1))
-        cam_key(c, f, (-1.35 + .5 * u, -3.0 + .1 * u, .75 + .1 * u), (.1, .2, 2.75 - .15 * u), 20, (0, .3, 1.8), 0, 1)
+        cam_key(c, f, (-1.05 + .5 * u, -2.62 + .1 * u, .70 + .1 * u), (.0, .2, 2.45 - .1 * u), 19, (0, .3, 1.8), 0, 1)
     return ringer(bram(), d, ev, b - .6, cm, L3, face=face)
 
 
@@ -151,7 +151,7 @@ def _gen(who, seed, tone):
         p = who()
         def cm(c, f, t):
             cam_key(c, f, (-.2, -3.0 + .16 * t, 1.3), (.0, .3, 2.05), 24, (0, .5, 1.8), 0, 1, seed)
-        l = [("AREA", (4.2, 4.6, 5.0), (0, 0, 2), 560, tone[0], 2.0), ("AREA", (-2.4, -3.0, 2.0), (0, .4, 1.8), 170, tone[1], 1.0)]
+        l = [("AREA", (4.2, 4.6, 5.0), (0, 0, 2), 560, tone[0], 2.0), ("AREA", (-1.4, -2.5, 2.1), (-.3, .4, 1.7), 120, tone[1], 1.0)]
         return ringer(p, d, ev, -.75, cm, l, face=dict(eyes="half", brows="flat", mouth="flat"), sk=tone[2])
     return fn
 
@@ -186,12 +186,12 @@ def s04(d, ev):
     sky(**NIGHT, light=("#5667a8", .6))
     e, cl, rope = loft()
     far_city(n=36)
-    lantern((-1.35, -1.55, .24), 60)
+    lantern((-1.45, -.62, .26), 70)
     light("AREA", (4.2, 4.6, 5.0), (0, 0, 2), 620, "#7f9dff", 2.0)
-    light("AREA", (-3.2, -3.0, 2.4), (0, 0, 1.2), 190, "#ffb468", 1.2)
+    light("AREA", (-1.2, -2.4, 2.3), (-.1, .6, 1.2), 170, "#ffb468", 1.2)
     fa, bo = father(), boy()
     scarf(fa, "#c58a1f")
-    cube((-.95, -1.25, .17), (.8, .5, .34), wood("#5a3a22"), .03)
+    cube((-.72, .42, .17), (.8, .5, .34), wood("#5a3a22"), .03)
     M = Motes(40, ((-3, -3, .3), (3, 3, 4.2)), "#ffcf8a", (.006, .013), 5, 4)
     c = cam(4)
     t3 = ev["three"]
@@ -209,12 +209,12 @@ def s04(d, ev):
         cl.rotation_euler = (0, -a * 2.2, 0); cl.keyframe_insert("rotation_euler", frame=f)
         rope.location = (.55, .35, 4.62 - .26 * dn); rope.keyframe_insert("location", frame=f)
         w = K(t, (t3 + 1.0, 0), (t3 + 1.6, 1))
-        fa.key(f, at=(.55, .92, 0), face=-.10 - .55 * w, hip=(0, 0, -.06 * dn), bend=(.05 + .18 * dn, 0, 0), handR=(.55, .37, 2.15 - .45 * dn), handL=(.55, .38, 1.92 - .45 * dn), legR=(.15 * dn, .3 * dn), legL=(.15 * dn, .3 * dn), aim=(-.9, -1.2, .9) if w > 0 else None, aimw=.75 * w, eyes="happy" if w > .8 else "soft", brows="up" if w > .5 else "flat", mouth="smile" if w > .5 else "flat")
+        fa.key(f, at=(.30, .82, 0), face=.55 - 1.05 * w, hip=(0, 0, -.06 * dn), bend=(.05 + .18 * dn, 0, 0), handR=(.55, .37, 1.42 - .30 * dn), handL=(.55, .38, 1.21 - .30 * dn), legR=(.15 * dn, .3 * dn), legL=(.15 * dn, .3 * dn), aim=(-.72, .0, 1.0) if w > 0 else None, aimw=.75 * w, eyes="happy" if w > .8 else "soft", brows="up" if w > .5 else "flat", mouth="smile" if w > .5 else "flat")
         n = 0 if w < .5 else math.sin((t - t3 - 1.3) * 9) * .06
-        bo.key(f, at=(-.95, -1.15, -.13), face=.55, legR=(1.45, 1.45), legL=(1.35, 1.30), rR=(.55, .05, 0), rL=(.55, .05, 0), eR=.5, eL=.5, aim=(.55, .7, 1.75), aimw=.9, head=(n, 0, 0), eyes="open" if t < t3 + .9 else "happy", brows="up", mouth="smile" if t > t3 - .6 else "o", blink=blinks(t, (1.0,)) > .5)
+        bo.key(f, at=(-.72, .44, -.13), face=.42, legR=(1.45, 1.45), legL=(1.35, 1.30), rR=(.55, .05, 0), rL=(.55, .05, 0), eR=.5, eL=.5, aim=(.35, -.5, 1.9), aimw=.9, head=(n, 0, 0), eyes="open" if t < t3 + .9 else "happy", brows="up", mouth="smile" if t > t3 - .6 else "o", blink=blinks(t, (1.0,)) > .5)
         M.key(f)
         u = K(t, (0, 0), (d, 1))
-        cam_key(c, f, (-2.55 + .25 * u, -2.75 + .15 * u, 1.05), (.10 - .15 * u, .1, 1.45 - .1 * u), 23, (-.95, -1.1, .9) if t < t3 - .4 else (0, .3, 1.5), 0, .8)
+        cam_key(c, f, (-.35 + .15 * u, -2.72 + .2 * u, 1.05), (-.12, .4, 1.55 - .2 * u), 23, (-.2, .5, 1.2), 0, .8)
     return fr
 
 
@@ -239,34 +239,35 @@ def stairwell(n=34):
 def s05(d, ev):
     """from above: a lantern going down"""
     fog("#0a0e20", .05, 3)
-    world("#1a2140", .30)
+    world("#2a3466", .75)
     stairwell()
     fa = father()
     bo = boy(); scarf(bo, "#c58a1f", z=.69)
     for k in range(26):
         a = 2 * PI * k / 26
         cube((3.55 * math.cos(a), 3.55 * math.sin(a), .02), (1.1, .84, .26), stone("#8a8692", .9), .05, (0, 0, a))
-    o, L_ = lantern((0, 0, 0), 90)
-    light("AREA", (-2.5, -4.5, 4.5), (0, 0, 0), 170, "#7f9dff", 2.0)
+    sheet([(14, .10), (4.0, .10)], stone("#6d6975", .9))
+    o, L_ = lantern((0, 0, 0), 420)
+    light("AREA", (-2.5, -4.5, 4.5), (0, 0, 0), 620, "#8fa9ff", 2.0)
     ch = metal("#4b4d56", .5)
     for k in range(40):
         cube((1.2, 1.2, 1.5 - .30 * k), (.20, .07, .36) if k % 2 else (.07, .20, .36), ch, .03)
     c = cam(6)
 
     def fr(f, t):
-        k = 3.2 + t * 2.15
+        k = 6.1 + t * 2.0
         a = -.35 - k * 2 * PI / 15
         z = -.25 * (k - .4)
         p = (math.cos(a) * 1.95, math.sin(a) * 1.95, z)
         w = walk(t, .92, .42, .02)
         w["rL"] = (.9, .25, 0)
-        fa.key(f, at=p, face=a, aim=(-1.3, -2.9, .9) if .35 < t < 1.35 else None, aimw=.8, **w, eyes="soft", brows="flat", mouth="flat")
+        fa.key(f, at=p, face=a, aim=(-1.75, -3.0, 1.2) if .25 < t < 1.35 else None, aimw=.8, **w, eyes="soft", brows="flat", mouth="flat")
         h = fa.fist("L")
         o.location = h + Vector((0, 0, -.26)); L_.location = h + Vector((0, 0, -.30))
         o.keyframe_insert("location", frame=f); L_.keyframe_insert("location", frame=f)
         bo.key(f, at=(-1.75, -3.05, .15), face=PI - .55, rR=(.2, .08, 0), rL=(.2, .08, 0), aim=p, aimw=.9, eyes="open", brows="worry", mouth="flat")
         u = K(t, (0, 0), (d, 1))
-        cam_key(c, f, (-1.9 - .25 * u, -4.55, 3.1 + .35 * u), (.25, .1, -1.6 - 2.0 * u), 23, p, 0, .6)
+        cam_key(c, f, (-1.9 - .25 * u, -4.55, 3.1 + .35 * u), (.05, .1, -1.4 - 1.8 * u), 27, p, 0, .6)
     return fr
 
 
@@ -284,7 +285,7 @@ def s06(d, ev):
         g.box((1.38 * math.cos(a), 1.0, 2.2 + 1.38 * math.sin(a)), (.46, .95, .52), stone("#a19aa6", 1.2), .06, (0, PI / 2 - a, 0))
     g.box((0, 1.0, 4.4), (7, .8, 1.6), st, .05)
     for k in range(4):
-        g.box((0, -.55 - .42 * k, .36 - .24 * k), (3.6, .46, .24), stone("#908b97", 1.0), .04)
+        g.box((0, -.55 - .42 * k, .06 - .24 * k), (3.6, .46, .84), stone("#908b97", 1.0), .04)
     g.box((0, 1.0, .30), (4.2, 2.8, .36), stone("#847f8c", 1.0), .04)
     g.done("arch")
     cube((0, 7, 1.5), (30, .1, 40), pbr("#05070f", 1), 0) if False else None
@@ -312,7 +313,7 @@ def s07(d, ev):
     face = lambda t: dict(eyes="shut" if math.sin(2 * PI * (t - b) / 1.9 - 1.0) > .2 else "sad", brows="sad", mouth="grit")
     def cm(c, f, t):
         u = K(t, (0, 0), (d, 1))
-        cam_key(c, f, (-.75, -3.4 + .35 * u, .55), (.05, .1, 1.95 + .25 * u), 22, (0, .1, 1.3), 0, 1)
+        cam_key(c, f, (-.70, -2.70 + .2 * u, .50), (.0, .1, 1.75 + .2 * u), 20, (0, .1, 1.3), 0, 1)
     return ringer(p, d, ev, b, cm, L3, per=1.9, hang=True, face=face)
 
 
@@ -341,8 +342,8 @@ def s08(d, ev):
     fog("#2a2f5c", .016, 4)
     sky(**NIGHT, light=("#5a6db4", .75))
     street(6)
-    light("AREA", (-3, -4.5, 5), (0, .5, 1.2), 520, "#8fabff", 2.0)
-    light("AREA", (2.6, 4.2, 4.6), (0, 1, 1.4), 520, "#ffb468", 1.4)
+    light("AREA", (-3, -4.5, 5), (0, .5, 1.2), 430, "#b4b4ff", 2.0)
+    light("AREA", (2.6, 3.2, 4.6), (0, 1, 1.4), 720, "#ffb468", 1.4)
     lantern((-2.45, .6, 2.8), 70, .4)
     p = bram()
     bt = Group(); m = leather("#5a3520")
@@ -354,7 +355,7 @@ def s08(d, ev):
 
     def fr(f, t):
         sp = K(t, (hit, 1), (hit + .12, 0))
-        y = 2.6 - 1.15 * min(t, hit)
+        y = 1.15 + 1.15 * (hit - min(t, hit))
         k = max(0, t - hit)
         j = math.exp(-k * 5) * math.sin(k * 26) * .16 if t > hit else 0
         jolt = math.exp(-k * 4) if t > hit else 0
@@ -376,7 +377,7 @@ def s08(d, ev):
         spin = 11 * (min(t, hit + .75) - hit)
         put(boot, Matrix.Translation(q) @ R(spin, .5, .4), f)
         pf.key(f, t - hit, tuple(hd), (.7, .7, .5), (.05, .13), .7, .05, spread=(.1, .1, .05))
-        cam_key(c, f, (-.35, -2.55 + .1 * t, 1.55), (.0, 1.4, 1.78 - .05 * lk), 27, p.M["head"].translation, 0, 1)
+        cam_key(c, f, (-.35, -2.75 + .1 * t, 1.55), (.0, 1.4, 1.86 - .05 * lk), 27, p.M["head"].translation, 0, 1)
     return fr
 
 
@@ -427,20 +428,20 @@ def home(tower=True, tower_at=(-12.5, 40, -10), bell_t=None, fire=130, chairs=Tr
         far_city(z=-12, n=22, r0=22, r1=60, front=PI, lit=.9)
     # table
     t = Group(); tw_ = wood("#7a5030", scale=3)
-    t.box((0, .55, .74), (1.75, 1.0, .09), tw_, .03)
+    t.box((0, .55, .74), (1.42, 1.0, .09), tw_, .03)
     for a in (-1, 1):
         for b in (-1, 1):
-            t.box((a * .75, .55 + b * .38, .35), (.12, .12, .70), tw_, .02)
+            t.box((a * .60, .55 + b * .38, .35), (.12, .12, .70), tw_, .02)
     if chairs:
         for s in (-1, 1):
-            t.box((s * 1.30, .55, .46), (.52, .52, .08), tw_, .03)
+            t.box((s * 1.12, .55, .46), (.52, .52, .08), tw_, .03)
             for a in (-1, 1):
                 for b in (-1, 1):
-                    t.box((s * 1.30 + a * .19, .55 + b * .19, .21), (.08, .08, .42), tw_, .015)
+                    t.box((s * 1.12 + a * .19, .55 + b * .19, .21), (.08, .08, .42), tw_, .015)
             for b in (-1, 1):
-                t.box((s * 1.53, .55 + b * .20, .92), (.07, .07, .88), tw_, .015)
+                t.box((s * 1.35, .55 + b * .20, .92), (.07, .07, .88), tw_, .015)
             for z in (.92, 1.22):
-                t.box((s * 1.53, .55, z), (.05, .42, .13), tw_, .015)
+                t.box((s * 1.35, .55, z), (.05, .42, .13), tw_, .015)
     t.done("table")
 
     def flick(f, t_):
@@ -460,19 +461,20 @@ def s09(d, ev):
     sky(**NIGHT, light=("#6a5f8c", .42))
     fl = home()
     light("AREA", (-1.15, 2.1, 1.9), (.6, .2, 1.0), 60, "#7f9dff", 1.0)
+    light("AREA", (-2.3, -1.6, 2.5), (.8, .5, 1.0), 85, "#ffbf8a", 1.2)
     w = wren()
     k = Group()
-    k.add(lathe([(.20, 0), (.20, .13), (.18, .15), (.001, .15)], pbr("#f3e3cf", .6, bump=(20, .2, .005)), (.42, .42, .79), 30))
-    k.add(lathe([(.205, .10), (.215, .125), (.19, .162), (.001, .164)], pbr("#d8637a", .35, coat=.5), (.42, .42, .79), 30))
-    k.add(lathe([(.27, 0), (.28, .012), (.001, .014)], pbr("#e8e2d8", .3, coat=.5), (.42, .42, .782), 30))
+    k.add(lathe([(.20, 0), (.20, .13), (.18, .15), (.001, .15)], pbr("#f3e3cf", .6, bump=(20, .2, .005)), (.30, .86, .79), 30))
+    k.add(lathe([(.205, .10), (.215, .125), (.19, .162), (.001, .164)], pbr("#d8637a", .35, coat=.5), (.30, .86, .79), 30))
+    k.add(lathe([(.27, 0), (.28, .012), (.001, .014)], pbr("#e8e2d8", .3, coat=.5), (.30, .86, .782), 30))
     F = []
     for i in range(8):
         a = 2 * PI * i / 8
-        p = (.42 + .13 * math.cos(a), .42 + .13 * math.sin(a), .95)
+        p = (.30 + .13 * math.cos(a), .86 + .13 * math.sin(a), .95)
         k.add(cyl(p, (p[0], p[1], p[2] + .085), .011, pbr(["#f2e6c8", "#7fb4d8"][i % 2], .5), 8))
         F.append(lathe([(.008, 0), (.014, .012), (.001, .046)], glow("#ffd070", 16), (p[0], p[1], p[2] + .09), 8))
     k.done("cake")
-    cl = light("POINT", (.42, .30, 1.12), (0, 0, 0), 20, "#ffb050", .05)
+    cl = light("POINT", (.36, .74, 1.12), (0, 0, 0), 20, "#ffb050", .05)
     M = Motes(30, ((-2.4, -1.5, .4), (2.4, 2.2, 2.6)), "#ffcf8a", (.003, .007), 4, 9)
     c = cam(2.6)
 
@@ -481,8 +483,8 @@ def s09(d, ev):
         for i, o in enumerate(F):
             o.scale = (1, 1, 1 + .25 * math.sin(t * 13 + i * 2)); o.keyframe_insert("scale", frame=f)
         lk = K(t, (.9, 0), (1.3, 1), (2.5, 1), (2.9, .25))
-        w.key(f, at=(1.18, .55, .115), face=-PI / 2 + .55, **SIT, bend=(.10, 0, 0), handR=(.86, .30, .84), handL=(.90, .72, .84), aim=(-1.4, 2.4, 1.6) if lk > 0 else None, aimw=.95 * lk, head=(.12 * (1 - lk), 0, 0), eyes="sad" if lk < .9 else "open", brows="sad", mouth="flat" if t < 2.4 else "sad", look=(0, .5 * (1 - lk)), blink=blinks(t, (.75, 2.45)) > .5)
-        cam_key(c, f, (-.55 + .10 * t, -2.35 + .06 * t, 1.42), (.28, .8, 1.20), 25, (.9, .4, 1.1), 0, .7)
+        w.key(f, at=(1.0, .55, .115), face=-PI / 2 + .55, **SIT, bend=(.10, 0, 0), handR=(.68, .28, .84), handL=(.68, .82, .84), aim=(-1.4, 2.4, 1.6) if lk > 0 else None, aimw=.95 * lk, head=(.12 * (1 - lk), 0, 0), eyes="sad" if lk < .9 else "open", brows="sad", mouth="flat" if t < 2.4 else "sad", look=(0, .5 * (1 - lk)), blink=blinks(t, (.75, 2.45)) > .5)
+        cam_key(c, f, (-2.45 + .10 * t, -.62 + .05 * t, 1.80), (.75, .62, 1.04), 27, (.9, .4, 1.1), 0, .7)
     return fr
 
 
@@ -510,7 +512,7 @@ def doorway():
         for s in (-1, 1):
             h = house(k + 2 + (s > 0) * 2, lit=.9); h.location = (s * 6.4, 5 + 6.2 * k, 0); h.rotation_euler = (0, 0, -s * PI / 2)
     tower_far((.5, 34, 0), 1.1)
-    light("AREA", (1.4, -3.4, 2.7), (0, -.2, 1.2), 150, "#ffab5a", 1.4)
+    light("AREA", (1.4, -3.4, 2.7), (0, -.2, 1.2), 230, "#ffab5a", 1.4)
     light("AREA", (-.2, 3.2, 3.4), (0, 0, 1.2), 240, "#7f9dff", 1.4)
 
 
@@ -541,10 +543,10 @@ def s11(d, ev):
     def fr(f, t):
         m = sp(f)
         lo = K(t, (d - .9, 0), (d - .35, 1))
-        b.key(f, at=(.12, .45, 0), face=-.18, rL=(.05, .08, 0), handR=(-.42, .28, 1.12), bend=(.12, 0, 0), aim=(-.30, -.85, .95), aimw=.75 * (1 - lo * .4), head=(0, 0, 0), eyes="soft" if t < d - .8 else "sad", brows="worry", mouth=m or "flat", look=(0, .5), blink=blinks(t, (.25, 1.5)) > .5)
+        b.key(f, at=(.12, .45, 0), face=-.18, rL=(.05, .08, 0), handR=(-.42, .28, 1.12), bend=(.12, 0, 0), aim=(-.45, -.85, .95), aimw=.75 * (1 - lo * .4), head=(0, 0, 0), eyes="soft" if t < d - .8 else "sad", brows="worry", mouth=m or "flat", look=(0, .5), blink=blinks(t, (.25, 1.5)) > .5)
         put(h, hammer_m((-.42, .28, 1.12), (-.25, .35, 1.0)), f)
-        w.key(f, at=(-.22, -1.00, 0), face=PI + .10, rR=(.1, .06, 0), rL=(.35, .06, 0), aim=(.1, .4, 1.8), aimw=1.0, eyes="open", brows="flat", mouth="flat")
-        cam_key(c, f, (-.42 + .03 * t, -2.55 + .07 * t, 1.42), (.06, .4, 1.56), 31, b.M["head"].translation, 0, .7)
+        w.key(f, at=(-.50, -.72, 0), face=PI - .25, rR=(.1, .06, 0), rL=(.35, .06, 0), aim=(.1, .4, 1.8), aimw=1.0, eyes="open", brows="flat", mouth="flat")
+        cam_key(c, f, (.42 + .03 * t, -2.65 + .07 * t, 1.40), (.0, .4, 1.48), 29, b.M["head"].translation, 0, .7)
     return fr
 
 
@@ -559,7 +561,7 @@ def throne_room():
     mb = stone("#cdbfb8", .5, .5, .85, bump=.1)
     for k in range(4):
         g.box((0, 5.2 + .25 * k, .12 + .22 * k), (6.6 - .7 * k, 3.6 - .5 * k, .22), mb, .03)
-    g.box((0, 8.4, 4.4), (15, .4, 9.2), bricks("#a596a4", "#6b6070", .8), 0)
+    g.box((0, 8.4, 8.4), (15, .4, 17.2), bricks("#a596a4", "#6b6070", .8), 0)
     for s in (-1, 1):
         for j in range(4):
             y = -5 + 4.0 * j
@@ -568,7 +570,7 @@ def throne_room():
         for j in range(3):  # tall windows: light
             y = -3 + 4.0 * j
             g.box((s * 7.2, y, 4.2), (.12, 1.7, 5.6), glow("#ffe6b8", 3.2), .02)
-        g.box((s * 7.3, 0, 4.4), (.2, 18, 9), bricks("#a596a4", "#6b6070", .8), 0)
+        g.box((s * 7.3, 0, 8.4), (.2, 18, 17), bricks("#a596a4", "#6b6070", .8), 0)
     pur, gd = cloth("#5a2c70", 40, sheen=.5), bronze("#d9973a", None, .28)
     for x in (-3.4, 3.4):
         g.box((x, 8.1, 4.9), (1.5, .08, 5.2), pur, .02); g.box((x, 8.05, 2.35), (1.5, .10, .14), gd, .02)
@@ -607,12 +609,12 @@ def s12(d, ev):
         M.key(f)
         ya = K(t, (.9, 0), (1.5, 1), (2.5, 1), (3.0, 0))
         kpose(k, f, t, ty, rR=(.35 + 1.45 * ya, .45 - .1 * ya, 0), eR=1.2 + .5 * ya, head=(-.22 * ya, .08, 0), eyes="shut" if ya > .4 else "half", brows="flat", mouth="big" if ya > .5 else "smirk")
-        b.key(f, at=(-.55, -.9, 0), face=PI, rL=(0, .10, 0), handR=(-1.02, -1.0, 1.25), aim=(.1, ty, 2.7), aimw=.8, eyes="half", brows="flat", mouth="flat")
+        b.key(f, at=(-.30, -.6, 0), face=PI, rL=(0, .10, 0), handR=(-1.02, -1.0, 1.25), aim=(.1, ty, 2.7), aimw=.8, eyes="half", brows="flat", mouth="flat")
         put(h, hammer_m((-1.02, -1.0, 1.25), (-.10, -.25, 1.0)), f)
         for s, g in zip((-1, 1), gs):
             g.key(f, at=(s * 2.6, 3.0, 0), face=.0 - s * .35, rR=(.1, .08, 0), rL=(.1, .08, 0), eyes="half", brows="flat", mouth="flat")
         u = K(t, (0, 0), (d, 1))
-        cam_key(c, f, (.75 - .15 * u, -4.4 + .7 * u, 1.35), (.0, 5.0, 2.55), 27, (0, ty, 2.4), 0, .8)
+        cam_key(c, f, (.80 - .15 * u, -3.4 + .7 * u, 1.30), (-.05, 5.0, 2.5), 31, (0, ty, 2.4), 0, .8)
     return fr
 
 
@@ -655,7 +657,7 @@ def s15(d, ev):
 
     def fr(f, t):
         fl = K(t, (.35, 0), (.60, 1), (.95, .2))
-        kpose(k, f, t, ty, rR=(1.15 + .3 * fl, .35, 0), eR=1.35 - .75 * fl, head=(.05, .10, .22), eyes="shut" if t < .2 else "half", brows="flat", mouth=sp(f) or "flat", look=(-.5, 0) if t > .25 else (0, 0))
+        kpose(k, f, t, ty, rR=(.72 + .3 * fl, .85, 0), eR=1.15 - .75 * fl, head=(.05, .10, .22), eyes="shut" if t < .2 else "half", brows="flat", mouth=sp(f) or "flat", look=(-.5, 0) if t > .25 else (0, 0))
         cam_key(c, f, (-.42, ty - 2.3 + .12 * t, 2.42), (.10, ty, 2.62), 38, k.M["head"].translation, 0, .5)
     return fr
 
@@ -717,8 +719,8 @@ def s17a(d, ev):
     cube((0, 90, 0), (240, 60, 14), ground_mat("#1c2a30", "#2c3a40", .06), 0)
     D = dome(9.4); D.location = (-9, 66, 9)
     tower_far((9.5, 38, 4), 1.2, lit=False, bell_=False)
-    light("SUN", (1.0, .7, .9), (0, 0, 0), 1.5, "#8fabff", .04)
-    light("SUN", (-1, -1, 1), (0, 0, 0), .5, "#6f7fd0", .1)
+    light("SUN", (1.0, .7, .9), (0, 0, 0), 3.2, "#8fabff", .04)
+    light("SUN", (-1, -1, 1), (0, 0, 0), 1.5, "#7f8fe0", .1)
     ms = [m for m in bpy.data.materials if m.name.startswith("e") and any(n.type == "EMISSION" and abs(n.inputs[1].default_value - 2.6 * l) < 1e-3 for n in m.node_tree.nodes for l in (.95, .93, .91, .89, .87))]
     em = []
     for m in ms:
@@ -729,7 +731,7 @@ def s17a(d, ev):
 
     def fr(f, t):
         for i, n in enumerate(em):
-            v = 2.5 * (1 - K(t, (.35 + .38 * i, 0), (.50 + .38 * i, 1))) + (.0 if i else .0)
+            v = 2.5 * (1 - K(t, (.45 + .72 * i, 0), (.62 + .72 * i, 1))) + (.0 if i else .0)
             n.inputs[1].default_value = v; n.inputs[1].keyframe_insert("default_value", frame=f)
         u = K(t, (0, 0), (d, 1))
         cam_key(c, f, (-1.5 + 2.5 * u, -24, 16 + 1.5 * u), (0, 40, 9.0), 27, (0, 20, 5), 0, 3)
@@ -774,7 +776,7 @@ def dinner(tower=True):
     light("AREA", (-1.6, -2.3, 2.6), (0, .5, 1.1), 90, "#ffc48a", 1.3)
     light("AREA", (-1.15, 2.1, 2.0), (.0, .3, 1.0), 60, "#7f9dff", 1.0)
     g = Group()
-    for x in (-.52, .52):
+    for x in (-.42, .42):
         g.add(lathe([(.09, 0), (.17, .05), (.19, .11), (.175, .11), (.15, .06), (.001, .055)], pbr("#b86a3c", .4, coat=.4), (x, .42, .785), 24))
         g.add(lathe([(.165, 0), (.001, .003)], pbr("#d8872c", .25, coat=.5), (x, .42, .862), 24))
     g.box((0, .72, .85), (.40, .22, .15), pbr("#b8732c", .7, bump=(14, .4, .01), var=.2), .07); g.box((-.02, .72, .80), (.6, .34, .03), wood("#8a6238"), .01)
@@ -787,8 +789,8 @@ def dinner(tower=True):
 
 
 def sup(b, w, f, t, bx, wx, lean_b=0, lean_w=0, spoon=True):
-    b.key(f, at=(-1.16, .55, -.22), face=PI / 2 - .30, **SIT, **{**dict(bend=(.10 + lean_b, 0, 0), handR=(-.72, .28, .87), handL=(-.76, .80, .86), aim=(.95, .45, 1.2), aimw=.8), **bx})
-    w.key(f, at=(1.14, .55, .10), face=-PI / 2 + .30, **SIT, **{**dict(bend=(.08 + lean_w, 0, 0), handR=(.80, .78, .87), handL=(.76, .30, .88), aim=(-.95, .45, 1.55), aimw=.85), **wx})
+    b.key(f, at=(-1.0, .55, -.22), face=PI / 2 - .30, **SIT, **{**dict(bend=(.10 + lean_b, 0, 0), handR=(-.58, .28, .87), handL=(-.62, .80, .86), aim=(.95, -.55, 1.25), aimw=.9), **bx})
+    w.key(f, at=(.98, .55, .10), face=-PI / 2 + .30, **SIT, **{**dict(bend=(.08 + lean_w, 0, 0), handR=(.66, .78, .87), handL=(.62, .30, .88), aim=(-.95, -.45, 1.5), aimw=.9), **wx})
 
 
 def s18(d, ev):
@@ -799,9 +801,9 @@ def s18(d, ev):
     def fr(f, t):
         fl(f, t); M.key(f)
         e = .5 + .5 * math.sin(t * 2.6 - .8)
-        sup(b, w, f, t, dict(eyes="soft", brows="worry" if t < 1.6 else "up", mouth="flat" if t < 1.8 else "smile", blink=blinks(t, (1.0, 3.0)) > .5), dict(handL=(.70 + .10 * e, .24 + .06 * e, .90 + .22 * e), eyes="open" if t < 2.4 else "happy", brows="up", mouth="a" if e > .75 and t < 2.3 else "smile", blink=blinks(t, (.7, 2.0)) > .5))
+        sup(b, w, f, t, dict(eyes="soft", brows="worry" if t < 1.6 else "up", mouth="flat" if t < 1.8 else "smile", blink=blinks(t, (1.0, 3.0)) > .5), dict(handL=(.56 + .10 * e, .24 + .06 * e, .90 + .22 * e), eyes="open" if t < 2.4 else "happy", brows="up", mouth="a" if e > .75 and t < 2.3 else "smile", blink=blinks(t, (.7, 2.0)) > .5))
         u = K(t, (0, 0), (d, 1))
-        cam_key(c, f, (-.10 + .2 * u, -3.05 + .35 * u, 1.62 - .08 * u), (.0, .7, 1.22), 25, (0, .4, 1.2), 0, .7)
+        cam_key(c, f, (-.10 + .2 * u, -3.25 + .35 * u, 1.55 - .06 * u), (.0, .7, 1.20), 23.5, (0, .4, 1.2), 0, .7)
     return fr
 
 
@@ -813,7 +815,7 @@ def s19(d, ev):
     def fr(f, t):
         fl(f, t)
         sup(b, w, f, t, dict(eyes="soft", brows="flat", mouth="flat"), dict(eyes="open", brows="up", mouth=sp(f) or "smile", look=(0, 0), head=(-.05, .05 * math.sin(t * 2), 0), blink=blinks(t, (.9,)) > .5))
-        cam_key(c, f, (-.95 + .05 * t, -.55, 1.28), (1.05, .5, 1.18), 38, w.M["head"].translation, 0, .6)
+        cam_key(c, f, (-.95 + .05 * t, -.45, 1.28), (.90, .5, 1.20), 36, w.M["head"].translation, 0, .6)
     return fr
 
 
@@ -826,8 +828,8 @@ def s20(d, ev):
     def fr(f, t):
         fl(f, t); M.key(f)
         l = math.sin(t * 11) * .035
-        sup(b, w, f, t, dict(eyes="happy", brows="up", mouth="grin", head=(l - .05, 0, 0)), dict(eyes="happy", brows="up", mouth="big", head=(-l - .10, 0, 0), handL=(.55, .30, 1.0 + l)), .05, .05)
-        cam_key(c, f, (.02, -2.2 + .10 * t, 1.42), (.0, .6, 1.25), 24, (0, .5, 1.3), 0, .8)
+        sup(b, w, f, t, dict(eyes="happy", brows="up", mouth="grin", head=(l - .05, 0, 0)), dict(eyes="happy", brows="up", mouth="big", head=(-l - .10, 0, 0), handL=(.45, .30, 1.0 + l)), .05, .05)
+        cam_key(c, f, (.02, -3.05 + .10 * t, 1.48), (.0, .6, 1.22), 22.5, (0, .5, 1.3), 0, .8)
     return fr
 
 
@@ -905,8 +907,8 @@ GMIST = "#4a4678"
 def giant_sky():
     fog(GMIST, .0030, 20)
     sky(**STORM, light=("#7a7ab8", .60))
-    light("SUN", (-1.1, -1.0, .75), (0, 0, 0), 3.0, "#ffb48a", .04)
-    light("SUN", (1.3, .8, .7), (0, 0, 0), 2.6, "#7f9dff", .04)
+    light("SUN", (-1.1, -1.0, .75), (0, 0, 0), 5.2, "#ffb48a", .04)
+    light("SUN", (1.3, .8, .7), (0, 0, 0), 4.2, "#7f9dff", .04)
 
 
 def s22(d, ev):
@@ -929,9 +931,9 @@ def s22(d, ev):
         run = t - 1.45
         sh = .012 * math.sin(t * 31)
         g = K(t, (1.15, 0), (1.45, 1))
-        b.key(f, at=(-.42, 0, 0), face=.95 + .9 * g, hip=(0, 0, -.30 * (1 - .6 * g)), legR=(1.25 * (1 - g) + .2, 1.55 * (1 - g) + .3), legL=(.10, 1.25 * (1 - g) + .1), bend=(.22, 0, 0), handR=(.10, -.20, 1.02) if g < .4 else None, handL=(.16, .14, 1.02) if g < .4 else None, rR=(1.2, .1, 0), rL=(1.4, .1, 0), aim=(.42, .2 + 2.6 * max(0, run), 1.05), aimw=.8, eyes="wide", brows="worry", mouth="a" if .2 < t < 1.1 and math.sin(t * 16) > 0 else "e", blink=False)
+        b.key(f, at=(-.42, 0, 0), face=.95 + .9 * g, hip=(0, 0, -.30 * (1 - .6 * g)), legR=(1.25 * (1 - g) + .2, 1.55 * (1 - g) + .3), legL=(.10, 1.25 * (1 - g) + .1), bend=(.22, 0, 0), handR=(.10, -.20, 1.02) if g < .4 else None, handL=(.16, .14, 1.02) if g < .4 else None, rR=(1.2 - 1.0 * K(t, (2.0, 0), (2.7, 1)), .1, 0), rL=(1.4 - 1.25 * K(t, (1.9, 0), (2.5, 1)), .1, 0), aim=(.42, -.30 + 2.6 * max(0, run), 1.05), aimw=.8, eyes="wide", brows="worry", mouth="a" if .2 < t < 1.1 and math.sin(t * 16) > 0 else "e", blink=False)
         if run < 0:
-            w.key(f, at=(.42, -.04, 0), face=-.95, rR=(.1, .1, 0), rL=(.1, .1, 0), aim=(-.42, 0, 1.6), aimw=.9, eyes="wide", brows="sad", mouth="flat", look=(0, 0))
+            w.key(f, at=(.42, -.04, 0), face=-.95, rR=(.1, .1, 0), rL=(.1, .1, 0), aim=(-.42, -.42, 1.5), aimw=.9, eyes="wide", brows="sad", mouth="flat", look=(0, 0))
         else:
             w.key(f, at=(.42 + .1 * run, -.04 + 3.0 * run, 0), face=PI - .02, **walk(run, .46, .85, .05), eyes="wide", brows="sad", mouth="flat")
         pf.key(f, t - 1.5, (.45, .6, .1), (.6, 1.4, .3), (.05, .12), .9, .7, spread=(.2, .8, .05))
@@ -939,7 +941,7 @@ def s22(d, ev):
     return fr
 
 
-def rise(G, f, t, up, z0=-7.0, z1=95.0, T_=3.6, arms=True):
+def rise(G, f, t, up, z0=-20.5, z1=95.0, T_=3.6, arms=True):
     """from two hills and a dome to a man"""
     u = K(t, (up, 0), (up + T_, 1), e=lambda q: q * q * (3 - 2 * q))
     z = z0 + (z1 - z0) * u
@@ -1073,7 +1075,7 @@ def s26(d, ev):
         for i, (p, (x, y)) in enumerate(zip(F, X)):
             yy = y - 4.4 * t
             p.key(f, at=(x, yy if yy > -4.2 else -40, 0), face=0, **walk(t + i * .17, .42, .9, .06), eyes="wide", brows="worry", mouth=["big", "o"][i % 2])
-        pf.key(f, t + .6, (0, 14, 1.5), (5, 5, 5), (.8, 2.0), 5.5, 2.4, spread=(3, 3, 1))
+        pf.key(f, t + .6, (0, 20, .8), (4, 5, 2.2), (.8, 1.8), 5.5, 2.4, spread=(3, 3, .6))
         u = K(t, (0, 0), (d, 1))
         cam_key(c, f, (.22 - .1 * u, -3.9 + 1.25 * u, 1.12 + .14 * u), (0, .5, 1.52 + .06 * u), 27, b.M["head"].translation, 0, 2.5)
     return fr
@@ -1091,8 +1093,9 @@ def s27(d, ev):
     street(7, w=6.6, tower=False, parent=root, lit=.9)
     D = dome(9.4); D.parent = root; D.location = (0, 62, 9); D.rotation_euler = (-.60, 0, 0); D.scale = (1.5, 1.5, 1.5)
     hd = cube((0, 58, 0), (24, 20, 22), stone("#66625f", .22, .92, .5, None, .9), 0); bevel(hd, 4, 4); hd.parent = root; hd.rotation_euler = (-.60, 0, 0)
-    light("AREA", (-3, -5, 8), SLOPE @ Vector((0, 4, 1)), 1100, "#ffbf90", 2.5)
+    light("AREA", (-3, -5, 8), SLOPE @ Vector((0, 4, 1)), 2200, "#ffbf90", 2.5)
     light("SUN", (1.2, 1.0, .9), (0, 0, 0), 2.4, "#8f9dff", .04)
+    light("SUN", (-.7, -1.0, .8), (0, 0, 0), 2.6, "#ffb48a", .06)
     b = bram(); h = hammer()
     br = []
     for k in range(7):
@@ -1122,7 +1125,7 @@ def s27(d, ev):
             put(o, M_, f)
         ch.key(f, (t) % 2.0, SLOPE @ Vector((0, 26, 7)), SLOPE.to_3x3() @ Vector((0, -11, 1)), 7, 5, 2.5, .7)
         pf.key(f, t + .5, SLOPE @ Vector((0, 34, 1)), (6, 6, 5), (.8, 2.2), 5.5, 2.4, spread=(3, 3, 1))
-        p = SLOPE @ Vector((x * .45 + .5, y - 4.3, 1.75))
+        p = SLOPE @ Vector((x * .45 + .5, y - 3.7, 1.75))
         cam_key(c, f, p, SLOPE @ Vector((x * .6, y + 5, 2.1)), 23, b.M["head"].translation, .05 * math.sin(t * 2.1), 7)
     return fr
 
@@ -1131,7 +1134,7 @@ def s28(d, ev):
     """off the end of it"""
     fog("#3c4078", .006, 14)
     sky(**dict(STORM, cover=.52), light=("#7f86c8", .65))
-    mn = ico((22, 70, 30), 13, glow("#ffeccc", 2.2), 4)
+    mn = ico((22, 70, 30), 13, glow("#ffeccc", 1.05), 4)
     rk = stone("#77736e", .5, .92, .5, "#4f6b2c", .9)
     # the broken end of the street, left
     g = Group()
@@ -1168,7 +1171,7 @@ def s28(d, ev):
         ch.key(f, t + .1, (-6.5, .6, .2), (1.2, 0, .6), 9.8, 1.6, 2.0, .8)
         pf.key(f, t - t0, (-6.9, .5, .4), (1.2, 1.0, .6), (.15, .4), 1.2, .1, spread=(.5, .8, .1))
         u2 = K(t, (0, 0), (d, 1))
-        cam_key(c, f, (-1.8 + 2.4 * u2, -15.0, .6), (-1.6 + 3.4 * u2, 2, 2.0), 27, p, -.03, 4)
+        cam_key(c, f, (-3.6 + 4.6 * u2, -15.0, .6), (-4.3 + 6.6 * u2, 2, 2.3), 31, p, -.03, 4)
     return fr
 
 
@@ -1184,7 +1187,7 @@ def dome_top():
 
 def s29(d, ev):
     dome_top()
-    ico((-9, 60, 34), 11, glow("#ffeccc", 2.4), 4)
+    ico((-9, 60, 34), 11, glow("#ffeccc", 1.05), 4)
     light("AREA", (-3.0, -4.0, 1.6), (0, 0, 1.6), 330, "#ffbf90", 1.6)
     light("AREA", (1.6, 5.0, 5.0), (0, 0, 1.6), 1000, "#9fb0ff", 1.6)
     b = bram(); h = hammer(1.12)
@@ -1198,6 +1201,8 @@ def s29(d, ev):
         s = K(t, (n1 - .02, 0), (d + .10, 1), e=lambda q: q * q)
         a = Vector((0, -.52, 1.05)).lerp(Vector((.0, .08, 2.46)), u)
         dr = Vector((.75, -.15, .55)).lerp(Vector((.05, .75, .62)), u)
+        a.x -= .62 * math.sin(PI * u) ** .8
+        a.y += .10 * math.sin(PI * u)
         if s > 0:
             an = s * 1.7
             a = Vector((0, .08 - .75 * math.sin(an), 2.46 - .5 * s))
@@ -1213,7 +1218,7 @@ def s29(d, ev):
 def s30(d, ev):
     """the note"""
     D = dome_top()
-    ico((-26, 90, 26), 12, glow("#ffeccc", 2.2), 4)
+    ico((-26, 90, 26), 12, glow("#ffeccc", 1.05), 4)
     light("AREA", (-6, -9, 5), (0, 0, 1), 1500, "#ffbf90", 3)
     light("SUN", (.6, 1.0, .5), (0, 0, 0), 2.8, "#9fb0ff", .04)
     fl = light("POINT", (0, -1.35, .5), (0, 0, 0), 0, "#ffd890", .3)
@@ -1221,7 +1226,7 @@ def s30(d, ev):
     RG = []
     for k in range(4):
         bpy.ops.mesh.primitive_torus_add(major_radius=1, minor_radius=.012 + .004 * k, major_segments=128, minor_segments=8)
-        o = bpy.context.object; o.data.materials.append(glow(["#fff0c0", "#ffcf70", "#ffb84f", "#ff9a3c"][k], 14 - 2 * k)); RG.append(o)
+        o = bpy.context.object; o.data.materials.append(glow(["#fff0c0", "#ffcf70", "#ffb84f", "#ff9a3c"][k], 4.0 - .5 * k)); RG.append(o)
     ch = Chunks(26, bronze("#d9973a", None, .28), (.03, .10), 5)
     pf = Puffs(26, dust("#b8a6b0"), 2)
     hit = ev["hit"]
@@ -1244,7 +1249,7 @@ def s30(d, ev):
             o.location = (0, -1.0 * max(0, 1 - r / 5), z + .06); o.scale = (r, r, 1.6)
             vis(o, t > hit + .05 * i, f)
             o.keyframe_insert("location", frame=f); o.keyframe_insert("scale", frame=f)
-        key_light(fl, f, 2600 * math.exp(-k * 7) if t >= hit else 0)
+        key_light(fl, f, 800 * math.exp(-k * 7) if t >= hit else 0)
         ch.key(f, t - hit, (0, -1.25, .15), (0, -.6, 1.5), 7, .1, 3.0, 0)
         pf.key(f, t - hit - .02, (0, -.4, .05), (7, 7, .8), (.10, .5), 1.7, .10, spread=(.5, .5, .02))
         sk = math.exp(-k * 3.2) if t > hit else 0
@@ -1256,13 +1261,13 @@ def s30(d, ev):
 def s31(d, ev):
     """and everything stops"""
     giant_sky()
-    ico((-150, 420, 170), 34, glow("#ffeccc", 2.0), 4)
+    ico((-150, 420, 170), 34, glow("#ffeccc", 1.05), 4)
     cube((0, 0, -2), (1600, 1400, 4), ground_mat("#2f4030", "#4a5238", .05), 0)
     G = Giant()
     RG = []
     for k in range(3):
         bpy.ops.mesh.primitive_torus_add(major_radius=1, minor_radius=.006, major_segments=160, minor_segments=8)
-        o = bpy.context.object; o.data.materials.append(glow(["#fff0c0", "#ffcf70", "#ffb84f"][k], 7)); RG.append(o)
+        o = bpy.context.object; o.data.materials.append(glow(["#fff0c0", "#ffcf70", "#ffb84f"][k], 2.6)); RG.append(o)
     ch = Chunks(46, stone("#7a6a60", .3, .95, .6), (.8, 3.6), 3)
     c = cam(22)
 
@@ -1272,7 +1277,7 @@ def s31(d, ev):
         for i, o in enumerate(RG):
             r = 24 + 95 * max(0, t + .22 - .16 * i)
             o.location = (0, 0, 122); o.scale = (r, r, 40); o.keyframe_insert("location", frame=f); o.keyframe_insert("scale", frame=f)
-            vis(o, r < 215, f)
+            vis(o, r < 132, f)
         ch.key(f, t + .7, (0, -14, 100), (0, -3, 0), 8, 44, 6, 1.0)
         cam_key(c, f, (26, -168 - 3 * t, 46), (0, 0, 92), 23, None, 0, 12 * math.exp(-t * 2) + 2)
     return fr
@@ -1288,8 +1293,9 @@ def audience(eyes=6.0, sk=DAWN, warm=2.6):
     """his face, Bram on his open hand"""
     fog("#6a6296", .0052, 10)
     sky(**sk, light=("#8f94cc", .60))
-    light("SUN", (-1.2, -.7, .55), (0, 0, 0), warm, "#ffb888", .05)
-    light("SUN", (1.3, .6, .7), (0, 0, 0), 1.8, "#8fa4ff", .05)
+    light("SUN", (-1.2, -.9, .55), (0, 0, 0), warm * 1.7, "#ffb888", .05)
+    light("SUN", (1.3, .6, .7), (0, 0, 0), 2.6, "#8fa4ff", .05)
+    light("AREA", (10, -46, -4), (0, -8, 13), 9000, "#a8c4ff", 10)
     G = Giant(body=False, glow_eyes=eyes)
     # shoulders only
     rk = stone("#77736e", .16, .92, .5, "#4f6b2c", .9)
@@ -1303,10 +1309,16 @@ def audience(eyes=6.0, sk=DAWN, warm=2.6):
 HANDUP = R(0, PI, 0)
 
 
-def g_pose(G, f, t, head=(.30, 0, 0), jaw=0, lid=.8, hz=0.0, cl=.22):
+def g_pose(G, f, t, head=(.30, 0, 0), jaw=0, lid=.8, hz=0.0, cl=.22, turn=-.95):
     # the head's eyes sit near (0, -10, 14) above the shoulder line; the hand waits in front
-    G.key(f, T(0, 0, 0), head=head, jaw=jaw, lid=lid, arms=dict(R=((-30, -26, -14), (-3.5, -33.5, 5.0 + hz)), L=((44, -4, -26), (40, -18, -50))), hands=dict(R=R(0, 0, -.95) @ HANDUP, L=R(-1, 0, 0)), curl=(-cl, .3))
+    G.key(f, T(0, 0, 0), head=head, jaw=jaw, lid=lid, arms=dict(R=((-30, -26, -14), (-3.5, -33.5, 1.4 + hz)), L=((44, -4, -26), (40, -18, -50))), hands=dict(R=R(0, 0, turn) @ HANDUP, L=R(-1, 0, 0)), curl=(cl, .3))
     return G.E["hR"].matrix_basis @ Vector((-1.0, -5.0, -2.10))
+
+
+def over(at, back, up, side, tz, tx=0.0):
+    """behind him, his face above"""
+    n = Vector((at.x, at.y + 10, 0)).normalized(); q = Vector((-n.y, n.x, 0))
+    return at + n * back + q * side + Vector((0, 0, up)), Vector((tx, -9, tz))
 
 
 def g_talk(sp, f, t):
@@ -1325,7 +1337,7 @@ def s32(d, ev):
         b.key(f, at=tuple(at), face=PI - .1, rL=(.1, .25, 0), rR=(.05, .15, 0), bend=(-.08, 0, 0), aim=(0, -10, 16), aimw=1.0, eyes="wide", brows="up", mouth="flat")
         put(h, hammer_m(b.fist("R"), (-.25, -.9, .10)), f)
         u = K(t, (0, 0), (d, 1))
-        cam_key(c, f, at + Vector((2.6 - .3 * u, -8.2 + .5 * u, 1.0)), (.2, -9, 14.6 + hz * .2), 23, (0, -11, 15), 0, 3)
+        cam_key(c, f, *over(at, 8.6 - .5 * u, .9, -.9, 11.6), 23, (0, -11, 15), 0, 3)
     return fr
 
 
@@ -1344,7 +1356,7 @@ def close_bram(line, x, foc=34, off=(-.32, -2.45, 1.50), eyes=3.0):
         M0 = None
 
         def fr(f, t):
-            G.key(f, T(0, 200, -60), arms=dict(R=((-30, 12, -14), (3.2, 5.6, -2.05)), L=((44, 200, -26), (40, 200, -50))), hands=dict(R=R(0, 0, .35) @ HANDUP, L=R()), curl=(-.30, .3))
+            G.key(f, T(0, 200, -60), arms=dict(R=((-30, 12, -14), (3.2, 5.6, -2.05)), L=((44, 200, -26), (40, 200, -50))), hands=dict(R=R(0, 0, .35) @ HANDUP, L=R()), curl=(.30, .3))
             M.key(f)
             p = x(t, d, sp(f))
             b.key(f, at=(0, 0, 0), face=0, **p)
@@ -1368,7 +1380,7 @@ def s34a(d, ev):
         at = g_pose(G, f, t, (.32 + .02 * math.sin(t * 1.2), .03, .06), g_talk(sp, f, t), .66 if not blinks(t, (1.5,), .4) > .5 else .1)
         b.key(f, at=tuple(at), face=PI - .1, rL=(.05, .12, 0), rR=(.05, .12, 0), aim=(0, -10, 16), aimw=1.0, eyes="wide", brows="up", mouth="flat")
         put(h, hammer_m(b.fist("R"), (-.25, -.9, .10)), f)
-        cam_key(c, f, (6.5 - .4 * t, -31 + .5 * t, 9.5), (-.6, -8, 15.6), 27, (0, -12, 16), 0, 3)
+        cam_key(c, f, (9.5 - .4 * t, -45 + .5 * t, 9.5), (-.2, -8, 15.0), 27, (0, -12, 16), 0, 3)
     return fr
 
 
@@ -1378,17 +1390,17 @@ def s34b(d, ev):
     sky(**NIGHT, light=("#4a5aa0", .65))
     e, cl, rope = loft()
     e.location = (0, 0, -60)
-    rope.location = (0, 0, 7.1)
+    rope.location = (0, 0, 6.3)
     far_city(n=30, lit=0)
-    light("AREA", (4.2, 4.6, 5.0), (0, 0, 2), 700, "#7f9dff", 2.0)
-    light("AREA", (-3, -3.2, 3), (0, 0, 2), 90, "#6f86e0", 1.5)
+    light("AREA", (4.2, 4.6, 5.0), (0, 0, 2), 1500, "#7f9dff", 2.0)
+    light("AREA", (-2.4, -2.6, 1.6), (0, 0, 2.8), 260, "#6f86e0", 1.5)
     M = Motes(40, ((-3, -3, .3), (3, 3, 4.2)), "#bcd0ff", (.005, .011), 3, 4)
     c = cam(6)
 
     def fr(f, t):
         M.key(f)
         rope.rotation_euler = (0, .035 * math.sin(t * 1.8), 0); rope.keyframe_insert("rotation_euler", frame=f)
-        cam_key(c, f, (-1.0, -3.4 + .15 * t, .9), (.05, .2, 2.75), 21, (0, 0, 3), 0, .6)
+        cam_key(c, f, (-1.0, -2.70 + .15 * t, .9), (.05, .2, 2.75), 20, (0, 0, 3), 0, .6)
     return fr
 
 
@@ -1401,7 +1413,7 @@ def s34c(d, ev):
         g_pose(G, f, t, (.36, -.04, -.05), g_talk(sp, f, t), K(t, (0, .62), (d, .48)) if not blinks(t, (1.7,), .4) > .5 else .08)
         b.key(f, at=(0, 0, -400), face=0, eyes="open")
         put(h, T(0, 0, -400), f)
-        cam_key(c, f, (-7.5 + .4 * t, -37 + 1.0 * t, 8.5), (.2, -9, 14.2), 34, (0, -12, 16), 0, 3)
+        cam_key(c, f, (-8.5 + .4 * t, -45 + 1.0 * t, 8.5), (.2, -9, 13.6), 34, (0, -12, 16), 0, 3)
     return fr
 
 
@@ -1415,7 +1427,7 @@ def s35(d, ev):
         at = g_pose(G, f, t, (.36 + .22 * dn, 0, .0), g_talk(sp, f, t), .55 - .18 * dn)
         b.key(f, at=tuple(at), face=PI - .1, rL=(.05, .12, 0), rR=(.05, .12, 0), aim=(0, -10, 14 - 4 * dn), aimw=1.0, eyes="wide", brows="up", mouth="flat")
         put(h, hammer_m(b.fist("R"), (-.25, -.9, .10)), f)
-        cam_key(c, f, at + Vector((1.8, -6.4, 1.5)), (.0, -9, 13.4 - .8 * dn), 24, (0, -12, 15), 0, 2.5)
+        cam_key(c, f, *over(at, 6.6, 1.5, 1.0, 10.4 - .4 * dn), 23, (0, -12, 15), 0, 2.5)
     return fr
 
 
@@ -1424,7 +1436,7 @@ def crater(open_=.10, glow_=8.0, houses=True):
     L_, u = trapdoor(17, glow_)
     r = np.random.default_rng(12)
     rk = stone("#5f5650", .18, .95, .55); r2 = stone("#4f4a50", .25, .95, .55)
-    lathe([(150, 24), (92, 22), (64, 15), (44, 5), (30, .4), (19.8, .2), (19.6, -1.5), (.001, -3)], ground_mat("#3a332e", "#6a5a4a", .12), (0, 0, -.6), 90)
+    sheet([(400, 23), (150, 23.4), (92, 21.4), (64, 14.4), (44, 4.4), (30, -.2), (19.8, -.4)], ground_mat("#3a332e", "#6a5a4a", .12))
     for k in range(150):
         a, q = r.uniform(0, 2 * PI), r.uniform(23, 74)
         z = np.interp(q, [19, 30, 44, 64, 92], [-.4, 0, 4.4, 14.4, 21])
@@ -1468,14 +1480,14 @@ def s37(d, ev):
 
     def fr(f, t):
         M.key(f)
-        G.key(f, T(0, 400, -300), arms=dict(R=((-32, -52, 50), (1.6, -38.0, 70.9)), L=((44, 400, -326), (40, 400, -350))), hands=dict(R=R(0, 0, -1.25) @ HANDUP, L=R()), curl=(-.10, 0))
-        p = G.E["hR"].matrix_basis @ Vector((-2.2, -7.2, -2.1))
-        b.key(f, at=tuple(p), face=PI + .15, hip=(0, 0, -.05), bend=(.42, 0, 0), rR=(.35, .2, 0), rL=(.3, .3, 0), legR=(.2, .3), legL=(.05, .2), head=(.30, 0, 0), eyes="wide", brows="worry", mouth="o")
+        G.key(f, T(0, 400, -300), arms=dict(R=((-6, -100, 38), (1.6, -76.0, 45.0)), L=((44, 400, -326), (40, 400, -350))), hands=dict(R=R(0, 0, PI + .12) @ HANDUP, L=R()), curl=(-.02, 0))
+        p = G.E["hR"].matrix_basis @ Vector((-1.4, -12.6, -1.42))
+        b.key(f, at=tuple(p), face=PI + .12, hip=(0, 0, -.05), bend=(.42, 0, 0), rR=(.35, .2, 0), rL=(.3, .3, 0), legR=(.2, .3), legL=(.05, .2), head=(.30, 0, 0), eyes="wide", brows="worry", mouth="o")
         put(h, hammer_m(b.fist("R"), (-.25, -.9, .10)), f)
         ajar(L_, .055 + .012 * math.sin(t * 2.3), f)
         key_light(bl_, f, 26000 * (1 + .25 * math.sin(t * 2.3)))
-        q = K(t, (.4, 0), (d - .8, 1))
-        cam_key(c, f, p + Vector((1.5 - .3 * q, -5.2 + 1.0 * q, 3.4 + 2.4 * q)), Vector((1.0, 4, 34)).lerp(Vector((0, -1, 0)), q), 22 + 1 * q, tuple(p + Vector((0, 0, 1.6))) if q < .35 else (0, 0, 10), 0, 3)
+        q = K(t, (.4, 0), (d - 1.6, 1))
+        cam_key(c, f, p + Vector((1.0 - .6 * q, -5.2 + .4 * q, 3.0 + 4.0 * q)), Vector((1.0, 0, 34)).lerp(Vector((0, -6, 0)), q), 23, tuple(p + Vector((0, 0, 1.6))) if q < .35 else (0, 0, 10), 0, 3)
     return fr
 
 
@@ -1526,25 +1538,30 @@ def s38b(d, ev):
     c = cam(9)
 
     def fr(f, t):
-        at = g_pose(G, f, t, (.42, 0, 0), 0, .62 if not blinks(t, (1.9,), .5) > .5 else .08, 0, .30)
-        # the last joint of a finger, bent up to him
-        a, k = G.fing["R"][1]
-        bpy.context.view_layer.update()
+        at = g_pose(G, f, t, (.42, 0, 0), 0, .62 if not blinks(t, (1.9,), .5) > .5 else .08, 0, .10, -1.38)
+        for a_, r_ in zip(G.fing["R"][2], (1.15, .95)):
+            a_.rotation_euler = (r_, 0, 0); a_.keyframe_insert("rotation_euler", frame=f)
+        H = G.E["hR"].matrix_basis
+        at = H @ Vector((1.4, -6.15, -2.10))
+        d_ = (H.to_3x3() @ Vector((0, -1, 0))).normalized(); fc = math.atan2(d_.x, -d_.y)
         r = K(t, (.15, 0), (.9, 1))
-        q = at + Vector((-.62, .55, 0))
-        b.key(f, at=tuple(at), face=PI - .55, bend=(.06, 0, 0), rL=(.25 + 1.05 * r, .18, 0), eL=.25, rR=(.05, .10, 0), aim=(0, -11, 15), aimw=1.0, eyes="soft", brows="worry", mouth="flat")
-        put(h, T(*(at + Vector((1.2, -.3, .08)))) @ R(0, PI / 2, .6), f)
+        tip = at + d_ * .98 + Vector((0, 0, 1.36))
+        rest = at + d_ * .30 + Vector((.25, 0, .85))
+        b.key(f, at=tuple(at), face=fc, bend=(.10 * r, 0, 0), handL=tuple(rest.lerp(tip, r)), rR=(.05, .10, 0), aim=(0, -11, 15), aimw=.8, eyes="soft", brows="worry", mouth="flat")
+        put(h, T(*(at + Vector((1.5, -.5, .08)))) @ R(0, PI / 2, .6), f)
         u = K(t, (0, 0), (d, 1))
-        cam_key(c, f, at + Vector((2.3 - .3 * u, -4.4 + .3 * u, .75)), at + Vector((-1.3, 6.0, 4.0)), 24, at + Vector((0, 0, 1.4)), 0, 1.2)
+        cam_key(c, f, at + Vector((1.2 - .2 * u, -7.2 + .3 * u, 1.0)), at + Vector((.05, 5.8, 4.1)), 20, at + Vector((0, 0, 1.4)), 0, 1.2)
     return fr
 
 
 def s39(d, ev):
     """three knocks of a bell, from below"""
-    fog("#1a2348", .010, 10)
+    fog("#2c3a72", .010, 12)
     sky(**dict(NIGHT, low="#54508c"), light=("#4a5a9c", .60))
-    light("SUN", (-1.1, -.5, .6), (0, 0, 0), .8, "#c08a9a", .05)
-    light("SUN", (1.2, .9, .7), (0, 0, 0), 1.2, "#7f9dff", .05)
+    light("SUN", (-1.1, -.5, .6), (0, 0, 0), 1.6, "#d09aa8", .05)
+    light("SUN", (1.2, .9, .7), (0, 0, 0), 3.0, "#7f9dff", .05)
+    light("AREA", (7, -19, 9), (-1, -8, 1.4), 2600, "#ffc0a0", 3)
+    light("AREA", (-10, 2, 10), (-1, -8, 1.4), 2600, "#8fa4ff", 3)
     L_, u = crater(glow_=6.0, houses=False)
     gl = u.data.materials[0]
     em = [n for n in gl.node_tree.nodes if n.type == "EMISSION"][0]
@@ -1578,11 +1595,11 @@ def s39(d, ev):
         q0 = [x for x in D3 if t >= x]
         pf.key(f, t - q0[-1] if q0 else -1, (0, -5, .8), (1.0, 5, 1.6), (.10, .45), 1.1, .1, spread=(.5, 8, .1))
         M.key(f)
-        b.key(f, at=(-3.0, -10.3, .60), face=PI - .45, rR=(.05, .12, 0), rL=(.25, .12, 0), bend=(.12, 0, 0), hip=(0, 0, .0), aim=(0, -4, .5), aimw=.9, eyes="wide", brows="worry", mouth="flat")
+        b.key(f, at=(-1.75, -8.3, .56), face=PI - .45, rR=(.05, .12, 0), rL=(.25, .12, 0), bend=(.12, 0, 0), hip=(0, 0, .0), aim=(0, -4, .5), aimw=.9, eyes="wide", brows="worry", mouth="flat")
         put(h, hammer_m(b.fist("R"), (-.25, -.9, .10)), f)
-        w.key(f, at=(-2.25, -10.9, .60), face=PI - .45, rR=(.1, .1, 0), handL=None, rL=(.3, .1, 0), aim=(0, -4, .5), aimw=.9, eyes="wide", brows="worry", mouth="flat")
+        w.key(f, at=(-1.00, -8.75, .56), face=PI - .45, rR=(.1, .1, 0), handL=None, rL=(.3, .1, 0), aim=(0, -4, .5), aimw=.9, eyes="wide", brows="worry", mouth="flat")
         u_ = K(t, (0, 0), (d, 1))
-        cam_key(c, f, (1.5 - 1.2 * u_, -18.2 + 4.6 * u_, 2.6 + .5 * u_), (-.6 + .5 * u_, 0, 2.0 - .8 * u_), 24, (0, -6, .8), 0, 1.5 + 22 * k)
+        cam_key(c, f, (1.3 - 1.5 * u_, -16.6 + 2.6 * u_, 5.0 - .3 * u_), (-.5 - .4 * u_, -3.5, .9), 25, (0, -6, .8), 0, 1.5 + 22 * k)
     return fr
 
 
@@ -1591,9 +1608,9 @@ def s40(d, ev):
     fog("#1a2348", .02, 6)
     sky(**dict(NIGHT, low="#54508c"), light=("#4a5a9c", .55))
     b = bram()
-    light("AREA", (.5, -2.2, .2), (0, 0, 1.7), 75, "#6fdcff", 1.0)
+    light("AREA", (.5, -2.2, .2), (0, 0, 1.7), 58, "#8fd0ff", 1.0)
     light("AREA", (-2.4, 2.2, 2.8), (0, 0, 1.7), 330, "#7f8cff", 1.0)
-    light("AREA", (2.2, 1.6, 2.6), (0, 0, 1.7), 190, "#ffa07a", .8)
+    light("AREA", (2.2, 1.6, 2.6), (0, 0, 1.7), 420, "#ffa07a", .8)
     M = Motes(30, ((-2, -1, .5), (2, 4, 3.4)), "#8fe0ff", (.006, .014), 6, 3, (0, 0, .25), .2)
     tr = [lathe([(.001, -.012), (.010, -.004), (.008, .006), (.001, .022)], pbr("#d8f0ff", .05, coat=1, spec=1), (0, 0, 0), 12) for _ in range(1)]
     tr[0].parent = b.E["head"]

@@ -60,7 +60,7 @@ def boy():
     p = Toy("boy", "#e0a37c", .66, dict(eye="#7d9bb0", brow="#5a3020", blush=.32, size=1.08), .92)
     p.base(cloth("#d9cba8"), cloth("#d9cba8"), cloth("#4b3b2c"), leather("#3a2417"))
     p.box("body", (0, -.005, .30), (.60, .37, .60), cloth("#6b4a2c", 60), .05)
-    p.hair("mop", "#4e2415", "#a8623a", 5, 430)
+    p.hair("mop", "#4e2415", "#a8623a", 5, 620)
     return p
 
 

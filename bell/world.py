@@ -278,12 +278,12 @@ class Giant:
         bx("head", (0, -8.5, 7.0), (3.4, 3.0, 5.6), r2, 1.2, (-.10, 0, 0))  # nose
         dk = pbr("#0d1016", .9)
         for s in (-1, 1):
-            bx("head", (s * 3.95, -7.05, 8.35), (4.6, .9, 2.7), dk, .3)
+            bx("head", (s * 3.95, -7.05, 8.35), (3.5, .9, 2.5), dk, .3)
         self.eyes = []
         for s, q in ((-1, "R"), (1, "L")):
-            m = glow("#bfe3ff", glow_eyes)
+            m = glow("#58b8ff", glow_eyes * .38)
             o = bx("head", (s * 3.95, -7.42, 8.25), (3.0, .5, 2.1), m, .7); self.eyes.append(o)
-            o2 = bx("head", (s * 3.95, -7.70, 8.2), (1.05, .25, 1.45), pbr("#16324a", .3), .3); self.eyes.append(o2)
+            o2 = bx("head", (s * 3.95, -7.70, 7.95), (.92, .25, 1.15), pbr("#16324a", .3), .3); self.eyes.append(o2)
             E["lid" + q].parent = E["head"]
             E["lid" + q].location = (s * 3.95, -7.35, 9.75)
             bx("lid" + q, (0, -.25, -1.45), (4.5, 1.1, 2.95), r2, .45)
@@ -404,6 +404,21 @@ def tree(s=1.0):
             g.add(lathe([(1.15 - .28 * i, 0), (.001, 1.75)], pbr(["#2f5130", "#38602f", "#457034"][i], .9, bump=(9, .5, .05)), (0, 0, .7 + .9 * i), 9))
         base = g.done("tree"); base.location = (0, 0, -900); _TREE[k] = base
     return dup(base, s=s)
+
+
+def sheet(profile, mat, seg=90):
+    """an open surface of revolution: ground with a hole in it"""
+    v, f = [], []
+    n = len(profile)
+    for k in range(seg):
+        a = 2 * PI * k / seg
+        v += [(r * math.cos(a), r * math.sin(a), z) for r, z in profile]
+    for k in range(seg):
+        q = (k + 1) % seg
+        f += [(k * n + i, k * n + i + 1, q * n + i + 1, q * n + i) for i in range(n - 1)]
+    o = pyobj("sheet", v, f, mat)
+    o.data.polygons.foreach_set("use_smooth", np.ones(len(f), bool))
+    return o
 
 
 def trapdoor(r=17.0, light_=0.0):
