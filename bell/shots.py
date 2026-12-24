@@ -1134,7 +1134,7 @@ def s28(d, ev):
     """off the end of it"""
     fog("#3c4078", .006, 14)
     sky(**dict(STORM, cover=.52), light=("#7f86c8", .65))
-    mn = ico((22, 70, 30), 13, glow("#ffeccc", 1.05), 4)
+    mn = moon((22, 70, 30), 13)
     rk = stone("#77736e", .5, .92, .5, "#4f6b2c", .9)
     # the broken end of the street, left
     g = Group()
@@ -1188,7 +1188,7 @@ def dome_top():
 
 def s29(d, ev):
     dome_top()
-    ico((-9, 60, 34), 11, glow("#ffeccc", 1.05), 4)
+    moon((-9, 60, 34), 11)
     light("AREA", (-3.0, -4.0, 1.6), (0, 0, 1.6), 330, "#ffbf90", 1.6)
     light("AREA", (1.6, 5.0, 5.0), (0, 0, 1.6), 1000, "#9fb0ff", 1.6)
     b = bram(); h = hammer(1.12)
@@ -1219,15 +1219,15 @@ def s29(d, ev):
 def s30(d, ev):
     """the note"""
     D = dome_top()
-    ico((-26, 90, 26), 12, glow("#ffeccc", 1.05), 4)
+    moon((-26, 90, 26), 12)
     light("AREA", (-6, -9, 5), (0, 0, 1), 1500, "#ffbf90", 3)
     light("SUN", (.6, 1.0, .5), (0, 0, 0), 2.8, "#9fb0ff", .04)
     fl = light("POINT", (0, -1.35, .5), (0, 0, 0), 0, "#ffd890", .3)
     b = bram(); h = hammer(1.12)
     RG = []
     for k in range(4):
-        bpy.ops.mesh.primitive_torus_add(major_radius=1, minor_radius=.012 + .004 * k, major_segments=128, minor_segments=8)
-        o = bpy.context.object; o.data.materials.append(glow(["#fff0c0", "#ffcf70", "#ffb84f", "#ff9a3c"][k], 4.0 - .5 * k)); RG.append(o)
+        bpy.ops.mesh.primitive_torus_add(major_radius=1, minor_radius=.022 + .005 * k, major_segments=128, minor_segments=20)
+        o = bpy.context.object; o.data.shade_smooth(); o.data.materials.append(halo(["#fff0c0", "#ffcf70", "#ffb84f", "#ff9a3c"][k], 1.9 - .2 * k)); RG.append(o)
     ch = Chunks(26, bronze("#d9973a", None, .28), (.03, .10), 5)
     pf = Puffs(26, dust("#b8a6b0"), 2)
     hit = ev["hit"]
@@ -1262,13 +1262,13 @@ def s30(d, ev):
 def s31(d, ev):
     """and everything stops"""
     giant_sky()
-    ico((-150, 420, 170), 34, glow("#ffeccc", 1.05), 4)
+    moon((-150, 420, 170), 34)
     cube((0, 0, -2), (1600, 1400, 4), ground_mat("#2f4030", "#4a5238", .05), 0)
     G = Giant()
     RG = []
     for k in range(3):
-        bpy.ops.mesh.primitive_torus_add(major_radius=1, minor_radius=.006, major_segments=160, minor_segments=8)
-        o = bpy.context.object; o.data.materials.append(glow(["#fff0c0", "#ffcf70", "#ffb84f"][k], 2.6)); RG.append(o)
+        bpy.ops.mesh.primitive_torus_add(major_radius=1, minor_radius=.013, major_segments=160, minor_segments=20)
+        o = bpy.context.object; o.data.shade_smooth(); o.data.materials.append(halo(["#fff0c0", "#ffcf70", "#ffb84f"][k], 1.9)); RG.append(o)
     ch = Chunks(46, stone("#7a6a60", .3, .95, .6), (.8, 3.6), 3)
     c = cam(22)
 
@@ -1511,8 +1511,8 @@ def s38(d, ev):
     wl = light("AREA", (-10, -40, 84), (0, -8, 58), 20000, "#ffc070", 18)
     RG = []
     for k in range(9):
-        bpy.ops.mesh.primitive_torus_add(major_radius=1, minor_radius=.010, major_segments=128, minor_segments=8)
-        o = bpy.context.object; o.data.materials.append(glow("#ffc870", 5)); RG.append(o)
+        bpy.ops.mesh.primitive_torus_add(major_radius=1, minor_radius=.020, major_segments=128, minor_segments=20)
+        o = bpy.context.object; o.data.shade_smooth(); o.data.materials.append(halo("#ffc870", 2.4)); RG.append(o)
     M = Motes(60, ((-26, -46, 2), (26, -12, 80)), "#ffd890", (.05, .13), 7, 2, (0, 0, -1.2), .6)
     c = cam(26)
 

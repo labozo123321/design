@@ -169,6 +169,34 @@ def glow(color, s=6.0):
     return emit(color, s)
 
 
+def moon(c, r, color="#ffeccc", s=1.5):
+    """a full moon: faint seas, and a rim that melts into the sky instead of stepping"""
+    def f():
+        g = N("moon")
+        q = g.coord("Object")
+        sea = g.math("ADD", g.math("MULTIPLY", g.noise(1.35 / r, 3, vec=q, rough=.55), .75), g.math("MULTIPLY", g.noise(5.0 / r, 2, vec=q), .25))
+        up = g.math("SUBTRACT", 1.0, g.n("ShaderNodeLayerWeight", Blend=.5).outputs["Facing"])
+        col = g.mix(g.ramp(sea, [(.40, "#000000"), (.58, "#ffffff")]), "#b9a58f", color)
+        e = g.n("ShaderNodeEmission", Color=g.mix(g.ramp(up, [(0, "#000000"), (.75, "#ffffff")]), "#e8bd98", col), Strength=s)
+        m = g.n("ShaderNodeMixShader", Fac=g.ramp(up, [(.06, "#000000"), (.52, "#ffffff")], "EASE"))
+        g.t.links.new(g.n("ShaderNodeBsdfTransparent").outputs[0], m.inputs[1]); g.t.links.new(e.outputs[0], m.inputs[2]); g.t.links.new(m.outputs[0], g.out.inputs[0])
+        g.m.cycles.emission_sampling = "NONE"
+        return g.m
+    return ico(c, r, cached(("moon", r, color, s), f), 5, "moon")
+
+
+def halo(color, s=2.0):
+    """a ring of light: bright in the middle of the tube, nothing at its edge"""
+    def f():
+        g = N("halo")
+        up = g.math("SUBTRACT", 1.0, g.n("ShaderNodeLayerWeight", Blend=.5).outputs["Facing"])
+        m = g.n("ShaderNodeMixShader", Fac=g.math("MULTIPLY", g.math("POWER", up, 2.6), .8))
+        g.t.links.new(g.n("ShaderNodeBsdfTransparent").outputs[0], m.inputs[1]); g.t.links.new(g.n("ShaderNodeEmission", Color=color, Strength=s).outputs[0], m.inputs[2]); g.t.links.new(m.outputs[0], g.out.inputs[0])
+        g.m.cycles.emission_sampling = "NONE"
+        return g.m
+    return cached(("halo", color, s), f)
+
+
 def ground_mat(c1="#2f3f22", c2="#5a5a34", scale=.6):
     def f():
         g = N("ground")
@@ -263,15 +291,17 @@ class Motes:
         lo, hi = map(np.array, box)
         self.p = r.uniform(lo, hi, (n, 3)); self.ph = r.uniform(0, 6.28, (n, 3)); self.lo, self.hi = lo, hi
         base = ico((0, 0, -999), 1.0, glow(color, strength), 1, "mote")
-        self.o = [dup(base, s=float(r.uniform(*s))) for _ in range(n)]
+        self.z = [float(r.uniform(*s)) for _ in range(n)]
+        self.o = [dup(base, s=z) for z in self.z]
 
     def key(self, f):
         t = f / FPS
         q = self.p + self.vel * t + self.sway * np.sin(self.ph + t * (.6 + .5 * np.sin(self.ph)))
         q = self.lo + np.mod(q - self.lo, self.hi - self.lo)
-        for o, c in zip(self.o, q):
-            o.location = c
-            o.keyframe_insert("location", frame=f)
+        e = np.clip(np.minimum(q - self.lo, self.hi - q).min(1) / .25 - .35, 0, 1)  # gone before it wraps round: no pop, no streak
+        for o, c, z, k in zip(self.o, q, self.z, e):
+            o.location = c; o.scale = (z * k,) * 3
+            o.keyframe_insert("location", frame=f); o.keyframe_insert("scale", frame=f)
 
 
 class Chunks:
