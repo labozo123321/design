@@ -369,8 +369,9 @@ class Toy:
             self.last = o
 
     # -- the pose
-    def key(self, f, at=(0, 0, 0), face=0.0, lean=(0, 0, 0), hip=(0, 0, 0), bend=(0, 0, 0), head=(0, 0, 0), R_=None, L_=None, rR=(0, 0, 0), rL=(0, 0, 0), eR=.18, eL=.18, legR=(0, 0), legL=(0, 0), root=None, handR=None, handL=None, pole=(0, .6, -1), aim=None, aimw=1.0, **ex):
-        """rR/rL: shoulder (pitch forward, out, twist); eR/eL: elbow; handR/handL: a world point for the fist instead;
+    def key(self, f, at=(0, 0, 0), face=0.0, lean=(0, 0, 0), hip=(0, 0, 0), bend=(0, 0, 0), head=(0, 0, 0), R_=None, L_=None, rR=(0, 0, 0), rL=(0, 0, 0), eR=.18, eL=.18, legR=(0, 0), legL=(0, 0), root=None, handR=None, handL=None, wR=1.0, wL=1.0, pole=(0, .6, -1), poleL=None, aim=None, aimw=1.0, **ex):
+        """rR/rL: shoulder (pitch forward, out, twist); eR/eL: elbow; handR/handL: a world point for the fist instead
+        (wR/wL: how much of it, 0 is the shoulder pose);
         legR/legL: (thigh forward, knee back); lean turns the whole body about the feet; aim: a world point to look at"""
         s = self.s
         B0 = (root @ T(*at) if root is not None else T(*at)) @ R(0, 0, face) @ R(*lean) @ Matrix.Scale(s, 4)
@@ -385,13 +386,18 @@ class Toy:
             pit = max(-.6, min(.6, math.atan2(q.z, math.hypot(q.x, q.y)))) * aimw
             Hd = N_ @ R(0, 0, yaw) @ R(-pit, 0, 0) @ R(*head) @ T(0, 0, HZ + .012)
         out["head"] = Hd
-        for sd, q, r, e, tg in ((-1, "R", rR, eR, handR), (1, "L", rL, eL, handL)):
+        for sd, q, r, e, tg, hw, pl in ((-1, "R", rR, eR, handR, wR, pole), (1, "L", rL, eL, handL, wL, poleL or pole)):
             Sh = B @ T(sd * (.31 * self.w + .125), 0, .565)
-            if tg is None:
-                U = Sh @ R(0, 0, 0) @ R(-r[0], 0, 0) @ R(0, -sd * r[1], 0) @ R(0, 0, sd * r[2])
-                Lo = U @ T(0, 0, -.31) @ R(-e, 0, 0)
-            else:
-                U, Lo = self.reach(Sh, Vector(tg), pole, B)
+            U = Sh @ R(0, 0, 0) @ R(-r[0], 0, 0) @ R(0, -sd * r[1], 0) @ R(0, 0, sd * r[2])
+            Lo = U @ T(0, 0, -.31) @ R(-e, 0, 0)
+            if tg is not None and hw > 0:
+                U2, L2 = self.reach(Sh, Vector(tg), pl, B)
+                if hw < 1:
+                    qa, qb = (m.to_quaternion().slerp(n.to_quaternion(), hw).to_matrix().to_4x4() @ Matrix.Scale(s, 4) for m, n in ((U, U2), (Lo, L2)))
+                    U = Matrix.Translation(Sh.translation) @ qa
+                    Lo = Matrix.Translation(U @ Vector((0, 0, -.31))) @ qb
+                else:
+                    U, Lo = U2, L2
             out["u" + q], out["l" + q] = U, Lo
         for sd, q, l_ in ((-1, "R", legR), (1, "L", legL)):
             Th = H @ T(sd * .155 * self.w ** .5, 0, 0) @ R(-l_[0], 0, 0)

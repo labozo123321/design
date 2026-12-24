@@ -261,7 +261,7 @@ def s05(d, ev):
         p = (math.cos(a) * 1.95, math.sin(a) * 1.95, z)
         w = walk(t, .92, .42, .02)
         w["rL"] = (.9, .25, 0)
-        fa.key(f, at=p, face=a, aim=(-1.75, -3.0, 1.2) if .25 < t < 1.35 else None, aimw=.8, **w, eyes="soft", brows="flat", mouth="flat")
+        fa.key(f, at=p, face=a, aim=(-1.75, -3.0, 1.2), aimw=.8 * K(t, (.27, 0), (.70, 1), (1.10, 1), (1.60, 0)), **w, eyes="soft", brows="flat", mouth="flat")
         h = fa.fist("L")
         o.location = h + Vector((0, 0, -.26)); L_.location = h + Vector((0, 0, -.30))
         o.keyframe_insert("location", frame=f); L_.keyframe_insert("location", frame=f)
@@ -354,12 +354,12 @@ def s08(d, ev):
     c = cam(4)
 
     def fr(f, t):
-        sp = K(t, (hit, 1), (hit + .12, 0))
+        sp = K(t, (hit, 1), (hit + .30, 0))
         y = 1.15 + 1.15 * (hit - min(t, hit))
         k = max(0, t - hit)
         j = math.exp(-k * 5) * math.sin(k * 26) * .16 if t > hit else 0
-        jolt = math.exp(-k * 4) if t > hit else 0
-        w = walk(min(t, hit), 1.05, .42 * (1 if t < hit else 0))
+        jolt = math.exp(-k * 4) * min(1, k / .09) if t > hit else 0
+        w = walk(min(t, hit), 1.05, .42 * sp)
         lk = K(t, (hit + .75, 0), (hit + 1.05, 1))
         x = dict(eyes="half", brows="flat", mouth="flat") if t < hit else dict(eyes="shut", brows="angry", mouth="grit") if k < .42 else dict(eyes="half", brows="flat", mouth="flat", look=(.0, -.5 * lk))
         p.key(f, at=(0, y, 0), face=.0, **{**w, "head": (.30 * jolt + j, 0, .06 * jolt)}, blink=blinks(t, (1.0, hit + 1.35)) > .5, **x)
@@ -931,11 +931,11 @@ def s22(d, ev):
         run = t - 1.45
         sh = .012 * math.sin(t * 31)
         g = K(t, (1.15, 0), (1.45, 1))
-        b.key(f, at=(-.42, 0, 0), face=.95 + .9 * g, hip=(0, 0, -.30 * (1 - .6 * g)), legR=(1.25 * (1 - g) + .2, 1.55 * (1 - g) + .3), legL=(.10, 1.25 * (1 - g) + .1), bend=(.22, 0, 0), handR=(.10, -.20, 1.02) if g < .4 else None, handL=(.16, .14, 1.02) if g < .4 else None, rR=(1.2 - 1.0 * K(t, (2.0, 0), (2.7, 1)), .1, 0), rL=(1.4 - 1.25 * K(t, (1.9, 0), (2.5, 1)), .1, 0), aim=(.42, -.30 + 2.6 * max(0, run), 1.05), aimw=.8, eyes="wide", brows="worry", mouth="a" if .2 < t < 1.1 and math.sin(t * 16) > 0 else "e", blink=False)
-        if run < 0:
-            w.key(f, at=(.42, -.04, 0), face=-.95, rR=(.1, .1, 0), rL=(.1, .1, 0), aim=(-.42, -.42, 1.5), aimw=.9, eyes="wide", brows="sad", mouth="flat", look=(0, 0))
-        else:
-            w.key(f, at=(.42 + .1 * run, -.04 + 3.0 * run, 0), face=PI - .02, **walk(run, .46, .85, .05), eyes="wide", brows="sad", mouth="flat")
+        off = K(t, (1.10, 0), (1.55, 1))
+        b.key(f, at=(-.42, 0, 0), face=.95 + .9 * g, hip=(0, 0, -.30 * (1 - .6 * g)), legR=(1.25 * (1 - g) + .2, 1.55 * (1 - g) + .3), legL=(.10, 1.25 * (1 - g) + .1), bend=(.22, 0, 0), handR=(.10, -.20, 1.02), handL=(.16, .14, 1.02), wR=1 - off, wL=1 - off, rR=(1.2 - 1.0 * K(t, (2.0, 0), (2.7, 1)), .1, 0), rL=(1.4 - 1.25 * K(t, (1.9, 0), (2.5, 1)), .1, 0), aim=(.42, -.30 + 2.6 * max(0, run), 1.05), aimw=.8, eyes="wide", brows="worry", mouth="a" if .2 < t < 1.1 and math.sin(t * 16) > 0 else "e", blink=False)
+        tn, am, rn = K(t, (1.22, 0), (1.62, 1)), K(run, (-.05, 0), (.22, 1)), max(0, run)
+        go = rn - .12 * (1 - math.exp(-rn / .12))
+        w.key(f, at=(.42 + .1 * go, -.04 + 3.2 * go, 0), face=-.95 - (PI - .93) * tn, **walk(rn, .46, .85 * am, .05 * am), aim=(-.42, -.42, 1.5), aimw=.9 * (1 - tn), eyes="wide", brows="sad", mouth="flat", look=(0, 0))
         pf.key(f, t - 1.5, (.45, .6, .1), (.6, 1.4, .3), (.05, .12), .9, .7, spread=(.2, .8, .05))
         cam_key(c, f, (.15, -3.3 + .05 * t, 1.12 + sh), (.02, .6, 1.28 + sh), 27, (0, 0, 1.2), .01 * math.sin(t * 8), 2)
     return fr
@@ -1070,7 +1070,7 @@ def s26(d, ev):
         A_, B_ = Vector((-.62, -.10, .46)), Vector((-.10, -.36, 1.22))
         H = hammer_m(A_.lerp(B_, g), Vector((-.10, .05, 1)).lerp(Vector((.62, -.10, .78)), g))
         put(h, H, f)
-        hd = hold(b, H, -.26, .10) if g > .35 else dict(handR=H @ Vector((0, 0, .32 * (1 - g))), handL=None)
+        hd = dict(hold(b, H, -.26, .32 - .22 * g), wL=K(t, (g0 - .25, 0), (g0 + .20, 1)))
         b.key(f, at=(0, 0, 0), face=0, rL=(.05, .10, 0), bend=(.05 + .12 * math.sin(PI * g), 0, 0), aim=(0, -3, 1.5 + 5.0 * K(t, (g0 + .5, 0), (g0 + 1.0, 1))), aimw=.8, eyes="half" if t < g0 else "angry", brows="flat" if t < g0 else "angry", mouth="flat" if t < g0 + .5 else "grit", blink=blinks(t, (.5, g0 - .1)) > .5, **hd)
         for i, (p, (x, y)) in enumerate(zip(F, X)):
             yy = y - 4.4 * t
@@ -1165,7 +1165,8 @@ def s28(d, ev):
         else:
             v = min(1, (t - t1) / .15)
             p = Vector((5.1, .6, .9)); air = 0
-            w = dict(legR=(1.3 * v, 1.7 * v), legL=(.2, 1.4 * v), hip=(0, 0, -.34 * v), rR=(.5, .3, 0), rL=(1.4, .3, 0), bend=(.5 * v, 0, 0)); ln = .1
+            mx = lambda q0, q1: tuple(m + (n - m) * v for m, n in zip(q0, q1))
+            w = dict(legR=mx((0, .7), (1.3, 1.7)), legL=mx((0, 1.0), (.2, 1.4)), hip=(0, 0, -.34 * v), rR=mx((0, .3, 0), (.5, .3, 0)), rL=mx((0, .5, 0), (1.4, .3, 0)), bend=(.23 + .27 * v, 0, 0)); ln = .05 + .05 * v
         b.key(f, at=tuple(p), face=PI / 2, lean=(ln, 0, 0), eR=.5, eL=.5, **w, eyes="angry", brows="angry", mouth="grit")
         put(h, Matrix.Translation(b.fist("R")) @ b.M["lR"].to_3x3().to_4x4() @ R(PI / 2 + .5, 0, 0), f)
         ch.key(f, t + .1, (-6.5, .6, .2), (1.2, 0, .6), 9.8, 1.6, 2.0, .8)
@@ -1209,7 +1210,7 @@ def s29(d, ev):
             dr = Vector((.02, .75 * math.cos(an) - .9 * math.sin(an), .62 + .2 * s))
         H = hammer_m(a, dr)
         put(h, H, f)
-        b.key(f, at=(0, 0, 0), face=0, hip=(0, 0, -.06 - .10 * s), bend=(.10 - .32 * u + .5 * s, 0, 0), legR=(.45, .35), legL=(-.35, .30), head=(.10 + .16 * u - .2 * s, 0, 0), pole=(0, .5, -.4), **hold(b, H, -.30, .04), eyes="angry", brows="angry", mouth="grit" if t > n0 + .1 else "flat", blink=blinks(t, (.45,)) > .5)
+        b.key(f, at=(0, 0, 0), face=0, hip=(0, 0, -.06 - .10 * s), bend=(.10 - .32 * u + .5 * s, 0, 0), legR=(.45, .35), legL=(-.35, .30), head=(.10 + .16 * u - .2 * s, 0, 0), pole=(-1.2, .5, -.2), poleL=(1.2, .5, -.2), **hold(b, H, -.30, .04), eyes="angry", brows="angry", mouth="grit" if t > n0 + .1 else "flat", blink=blinks(t, (.45,)) > .5)
         q = K(t, (0, 0), (d, 1))
         cam_key(c, f, (.65 - .25 * q, -2.75 - .15 * q, .42), (0, .1, 1.72 + .35 * q), 24, b.M["head"].translation, .05 - .04 * q, 2)
     return fr
@@ -1242,7 +1243,7 @@ def s30(d, ev):
         H = hammer_m(a, dr); put(h, H, f)
         q = .02 * math.exp(-k * 3) * math.sin(k * 60) if t > hit else 0
         D.location = (q, 0, -9.4 * 1.02); D.rotation_euler = (0, q * .3, 0); D.keyframe_insert("location", frame=f); D.keyframe_insert("rotation_euler", frame=f)
-        b.key(f, at=(0, .30, 0), face=0, hip=(0, 0, -.12 - .16 * s), bend=(.15 + .55 * s, 0, 0), legR=(.75, .75), legL=(-.30, .55), head=(-.25, 0, 0), pole=(0, .5, -.4), **hold(b, H, -.30, .04), eyes="angry" if t < hit else "shut", brows="angry", mouth="grit")
+        b.key(f, at=(0, .30, 0), face=0, hip=(0, 0, -.12 - .16 * s), bend=(.15 + .55 * s, 0, 0), legR=(.75, .75), legL=(-.30, .55), head=(-.25, 0, 0), pole=(-1.2, 0, -.2), poleL=(1.2, 0, -.2), **hold(b, H, -.30, .04), eyes="angry" if t < hit else "shut", brows="angry", mouth="grit")
         for i, o in enumerate(RG):
             r = max(.001, (k - .05 * i)) * 26
             z = 9.4 * (math.sqrt(max(0, 1 - min(1, r / 9.4) ** 2)) - 1) if r < 9.4 else -9.4 + (r - 9.4) * .05

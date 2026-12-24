@@ -36,6 +36,8 @@ t2 = time.time()
 sc = settings(a.pct, a.spp, FPS, blur=a.shot in BLUR and not a.noblur)
 sc.cycles.denoising_prefilter, sc.cycles.denoising_quality = "FAST", "BALANCED"
 sc.render.motion_blur_shutter = BLUR.get(a.shot, 0.45)
+if a.shot in BLUR:  # the scene cache goes stale for one frame when a blurred part comes to rest
+    sc.render.use_persistent_data = False
 print(a.shot, "build", round(t1 - t0, 1), "keys", round(t2 - t1, 1), flush=True)
 for f in fs:
     sc.frame_set(f)
