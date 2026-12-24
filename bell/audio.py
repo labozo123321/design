@@ -479,30 +479,53 @@ def dialogue(x):
     return v
 
 
+CLEAR = 11.0  # dB of voice over everything else between 250 and 4500 Hz
+
+
 def main(voice, out):
     import soundfile as sf
     x, sr = sf.read(voice, dtype="float64")
     x = np.pad(x, (0, max(0, N + PAD - len(x))))[: N + PAD]
     v = dialogue(x)
     import multiprocessing as mp
-    with mp.get_context("fork").Pool(2) as p:  # the two long jobs side by side
+    keep = os.environ.get("BELL_STEMS")  # folder for the score and sounds, to rebalance without playing them again
+    if keep and os.path.exists(f"{keep}/mus.npy"):
+        mus, sfx = np.load(f"{keep}/mus.npy"), np.load(f"{keep}/sfx.npy")
+    else:
+      with mp.get_context("fork").Pool(2) as p:  # the two long jobs side by side
         A_, B_ = p.apply_async(score), p.apply_async(sounds)
         mus, sfx = A_.get(), B_.get()
+      if keep:
+        os.makedirs(keep, exist_ok=True); np.save(f"{keep}/mus.npy", mus); np.save(f"{keep}/sfx.npy", sfx)
     fit = lambda d, n: np.pad(d, (0, max(0, n - len(d))), mode="edge")[:n]
     dm, df = la.duck_env(x, 9.0), la.duck_env(x, 5.0)
     music, fx = mus * fit(dm, len(mus))[:, None], sfx * fit(df, len(sfx))[:, None]
     I = lambda q: g.integrated(q[:N])
     a, b, c = I(v), I(mus), I(sfx)
     gm, gf = 10 ** ((a - 3.0 - b) / 20), 10 ** ((a - 5.5 - c) / 20)
-    mix = (v[: len(mus)] + music * gm + fx * gf)[:N]
+    v, music, fx = v[:N], music[:N] * gm, fx[:N] * gf
+    # line by line: wherever the bed crowds the words, the bed gives way (and the voice leans in a little)
+    from scipy.signal import butter, sosfiltfilt
+    band = butter(3, (250, 4500), "bandpass", fs=SR, output="sos")
+    vb, rb = sosfiltfilt(band, v.mean(1)), sosfiltfilt(band, (music + fx).mean(1))
+    lift, dip = np.zeros(N), np.zeros(N)
+    clear = lambda q, l: 20 * np.log10(np.sqrt((q[int(l["s"] * SR):int(l["e"] * SR)] ** 2).mean()) + 1e-9)
+    for i, l in L.items():
+        miss = max(0.0, CLEAR - (clear(vb, l) - clear(rb, l)))
+        s0, e0 = max(0, int((l["s"] - .12) * SR)), min(N, int((l["e"] + .10) * SR))
+        lift[s0:e0], dip[s0:e0] = np.maximum(lift[s0:e0], min(2.5, miss * .3)), np.maximum(dip[s0:e0], min(9.0, miss * .75))
+    k = np.hanning(int(.30 * SR)); k /= k.sum()
+    from scipy.signal import oaconvolve
+    lift, dip = (oaconvolve(q, k, "same")[:, None] for q in (lift, dip))
+    v, music, fx = v * 10 ** (lift / 20), music * 10 ** (-dip / 20), fx * 10 ** (-dip * .8 / 20)
+    mix = v + music + fx
     mix *= np.clip((DUR - np.arange(N) / SR) / .8, 0, 1)[:, None]
     for _ in range(3):
         mix = g.limit(mix * 10 ** ((-14.0 - g.integrated(mix)) / 20))
     g.write_wav24(out, mix)
     print(f"mix {g.integrated(mix):.1f} LUFS, true peak {g.true_peak_db(mix):.1f} dBTP, {DUR:.2f} s; voice {a:.1f} music {b:.1f} fx {c:.1f}")
-    rest = (music * gm + fx * gf)[:N]
-    rm = lambda q, s0, e0: 20 * np.log10(np.sqrt((q[int(s0 * SR):int(e0 * SR)] ** 2).mean()) + 1e-9)
-    print("voice over bed, dB:", " ".join(f"{i}:{rm(v, l['s'], l['e']) - rm(rest, l['s'], l['e']):.0f}" for i, l in L.items()))
+    vb, rb = sosfiltfilt(band, v.mean(1)), sosfiltfilt(band, (music + fx).mean(1))
+    print("voice over bed in the speech band, dB:", " ".join(f"{i}:{clear(vb, l) - clear(rb, l):.0f}" for i, l in L.items()))
 
 
 if __name__ == "__main__":
