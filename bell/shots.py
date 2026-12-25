@@ -1571,18 +1571,35 @@ def s39(d, ev):
     bl_ = light("POINT", (0, 0, 4), (0, 0, 0), 9000, "#5fd0ff", 1.5)
     pb = Chunks(1, stone("#6d6973", .8), (.1, .2), 1)
     r = np.random.default_rng(3)
-    st = [(cube((0, 0, 0), (s_, s_ * .8, s_ * .6), stone("#7a757f", 1.0), s_ * .2), x, y, s_) for s_, x, y in zip(r.uniform(.10, .34, 60), r.uniform(-9, 9, 60), r.uniform(-15, -3, 60))]
+    st = [(cube((0, 0, 0), (s_, s_ * .8, s_ * .6), stone("#5f5b66", 1.0), s_ * .2), x + math.copysign(.9, x), y, s_) for s_, x, y in zip(r.uniform(.10, .34, 60), r.uniform(-9, 9, 60), r.uniform(-15, -3, 60))]
     pf = Puffs(18, dust("#7f86a8"), 4)
     M = Motes(50, ((-8, -14, .5), (8, 6, 14)), "#8fe0ff", (.02, .05), 8, 3, (0, 0, .8), .4)
     D3 = [ev["d1"], ev["d2"], ev["d3"]]
     c = cam(8)
+
+    def gap(t):
+        """how far the leaves stand open: each knock throws them up over two frames, then they settle"""
+        v = [t - x for x in D3 if t > x]
+        return .045 + .035 * max([min(1, q / .07) * math.exp(-q * 5.5) for q in v] or [0]) + .004 * math.sin(t * 2)
+
+    def top(x, t):
+        return .55 + (16.9 - abs(x)) * math.sin(gap(t))
+
+    def ride(x, t):
+        """whoever stands on the door goes up with it, and comes down a moment later"""
+        z = top(x, t)
+        for q in D3:
+            v = t - q - .07
+            if v > 0:
+                z = max(z, top(x, q + .07) + .9 * v - 4.9 * v * v)
+        return z
 
     def fr(f, t):
         k = 0
         for x in D3:
             if t >= x:
                 k = max(k, math.exp(-(t - x) * 5.5))
-        ajar(L_, .045 + .035 * k + .004 * math.sin(t * 2), f)
+        ajar(L_, gap(t), f)
         e = 6.0 * (.35 + .9 * k)
         em.inputs[1].default_value = e; em.inputs[1].keyframe_insert("default_value", frame=f)
         key_light(bl_, f, 5000 + 30000 * k)
@@ -1591,14 +1608,16 @@ def s39(d, ev):
             for q in D3:
                 v = t - q - .01 * (i % 5)
                 hop += max(0, (1.5 + .8 * ((i * 7) % 5) / 5) * v - 5.2 * v * v) if v > 0 else 0
-            o.location = (x, y, .55 + s_ * .3 + hop); o.rotation_euler = (hop * 5, hop * 4, i)
+            o.location = (x, y, top(x, t) + s_ * .3 + hop); o.rotation_euler = (hop * 5, hop * 4, i)
             o.keyframe_insert("location", frame=f); o.keyframe_insert("rotation_euler", frame=f)
         q0 = [x for x in D3 if t >= x]
-        pf.key(f, t - q0[-1] if q0 else -1, (0, -5, .8), (1.0, 5, 1.6), (.10, .45), 1.1, .1, spread=(.5, 8, .1))
+        pf.key(f, t - q0[-1] if q0 else -1, (0, -5, 1.4), (1.0, 5, 1.6), (.10, .45), 1.1, .1, spread=(.5, 8, .1))
         M.key(f)
-        b.key(f, at=(-1.75, -8.3, .56), face=PI - .45, rR=(.05, .12, 0), rL=(.25, .12, 0), bend=(.12, 0, 0), hip=(0, 0, .0), aim=(0, -4, .5), aimw=.9, eyes="wide", brows="worry", mouth="flat")
+        zb, zw = ride(-1.75, t), ride(-1.0, t)
+        hb, hw = min(.3, zb - top(-1.75, t)), min(.3, zw - top(-1.0, t))
+        b.key(f, at=(-1.75, -8.3, zb), face=PI - .45, rR=(.05, .12 + hb, 0), rL=(.25, .12 + hb, 0), bend=(.12, 0, 0), hip=(0, 0, .0), aim=(0, -4, .5), aimw=.9, eyes="wide", brows="worry", mouth="flat")
         put(h, hammer_m(b.fist("R"), (-.25, -.9, .10)), f)
-        w.key(f, at=(-1.00, -8.75, .56), face=PI - .45, rR=(.1, .1, 0), handL=None, rL=(.3, .1, 0), aim=(0, -4, .5), aimw=.9, eyes="wide", brows="worry", mouth="flat")
+        w.key(f, at=(-1.00, -8.75, zw), face=PI - .45, rR=(.1, .1 + 1.6 * hw, 0), handL=None, rL=(.3, .1 + 1.6 * hw, 0), aim=(0, -4, .5), aimw=.9, eyes="wide", brows="worry", mouth="flat")
         u_ = K(t, (0, 0), (d, 1))
         cam_key(c, f, (1.3 - 1.5 * u_, -16.6 + 2.6 * u_, 5.0 - .3 * u_), (-.5 - .4 * u_, -3.5, .9), 25, (0, -6, .8), 0, 1.5 + 22 * k)
     return fr
