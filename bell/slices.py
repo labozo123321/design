@@ -30,8 +30,39 @@ def edges(e, a, b, lo, hi, th):
     return max(lo, i - 4) / 100, min(hi, j + 9) / 100
 
 
+def tighten(x, sr, W, keep=.26, more=.12):
+    """nobody waits this long in a one-minute story: the silences (and only the silences) get shorter, long ones stay the longest"""
+    e = spans(x, sr); q = e < .03 * np.percentile(e, 98)
+    out, src, k = [], [], 0
+    n = len(q)
+    while k < n:
+        j = k
+        while j < n and q[j] == q[k]:
+            j += 1
+        a, b = k * int(.01 * sr), min(len(x), j * int(.01 * sr))
+        want = keep + more * ((j - k) / 100 - keep)
+        if q[k] and (j - k) / 100 > keep + .06:
+            h = int(want / 2 * sr); f = int(.03 * sr)
+            u, v = x[a:a + h].copy(), x[b - h:b].copy()
+            u[-f:] *= np.linspace(1, 0, f); v[:f] *= np.linspace(0, 1, f)
+            out += [u, v]; src += [(a, h), (b - h, h)]
+        else:
+            out.append(x[a:b]); src.append((a, b - a))
+        k = j
+    A = np.cumsum([0] + [m for _, m in src])
+
+    def new(t):
+        for (a, m), o in zip(src, A):
+            if t * sr < a + m:
+                return (o + max(0, t * sr - a)) / sr
+        return A[-1] / sr
+    return np.concatenate(out), [[w, round(new(s), 3), round(new(t), 3)] for w, s, t in W]
+
+
 def main(read, chars, out):
     x, sr = sf.read(read); x = x if x.ndim == 1 else x.mean(1)
+    x, W = tighten(x, sr, json.load(open(read + ".json")))
+    read = out[:-5] + ".wav"; sf.write(read, x, sr, subtype="FLOAT"); json.dump(W, open(read + ".json", "w"))
     heard = [(n, s, e) for w, s, e in json.load(open(read + ".json")) for n in norm(w)]
     lines = [(l[0], [n for w in l[2].split() for n in norm(w)], l[2].split()) for l in LINES if l[1] == "bram"]
     # the reads say the lines in story order, with his two spoken lines in between
