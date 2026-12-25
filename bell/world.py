@@ -145,30 +145,143 @@ def bell(r=1.0, mat=None):
     for s in (-1, 1):
         o = cube((s * .14 * r, 0, .10 * r), (.10 * r, .16 * r, .26 * r), m, .03 * r); o.parent = e
     c = empty("clap", e); c.location = (0, 0, -.2 * r)
-    o = cyl((0, 0, 0), (0, 0, -1.35 * r), .05 * r, metal("#3b3d44"), 12); o.parent = c
-    o = ico((0, 0, -1.42 * r), .15 * r, metal("#3b3d44"), 3); o.parent = c
+    ir = metal("#4a4c54", .5)
+    o = cyl((0, 0, 0), (0, 0, -1.40 * r), .045 * r, ir, 14, r2=.06 * r); o.parent = c
+    o = ico((0, 0, -CLAP_L * r), CLAP_R * r, ir, 4); o.parent = c
     return e, c
 
 
+CLAP_L, CLAP_R = 1.42, .15  # clapper: length to the middle of its ball, and the ball, for a bell of radius 1
+
+
+def clap_stop():
+    """how far the clapper can lean inside the bell before its ball touches bronze: found on the bell's own inside wall"""
+    zi, ri = (-.14, -.2, -.5, -.95, -1.24, -1.50, -1.75), (0, .44, .49, .55, .66, .80, .93)
+    for q in np.linspace(0, 1, 2000):
+        for an in np.linspace(-1.2, 1.2, 25):  # points on the ball, seen from its middle
+            x = CLAP_L * math.sin(q) + CLAP_R * math.cos(an); z = -.2 - CLAP_L * math.cos(q) + CLAP_R * math.sin(an)
+            if z > -1.75 and x > np.interp(-z, [-v for v in zi], ri):
+                return q
+    return .5
+
+
+STOP = clap_stop()
+
+
+class Rig:
+    """a bell hung the way bells are hung: a headstock on two bearings, a wheel on the headstock, the rope off the rim of the wheel.
+    `key(f, a, k, bend)`: a = swing of the bell, k = clapper lean, -1..1 of the way to the wall. Pull the rope and the bell turns: one motion."""
+    Z, R_, W, Y = 4.60, .92, 1.12, 1.24  # axle height, bell radius, wheel radius, wheel plane
+
+    def __init__(self, side=-1, tail=.42):
+        self.side = side
+        e = self.e = empty("headstock"); e.location = (0, 0, self.Z)
+        b, self.c = bell(self.R_, bronze("#c4873a", None, .30)); b.parent = e; b.location = (0, 0, -.30)
+        oak, ir = wood("#6b4427", scale=4), metal("#3a3b42", .5)
+        def on(o):
+            o.parent = e; return o
+        o = on(cube((0, .02, .02), (.40, 2.30, .44), oak, .05))
+        for y in (-.62, -.22, .22, .62):  # straps round the headstock, down to the crown
+            on(cube((0, y, .02), (.44, .075, .48), ir, .015))
+        for s in (-1, 1):
+            on(cube((s * .135, 0, -.20), (.07, .30, .16), ir, .02))
+        on(cyl((0, -1.44, 0), (0, 1.48, 0), .062, ir, 18))
+        g = Group(); W = self.W
+        n = 28
+        for k in range(n):  # the wheel: felloes, a groove between two rims, six spokes
+            a = 2 * PI * k / n
+            for y in (-.062, .062):
+                g.box((W * math.cos(a), y, W * math.sin(a)), (.13, .036, 2 * PI * W / n * 1.03), oak, .008, (0, -a, 0))
+            g.box(((W - .045) * math.cos(a), 0, (W - .045) * math.sin(a)), (.05, .11, 2 * PI * W / n * 1.02), oak, .006, (0, -a, 0))
+        for k in range(3):
+            g.box((0, 0, 0), (2 * W - .10, .085, .095), oak, .014, (0, PI * k / 3 + .26, 0))
+        g.add(cyl((0, -.09, 0), (0, .09, 0), .17, ir, 20))
+        o = g.done("wheel"); o.parent = e; o.location = (0, self.Y, 0)
+        # the rope: round the rim, straight down, through the hands, and a loose tail
+        rp = cloth("#d2b279", 160)
+        self.r = .026
+        cu = bpy.data.curves.new("rope", "CURVE"); cu.dimensions = "3D"; cu.bevel_depth = self.r; cu.bevel_resolution = 5; cu.use_fill_caps = True
+        self.n = 46
+        self.sp = cu.splines.new("POLY"); self.sp.points.add(self.n - 1); self.sp.use_smooth = True
+        cu.materials.append(rp); self.cu = cu
+        self.rope = link(bpy.data.objects.new("rope", cu))
+        self.sally = empty("sally")
+        cl = [cloth(c, 120) for c in ("#a8322c", "#e9dcc0")]
+        for k in range(9):  # the woollen grip, striped so a ringer can find it in the dark
+            z = .34 - .085 * k
+            q = .052 if 0 < k < 8 else .043
+            o = lathe([(q * .86, -.043), (q, -.030), (q, .030), (q * .86, .043)], cl[k % 2], (0, 0, z), 18); o.parent = self.sally
+        self.tail = tail
+
+    def grip(self, z0, a):
+        """where the rope is, and how high a mark on it that hung at z0 has gone"""
+        return Vector((self.side * (self.W + .012), self.Y, z0 - self.side * self.W * a))
+
+    def key(self, f, a, k=0.0, z0=1.45, sway=0.0):
+        e = self.e
+        e.rotation_euler = (0, a, 0); e.keyframe_insert("rotation_euler", frame=f)
+        self.c.rotation_euler = (0, k * STOP, 0); self.c.keyframe_insert("rotation_euler", frame=f)
+        s, W = self.side, self.W + .012
+        h = self.grip(z0, a)
+        P = []
+        for i in range(16):  # on the rim: fixed to the wheel, so it turns with it
+            u = PI * .80 * (1 - i / 15)
+            P.append((s * W * math.cos(u), self.Y, self.Z + W * math.sin(u)))
+        end = h.z - 1.0 - self.tail
+        m = self.n - 16
+        for i in range(m):
+            u = (i + 1) / m
+            z = self.Z + (max(.05, end) - self.Z) * u
+            lo = max(0, (h.z - .45 - z)) if z < h.z - .45 else 0
+            P.append((s * W + sway * lo * lo * .30 + .015 * math.sin(lo * 5), self.Y - .10 * lo * lo * .4, z))
+        for p, q in zip(self.sp.points, P):
+            p.co = (*q, 1); p.keyframe_insert("co", frame=f)
+        self.sally.location = h; self.sally.keyframe_insert("location", frame=f)
+        return h
+
+
+def arch(g, a, b, n, t, mats, place, depth, bev=.035, gap=.012):
+    """an arch of true wedges: n stones between an inner half ellipse (a, b) and one t further out.
+    place(x, y, z) puts a point of it in the world; depth = (y0, y1)"""
+    for k, (u0, u1) in enumerate(arch_cuts(a + t / 2, b + t / 2, n)):
+        q0, q1 = u0 + gap / a, u1 - gap / a
+        pr = [(a * math.cos(q0), b * math.sin(q0)), ((a + t) * math.cos(q0), (b + t) * math.sin(q0)), ((a + t) * math.cos(q1), (b + t) * math.sin(q1)), (a * math.cos(q1), b * math.sin(q1))]
+        v = [place(x, y, z) for y in depth for x, z in pr]
+        c = np.mean(v, 0)
+        o = pyobj("stone", [tuple(np.array(p) - c) for p in v], [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], mats[k % len(mats)])
+        o.location = tuple(c)
+        import bmesh
+        bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(o.data); bm.free()
+        if bev:
+            bevel(o, bev, 2)
+        g.add(o)
+
+
+def arch_cuts(a, b, n):
+    u = np.linspace(0, PI, 2001)
+    s = np.concatenate([[0], np.cumsum(np.hypot(np.diff(a * np.cos(u)), np.diff(b * np.sin(u))))])
+    v = np.interp(np.arange(n + 1) / n * s[-1], s, u)
+    return list(zip(v, v[1:]))
+
+
 def loft(night=True, city=True):
-    """the bell loft: four corner piers, open arches, a plank floor; the bell hangs at z 4.6 and the rope comes down in the middle"""
+    """the bell loft: four corner piers, open arches, a plank floor; the bell hangs from a frame between the walls (Rig)"""
     g = Group()
     st = bricks("#857f88", "#3f3c46", 1.0, w=.62, h=.30)
     H = 5.4
     for i in range(18):
         g.box((-3.15 + .37 * i, 0, -.06), (.355, 6.6, .12), wood(["#6b4a30", "#5d3f28", "#755236"][i % 3], scale=4), .015)
+    g.box((0, 0, -.22), (7.2, 7.2, .18), pbr("#1a1210", 1), 0)
     for a in (-1, 1):
         for b in (-1, 1):
             g.box((a * 3.15, b * 3.15, H / 2), (1.0, 1.0, H), st, .05)
             g.box((a * 3.15, b * 3.15, 2.75), (1.2, 1.2, .22), stone("#a19aa2"), .05)
     for s in (-1, 1):
         for ax in (0, 1):
-            for k in range(9):  # an arch of stones
-                an = PI * (k + .5) / 9
-                x, z = 2.25 * math.cos(an), 2.86 + 1.55 * math.sin(an)
-                c = (x, s * 3.15, z) if ax == 0 else (s * 3.15, x, z)
-                rt = (0, PI / 2 - an, 0) if ax == 0 else (-(PI / 2 - an), 0, 0)
-                g.box(c, (.86, .78, .50) if ax == 0 else (.78, .86, .50), stone("#8d8690", 3.0), .05, rt)
+            sm = [stone(c, 3.0) for c in ("#8d8690", "#847d88", "#969099")]
+            pl = (lambda x, y, z: (x, y, 2.86 + z)) if ax == 0 else (lambda x, y, z: (y, x, 2.86 + z))
+            arch(g, 2.05, 1.42, 13, .50, sm, pl, (s * 3.15 - .43, s * 3.15 + .43))
+            arch(g, 2.14, 1.51, 18, 1.4, [stone("#6f6974", 3.0)], pl, (s * 3.15 - .34, s * 3.15 + .34), 0, 0)
             c, sz = ((0, s * 3.15, 5.05), (5.5, .8, 1.1)) if ax == 0 else ((s * 3.15, 0, 5.05), (.8, 5.5, 1.1))
             g.box(c, sz, st, .03)
             c, sz = ((0, s * 3.2, .42), (5.4, .5, .84)) if ax == 0 else ((s * 3.2, 0, .42), (.5, 5.4, .84))
@@ -176,20 +289,19 @@ def loft(night=True, city=True):
             c, sz = ((0, s * 3.2, .89), (5.5, .66, .14)) if ax == 0 else ((s * 3.2, 0, .89), (.66, 5.5, .14))
             g.box(c, sz, stone("#a19aa2"), .04)
     bm = wood("#4a2f1d", scale=3)
-    g.box((0, 0, 4.86), (7, .42, .42), bm, .04)
+    ir = metal("#3a3b42", .5)
+    for y in (-1.42, 1.46):  # two beams from wall to wall carry the bearings
+        g.box((0, y, Rig.Z - .30), (7, .26, .40), bm, .04)
+        g.box((0, y, Rig.Z - .03), (.44, .22, .16), ir, .03)
+        for s in (-1, 1):
+            g.box((s * .85, y, Rig.Z - .95), (.16, .16, 1.75), bm, .03, (0, s * .85, 0)) if False else None
+            g.box((s * 2.52, y, Rig.Z - .62), (.60, .22, .26), bm, .04)
+    g.box((0, 0, 6.35), (7.4, 7.4, .3), bm, .02)
     for s in (-1, 1):
-        g.box((s * 1.7, 0, 5.3), (.30, 6.6, .34), bm, .04)
-        g.box((s * 1.15, 0, 4.55), (.16, .34, .55), metal("#3a3b42", .5), .03)
-    g.box((0, 0, 5.9), (7.4, 7.4, .3), bm, .02)
+        g.box((0, s * 3.15, 5.9), (7.2, 1.0, .8), st, .03); g.box((s * 3.15, 0, 5.9), (1.0, 7.2, .8), st, .03)
+    for x in (-2.0, 0, 2.0):
+        g.box((x, 0, 6.12), (.26, 6.6, .28), bm, .04)
     g.done("loft")
-    e, c = bell(1.02)
-    e.location = (0, 0, 4.55)
-    rope = cyl((0, 0, 0), (0, 0, -4.0), .034, cloth("#c9a76a", 160), 10)
-    rn = [cyl((0, 0, -3.9 - .02), (0, 0, -3.9 + .10), .062, cloth("#c9a76a", 160), 10)]
-    tuft = cyl((0, 0, -4.14), (0, 0, -3.95), .050, cloth("#8c2f2a", 90), 10)
-    for q in rn + [tuft]:
-        q.parent = rope
-    return e, c, rope
 
 
 def far_city(z=-26, n=70, seed=3, r0=14, r1=70, lit=.9, front=None):
@@ -299,9 +411,10 @@ class Giant:
             x = rng_.uniform(-1, 1)
             root = np.array((x * 6.6, -8.4 + abs(x) * 1.3 + rng_.uniform(-.2, 1.6), rng_.uniform(-3.6, -1.6)))
             ln = rng_.uniform(4, 9.5) * (1 - .35 * abs(x))
-            P.append([root + np.array((x * .6 * u + .35 * math.sin(u * 5 + i), -.8 * math.sin(u * 2.4), -ln * u)) for u in np.linspace(0, 1, 7)])
+            P.append([root + np.array((x * .6 * u + .35 * math.sin(u * 5 + i), -.8 * math.sin(u * 2.4) - 5.0 * u ** .8, -ln * u)) for u in np.linspace(0, 1, 9)])
             R_.append(rng_.uniform(.14, .34))
-        o = strands(P, R_, hair_mat("#33402a", "#7d8a55", .9), 7); o.parent = E["jaw"]
+        o = strands(P, R_, hair_mat("#33402a", "#7d8a55", .9), 7)
+        self.beard = empty("beard", E["head"]); o.parent = self.beard  # it goes down with the jaw but does not swing in under it
         self.dome = dome(9.4)
         self.dome.parent = E["head"]
         self.dome.location = (0, .2, 14.2)
@@ -364,6 +477,7 @@ class Giant:
         E["head"].keyframe_insert("scale", frame=f)
         self.H = Hd
         E["jaw"].rotation_euler = (jaw, 0, 0); E["jaw"].keyframe_insert("rotation_euler", frame=f)
+        self.beard.location = (0, -.4 - 1.2 * math.sin(jaw), 3.6 - 8.2 * math.sin(jaw)); self.beard.keyframe_insert("location", frame=f)
         for q in "RL":
             E["lid" + q].rotation_euler = (0, 0, 0)
             E["lid" + q].location.z = 9.75 + 1.9 * lid

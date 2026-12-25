@@ -336,7 +336,8 @@ def settings(pct=100, spp=3, fps=24, blur=True, bounces=2):
     c.use_denoising, c.denoiser = True, "OPENIMAGEDENOISE"
     c.denoising_prefilter, c.denoising_quality = "ACCURATE", "HIGH"
     c.use_light_tree = False
-    c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces, c.transparent_max_bounces = bounces, bounces, 2, 3, 6
+    c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces, c.transparent_max_bounces = bounces, bounces, 2, 3, 24
+    c.min_transparent_bounces = 24  # never cut a see-through layer short at random: that is speckle
     c.use_fast_gi, c.fast_gi_method, c.ao_bounces_render = True, "REPLACE", 1
     c.caustics_reflective = c.caustics_refractive = False
     c.sample_clamp_indirect, c.sample_clamp_direct = 3, 8

@@ -199,7 +199,7 @@ def scalp(style, seed, n=420):
             if i % 3 == 0:  # the back and the sides hang
                 s = r.choice((-1, 1)); a = r.uniform(-.55, 1)
                 back = r.uniform() < .5
-                root = np.array((r.uniform(-1, 1) * HX, HY + .004, r.uniform(.2, 1) * HZ)) if back else np.array((s * (HX + .004), a * HY, r.uniform(.35, 1) * HZ))
+                root = np.array((r.uniform(-1, 1) * HX, HY + .012, r.uniform(-.45, 1) * HZ)) if back else np.array((s * (HX + .004), a * HY, r.uniform(.35, 1) * HZ))
                 ln = r.uniform(.12, .24)
                 o = np.array((0, .22, 0)) if back else np.array((s * .16, .22, 0))
                 pts = [root + o * ln * u * (1 - .3 * u) + np.array((0, 0, -ln * u ** 1.15)) for u in np.linspace(0, 1, 6)]
@@ -333,10 +333,14 @@ class Toy:
         m = hair_mat(c1, c2)
         P, r = scalp(style, seed, n)
         self.hairs = [self.add("head", strands(P, r, m, seed))]
+        mid = "#%02x%02x%02x" % tuple((p + q) // 2 for p, q in zip(ImageColor(c1), ImageColor(c2)))
         # a cap of the same colour so no skin shows between the roots
-        self.box("head", (0, .006, HZ * .985), (HX * 1.94, HY * 1.90, .055), pbr(c1, .6), .024)
-        if style in ("long", "curl", "swept", "mop"):
-            self.box("head", (0, HY * .985, HZ * .10 if style not in ("swept", "mop") else HZ * .45), (HX * 1.9, .04, HZ * (1.7 if style not in ("swept", "mop") else 1.0)), pbr(c1, .6), .018)
+        self.box("head", (0, .010, HZ * .985), (HX * 1.94, HY * 1.90, .055), pbr(mid, .6), .024)
+        if style in ("long", "curl", "swept", "mop"):  # and down the back and behind the ears, to the nape
+            c_ = pbr(mid, .6)
+            self.box("head", (0, HY * .985, -HZ * .02), (HX * 1.93, .05, HZ * 1.94), c_, .022)
+            for s in (-1, 1):
+                self.box("head", (s * HX * .985, HY * .52, HZ * .10), (.05, HY * .98, HZ * 1.72), c_, .022)
         if beard_:
             P, r = beard(seed + 5, *beard_)
             self.hairs.append(self.add("head", strands(P, r, m, seed + 5)))

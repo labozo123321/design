@@ -2,7 +2,7 @@
    python3 audio.py VOICE.wav OUT.wav
 
 THE SCORE  low strings, horns, a felt piano, big drums, in D minor. Three short repeated notes are his father's: the piano plays them
-           when the boy hears them, the horns when he lifts the hammer, and nobody plays them at the end. The door does.
+           with the bell, the horns when he lifts the hammer, and nobody plays them at the end. The door does.
 SILENCE    after the note, everything stops but the wind."""
 import importlib.util, json, math, os, sys
 import numpy as np
@@ -90,148 +90,121 @@ def pulse(m, a, z, st, pat, chords, v0, v1, gain=1.0):
 
 
 # ------------------------------------------------------------------------------------------ score
+def rings():
+    """every stroke of the bell on screen: (time, how hard, damped by a hand soon after)"""
+    r = []
+    t = EV["s02"]["b"]
+    while t < S0["s04"] - .25:
+        r.append((t, 1.0, 1.5)); t += 1.2
+    r += [(EV["s04"]["three"] + .62 * k, .85, .95) for k in range(3)]
+    q = S0["s07"] - .42 + 2.1 / 4  # the boy's rope, then the man's: a quarter and three quarters of the way through each swing
+    r += [(t, .7, 1.3) for t in (q, q + 1.05) if S0["s07"] < t < S0["s07b"] - .05]
+    q = S0["s07b"] - .42 + .6
+    r += [(t, .9, 1.7) for t in (q, q + 1.2) if S0["s07b"] <= t < S0["s09"] - .1]
+    return r
+
+
 def score():
     m = bus()
-    # 1. the city, and what is under it
-    a, b = .15, s_("n2") - .1
-    strings(m, [(a, (38, 45, 50, 57, 62)), (s_("n1") + 1.1, (34, 46, 50, 58, 62))], b, lambda T: .18 + .34 * smooth(a, b, T), 1.0)
-    choir(m, (50, 57, 62, 65), a, b + .3, .55, 1.6, .6)
-    put(m, drum(.9, 38, 1.1, 1), S0["s01"] + 1.7, .8)
+    # the city, and what is under it
+    a, b = .05, s_("n2") - .1
+    strings(m, [(a, (38, 45, 50, 57, 62)), (s_("n1") + 1.0, (34, 46, 50, 58, 62))], b, lambda T: .24 + .36 * smooth(a, b, T), 1.0)
+    choir(m, (50, 57, 62, 65), a, b + .3, .60, .9, .6)
+    put(m, drum(1.0, 38, 1.1, 1), .10, .9); put(m, drum(.8, 38, 1.1, 2), s_("n1") + 1.0, .8)
     # the family: a piano figure that never quite finishes
-    st = .30
+    st = .29
     ch = [(50, 57, 62, 65), (46, 58, 62, 65), (41, 57, 60, 65), (48, 55, 60, 64)]
-    a, z = s_("n2") - .1, EV["s04"]["three"] - 1.15
+    a, z = s_("n2") - .1, EV["s04"]["three"] - .1
     for i in range(int((z - a) / st)):
-        c = ch[(i // 8) % 4]
-        key(m, a + i * st, (c[0], c[2], c[3], c[1], c[2], c[3], c[1], c[2])[i % 8], .28 + .08 * (i % 8 == 0), .8, .8)
-    strings(m, [(a + 8 * st * k, (ch[k % 4][0] - 12, ch[k % 4][0], ch[k % 4][1], ch[k % 4][2], ch[k % 4][3])) for k in range(int((z - a) / (8 * st)) + 1)], z + .2, lambda T: .16 + .26 * smooth(a, z, T), .95)
-    # his three
-    t3 = EV["s04"]["three"] - .74
-    three(t3, .62, lambda t, k: (key(m, t, 74, .42, 1.6), key(m, t, 62, .34, 1.6, .7)))
-    strings(m, [(t3 + 1.6, (31, 43, 50, 58, 62)), (S0["s05"] + .1, (29, 41, 48, 57, 60)), (s_("n5") + 1.3, (33, 45, 49, 57, 61))], S0["s06"] + .1, lambda T: .30 - .14 * smooth(S0["s05"], S0["s06"], T), .95)
-    key(m, S0["s05"] + .3, 69, .30, 2.6); key(m, S0["s05"] + 1.3, 65, .28, 2.8)
-    # the boy on the step: one hand on the piano
-    three(S0["s06"] + .15, .62, lambda t, k: key(m, t, 74, (.26, .22, .16)[k], 1.8))
-    solo(m, [(S0["s06"] + 1.9, 57), (S0["s07"] + .1, 58), (S0["s07"] + 1.2, 57), (S0["s07"] + 2.3, 53)], S0["s08"] - .1, lambda T: .20 + .34 * smooth(S0["s06"] + 1.8, S0["s07"] + 1.8, T), 1.0)
-    strings(m, [(S0["s07"] + .1, (34, 46, 53, 58, 62)), (S0["s07"] + 1.9, (33, 45, 52, 57, 61))], S0["s08"] - .05, lambda T: .14 + .36 * smooth(S0["s07"], S0["s07"] + 1.6, T), .95)
-    # 2. thanks: plucked, dry
-    z = EV["s08"]["hit"]
-    for i, n in enumerate((38, 50, 53, 57, 36, 48, 52, 55, 34, 46, 50, 53)):
-        t = S0["s08"] + .05 + i * .235
-        if t < z - .1:
-            put(m, pizz(n, .8 if i % 4 == 0 else .55, i), t, .60, -.2 + (n - 40) / 50)
-    put(m, pizz(45, .8), z + 1.1, .5); put(m, pizz(38, .8), z + 1.35, .55)
-    # what it cost him: the same figure, slower
-    st = .42
-    a, z = S0["s09"] + .1, S0["s12"] - .25
-    c4 = [(46, 58, 62, 65), (41, 57, 60, 65), (43, 58, 62, 67), (45, 57, 61, 64)]
-    for i in range(int((z - a) / st)):
-        c = c4[(i // 6) % 4]
-        key(m, a + i * st, (c[0], c[1], c[3], c[2], c[1], c[2])[i % 6], .24 + .06 * (i % 6 == 0), 1.1, .72)
-    strings(m, [(s_("r1") - .1, (None, 46, 53, 58, None)), (s_("b1"), (None, 43, 50, 58, None)), (e_("b1") + .1, (33, 45, 52, 57, 61))], z + .2, lambda T: .10 + .22 * smooth(s_("r1"), z, T), .9)
-    # 3. the king: a small, very pleased march
-    a, z = S0["s12"], s_("b2") - .2
+        c = ch[(i // 6) % 4]
+        key(m, a + i * st, (c[0], c[2], c[3], c[1], c[2], c[3])[i % 6], .30 + .08 * (i % 6 == 0), .8, .85)
+    strings(m, [(a + 6 * st * k, (ch[k % 4][0] - 12, ch[k % 4][0], ch[k % 4][1], ch[k % 4][2], ch[k % 4][3])) for k in range(int((z - a) / (6 * st)) + 1)], z + .3, lambda T: .20 + .28 * smooth(a, z, T), .95)
+    # his three, with the bell
+    t3 = EV["s04"]["three"]
+    three(t3, .62, lambda t, k: (key(m, t, 74, .40, 1.6), key(m, t, 62, .32, 1.6, .7)))
+    # down the stair
+    a, z = S0["s05"], S0["s07"]
+    strings(m, [(a - .3, (31, 43, 50, 58, 62)), (a + 1.6, (29, 41, 48, 57, 60)), (S0["s06"] + .1, (33, 45, 49, 57, 61))], z + .05, lambda T: .36 - .12 * smooth(a, z, T), .95)
+    key(m, a + .3, 69, .30, 2.6); key(m, a + 1.3, 65, .28, 2.8); three(S0["s06"] + .20, .55, lambda t, k: key(m, t, 74, (.24, .20, .14)[k], 1.6))
+    # the same rope
+    a, z = S0["s07"] - .05, S0["s12"] - .1
+    solo(m, [(a, 57), (S0["s07b"], 58), (S0["s09"], 57), (S0["s09"] + 1.3, 53)], z, lambda T: .30 + .30 * smooth(a, S0["s09"], T) - .22 * smooth(S0["s09"] + 1.2, z, T), 1.0)
+    strings(m, [(a, (34, 46, 53, 58, 62)), (S0["s09"] - .1, (31, 43, 50, 58, 62)), (S0["s09"] + 1.5, (33, 45, 52, 57, 61))], z, lambda T: .24 + .20 * smooth(a, S0["s09"], T) - .16 * smooth(S0["s09"] + .4, z, T), .95)
+    for i in range(int((z - S0["s09"]) / .42)):
+        c = ((43, 58, 62, 67), (45, 57, 61, 64))[(i // 5) % 2]
+        key(m, S0["s09"] + i * .42, c[(0, 1, 3, 2, 1)[i % 5]], .24, 1.1, .72)
+    # the king: a small, very pleased march
+    a, z = S0["s12"], s_("k1") - .12
     st = 60 / 116 / 2
     for i in range(int((z - a) / st)):
         c = ((43, 59, 62, 67), (38, 57, 60, 66), (40, 59, 64, 67), (36, 60, 64, 67))[(i // 8) % 4]
-        put(m, pizz(c[0] if i % 4 == 0 else c[1 + i % 3], .8 if i % 4 == 0 else .5, i), a + i * st, .50, .2)
+        put(m, pizz(c[0] if i % 4 == 0 else c[1 + i % 3], .8 if i % 4 == 0 else .5, i), a + i * st, .55, .2)
         if i % 8 == 0:
             put(m, drum(.35, 72, .2, 2), a + i * st, .5)
-    if S0["s13"] - a > 1:
-        brass(m, [(a, (67, 62)), (a + 2 * st, (71, 67)), (a + 4 * st, (74, 71))], a + 7.5 * st, lambda T: .30 * np.ones_like(T), .55)
-    # "Him." and it goes cold
-    strings(m, [(s_("b2") + .1, (38, 45, None, None, None)), (e_("b2") - .3, (34, 46, 50, 58, None))], S0["s15"] + .1, lambda T: .22 + .2 * smooth(s_("b2"), e_("b2"), T), 1.0)
     # the fire
-    t = S0["s16"]
-    put(m, drum(1.0, 40, 1.0, 4), t, .9)
-    brass(m, [(t, (38, 45, 50)), (t + 1.5, (34, 46, 53)), (t + 2.6, (33, 45, 49))], S0["s17a"], lambda T: .50 + .22 * smooth(t, S0["s17a"], T), .85)
-    strings(m, [(t, (38, 50, 57, 62, 65)), (t + 1.5, (34, 46, 58, 62, 65)), (t + 2.6, (33, 45, 57, 61, 64))], S0["s17a"] + .3, lambda T: .60 * (1 - .8 * smooth(S0["s17a"] - .2, S0["s17a"] + .3, T)), .9)
-    # 4. three quiet nights. almost happy, which is how you know
-    t = S0["s17a"] + .3
-    put(m, la.pad_chord((38, 45), S0["s18"] - t, 240, 3, att=1.0, rel=.6), t, .40)
-    key(m, S0["s17b"] + .5, 62, .20, 2.4)
-    st = .40
-    a, z = S0["s18"] - .1, S0["s21"] - .35
+    t, z = S0["s16"], S0["s20"]
+    put(m, drum(1.0, 40, 1.0, 4), t, 1.0)
+    brass(m, [(t, (38, 45, 50)), (t + .75, (34, 46, 53))], z + .02, lambda T: .56 + .22 * smooth(t, z, T), .9)
+    strings(m, [(t, (38, 50, 57, 62, 65)), (t + .75, (34, 46, 58, 62, 65))], z + .15, lambda T: .62 * (1 - .8 * smooth(z - .15, z + .12, T)), .9)
+    # dinner
+    st = .36
+    a, z = S0["s20"] + .05, S0["s21"] - .15
     c4 = [(41, 57, 60, 65), (46, 58, 62, 65), (43, 58, 62, 67), (48, 55, 64, 67)]
     for i in range(int((z - a) / st)):
         c = c4[(i // 6) % 4]
-        key(m, a + i * st, (c[0], c[1], c[2], c[3], c[2], c[1])[i % 6], .27 + .06 * (i % 6 == 0), 1.0, .85)
-    strings(m, [(a + 6 * st * k, (c4[k % 4][0] - 12, c4[k % 4][0], *c4[k % 4][1:])) for k in range(int((z - a) / (6 * st)) + 1)], z - .02, lambda T: .15 + .16 * smooth(a, z, T), .95)
-    # the breath
-    br = EV["s21"]["br"]
-    put(m, la.pad_chord((26, 38), S0["s22"] - br + .6, 220, 3, att=1.8, rel=.6), br - .3, .75)
-    put(m, da.reverse_swell(1.6, (50, 53, 56, 62)), br + 1.7, .20)
-    # 5. he gets up
-    up = EV["s23"]["up"]
-    a = S0["s22"]
-    ostinato(m, a, up - .05, .16, [(38, 45, 50), (38, 46, 50), (34, 46, 53)], .35, .75, 1, 1.0)
-    pulse(m, a, up - .1, .32, (1, .45, .6, .45), None, .5, .8, .8)
+        key(m, a + i * st, (c[0], c[1], c[2], c[3], c[2], c[1])[i % 6], .30 + .06 * (i % 6 == 0), 1.0, .88)
+    strings(m, [(a + 6 * st * k, (c4[k % 4][0] - 12, c4[k % 4][0], *c4[k % 4][1:])) for k in range(int((z - a) / (6 * st)) + 1)], z, lambda T: .18 + .18 * smooth(a, z, T), .95)
+    # the breath, and he gets up
+    br, up = EV["s21"]["br"], EV["s23"]["up"]
+    put(m, la.pad_chord((26, 38), up - br + .4, 220, 3, att=.5, rel=.4), br - .1, .85)
+    put(m, da.reverse_swell(1.1, (50, 53, 56, 62)), up - 1.1, .30)
+    a, z = up, S0["s25"]
     for k, (n0, n1) in enumerate(((26, 27), (38, 39))):
-        put(m, horn([(up, n0), (up + 1.4, n1)], S0["s25"] - .05, lambda T: .72 + .28 * smooth(up, up + 1.2, T), 5 + k)[1], up, 1.0, (-.2, .2)[k])
-    brass(m, [(up, (50, 57, 62)), (up + .95, (51, 58, 63)), (S0["s24"] - .05, (53, 60, 65)), (S0["s24"] + .8, (50, 57, 65))], S0["s25"] - .02, lambda T: .55 + .40 * smooth(up, S0["s24"], T), .95)
-    choir(m, (62, 65, 69, 74), up + .3, S0["s25"] + .1, .75, .8, .4)
-    for t, v in ((up, 1.0), (up + .95, .9), (S0["s24"] - .05, 1.2), (S0["s24"] + .8, 1.0)):
-        put(m, drum(v, 38, 1.0, int(t)), t, 1.0)
-    # everyone runs: funny for four seconds
+        put(m, horn([(up, n0), (up + 1.1, n1)], z - .02, lambda T: .74 + .26 * smooth(up, up + 1.0, T), 5 + k)[1], up, 1.0, (-.2, .2)[k])
+    brass(m, [(up, (50, 57, 62)), (up + .8, (51, 58, 63)), (up + 1.6, (53, 60, 65))], z - .02, lambda T: .60 + .38 * smooth(up, z, T), .95)
+    choir(m, (62, 65, 69, 74), up + .1, z + .1, .80, .5, .4)
+    for t, v in ((up, 1.2), (up + .8, 1.0), (up + 1.6, 1.0)):
+        if t < z - .2:
+            put(m, drum(v, 38, 1.0, int(t)), t, 1.0)
+    # everybody runs; and one man does not
     a, z = S0["s25"], S0["s26"]
     st = .135
     for i in range(int((z - a) / st)):
         c = ((38, 45, 50), (39, 46, 51), (38, 45, 53), (37, 45, 52))[(i // 6) % 4]
-        put(m, spic(c[i % 3], .75 if i % 3 == 0 else .5, i), a + i * st, .95, -.2 + .2 * (i % 3))
+        put(m, spic(c[i % 3], .8 if i % 3 == 0 else .5, i), a + i * st, 1.0, -.2 + .2 * (i % 3))
         if i % 3 == 0:
-            put(m, drum(.6, 66, .22, i % 3), a + i * st, .7)
-    # not him: it slows round him, and the horns find the three
-    a, z = S0["s26"], S0["s27"]
-    strings(m, [(a, (38, 45, 50, 57, None)), (s_("n18") + 1.6, (34, 46, 53, 58, 62)), (z - 1.0, (36, 48, 55, 60, 64))], z + .1, lambda T: .22 + .50 * smooth(a, z, T), 1.0)
-    t = min(z - 2.0, e_("n18") + .15)
-    three(z - 1.55, .46, lambda t, k: (put(m, horn([(t, 62)], t + .34, lambda T: (.55 + .12 * k) * np.ones_like(T), k)[1], t, .9, -.1), put(m, drum(.7 + .1 * k, 50, .5, k), t, .8)))
-    # the run: everything
-    a, z = S0["s27"], S0["s29"]
-    st = .152
-    chs = [(38, 45, 50), (38, 45, 53), (34, 46, 50), (34, 46, 53), (41, 48, 53), (41, 48, 57), (36, 48, 52), (36, 48, 55)]
-    ostinato(m, a, z, st, chs, .72, 1.0, 1, 1.25)
-    pulse(m, a, z, st * 2, (1, .4, .55, .4, .95, .4, .7, .6), None, .8, 1.15, .95)
-    q = (z - a) / 4
-    brass(m, [(a, (50, 57, 62)), (a + q, (46, 58, 65)), (a + 2 * q, (53, 60, 69)), (a + 3 * q, (48, 60, 67))], z - .03, lambda T: .62 + .30 * smooth(a, z, T), 1.0)
-    strings(m, [(a, (26, 38, 50, 62, 65)), (a + q, (34, 46, 53, 62, 70)), (a + 2 * q, (29, 41, 53, 65, 69)), (a + 3 * q, (36, 48, 55, 64, 72))], z, lambda T: .62 + .22 * smooth(a, z, T), 1.0)
+            put(m, drum(.65, 66, .22, i % 3), a + i * st, .75)
+    a, z = S0["s26"], S0["s29"]
+    strings(m, [(a, (38, 45, 50, 57, None)), ((a + z) / 2, (34, 46, 53, 58, 62))], z + .05, lambda T: .28 + .40 * smooth(a, z, T), 1.0)
+    three(z - .95, .32, lambda t, k: (put(m, horn([(t, 62)], t + .24, lambda T: (.6 + .12 * k) * np.ones_like(T), k)[1], t, .85, -.1), put(m, drum(.7 + .1 * k, 50, .4, k), t, .8)))
     # the lift
     a, z = S0["s29"], HIT
-    ostinato(m, a, z - .12, .152, [(33, 45, 52), (33, 45, 49), (33, 45, 57)], .5, 1.0, 1, .9)
-    strings(m, [(a, (33, 45, 52, 57, 61)), ((a + z) / 2, (33, 45, 57, 64, 69))], z - .02, lambda T: .30 + .70 * smooth(a, z, T) ** 1.4, 1.0)
-    brass(m, [(a + .2, (45, 52, 57)), ((a + z) / 2, (45, 57, 64))], z - .03, lambda T: .30 + .68 * smooth(a, z, T) ** 1.5, .95)
-    put(m, da.reverse_swell(1.8, (57, 61, 64, 69)), z - 1.8, .34)
-    # and nothing at all, until somebody says something
-    # 6. his voice: held low, like the breath of a room
-    a, z = s_("g1") + .4, S0["s37"]
-    strings(m, [(a, (38, 45, None, None, None)), (s_("g2") - .1, (34, 46, 50, 58, None)), (S0["s34c"], (31, 43, 50, 58, 62)), (s_("g3") - .2, (33, 45, 52, 57, 60)), (e_("g3") + .2, (38, 45, 50, None, None))], z + .2, lambda T: .12 + .22 * smooth(a, S0["s34c"], T) - .14 * smooth(e_("g3"), z, T), 1.0)
-    three(e_("g2") + .15, .62, lambda t, k: key(m, t, 74, .20 - .03 * k, 1.8))
-    # the door
-    t = S0["s37"] + .5
-    put(m, da.reverse_swell(1.5, (38, 45, 51, 56)), t - .1, .22)
-    put(m, la.pad_chord((26, 38, 39), S0["s38"] - t, 300, 3, att=1.2, rel=.6), t, .85)
-    choir(m, (50, 51, 57, 62), t + .4, S0["s38"] + .1, .60, 1.4, .5)
-    # what the bell was for. the theme, at last, all of it
-    a, z = S0["s38"] - .05, s_("n23") - .25
-    q = (z - a) / 5
-    seq = [(a, (46, 34, 58, 62, 65)), (a + q, (41, 29, 57, 60, 65)), (a + 2 * q, (43, 31, 58, 62, 70)), (a + 3 * q, (45, 33, 57, 64, 69)), (a + 4 * q, (38, 26, 57, 62, 66))]
-    strings(m, [(t, (c[1], c[0], c[2], c[3], c[4])) for t, c in seq], z + .3, lambda T: .30 + .40 * smooth(a, a + 3 * q, T) - .40 * smooth(a + 4 * q, z, T), 1.05)
-    st = q / 6
-    for i in range(int((z - a) / st)):
-        c = seq[min(4, i // 6)][1]
-        key(m, a + i * st, (c[0], c[2], c[3], c[4], c[3], c[2])[i % 6], .30 + .06 * (i % 6 == 0), 1.0, .85)
-    solo(m, [(a + .1, 65), (a + q, 69), (a + 2 * q, 70), (a + 2.6 * q, 67), (a + 3 * q, 69), (a + 4 * q, 66)], z, lambda T: .30 + .30 * smooth(a, a + 2.4 * q, T) - .3 * smooth(a + 4.2 * q, z, T), .95)
-    choir(m, (62, 65, 70, 74), a + 1.6 * q, z - .1, .50, 1.4, 1.0)
-    # the door again. no music under the knocks
-    put(m, la.pad_chord((26, 33), KNOCK[0] - S0["s39"] - .2, 200, 3, att=1.0, rel=.4), S0["s39"], .55)
+    ostinato(m, a, z - .10, .135, [(33, 45, 52), (33, 45, 49), (33, 45, 57)], .6, 1.0, 1, 1.0)
+    strings(m, [(a, (33, 45, 52, 57, 61)), ((a + z) / 2, (33, 45, 57, 64, 69))], z - .02, lambda T: .40 + .60 * smooth(a, z, T) ** 1.3, 1.0)
+    brass(m, [(a, (45, 52, 57)), ((a + z) / 2, (45, 57, 64))], z - .03, lambda T: .40 + .58 * smooth(a, z, T) ** 1.4, .95)
+    put(m, da.reverse_swell(1.4, (57, 61, 64, 69)), z - 1.4, .36)
+    # and nothing at all, until somebody says something. his voice: held low, like the breath of a room
+    a, z = s_("g1") + .3, S0["s38"]
+    strings(m, [(a, (38, 45, None, None, None)), (s_("g2") - .1, (34, 46, 50, 58, None)), (s_("g2") + (e_("g2") - s_("g2")) * .6, (33, 45, 52, 57, 60))], z + .1, lambda T: .16 + .20 * smooth(a, e_("g2"), T), 1.0)
+    three(e_("g2") - .05, .40, lambda t, k: key(m, t, 74, .18 - .03 * k, 1.8))
+    # what he was doing down there. the theme, at last
+    a, z = S0["s38"], S0["s39"]
+    h = EV["s38"]["hold"]
+    put(m, drum(1.0, 36, 1.2, 3), a + .02, .8); put(m, drum(1.2, 36, 1.2, 4), h, 1.0)
+    strings(m, [(a, (46, 34, 58, 62, 65)), (h, (43, 31, 58, 62, 70)), ((h + z) / 2, (45, 33, 57, 64, 69))], z + .1, lambda T: .40 + .42 * smooth(a, h + .3, T) - .35 * smooth(z - .7, z, T), 1.05)
+    brass(m, [(h, (43, 50, 58)), ((h + z) / 2, (45, 52, 57))], z - .1, lambda T: .50 + .10 * np.sin((T - h) * 2) - .35 * smooth(z - .7, z - .1, T), .8)
+    choir(m, (62, 65, 70, 74), a + .1, z, .60, .7, .5)
+    # the other side. no music under the knocks
+    put(m, la.pad_chord((26, 33), max(.8, KNOCK[0] - S0["s39"] - .15), 200, 3, att=.6, rel=.3), S0["s39"], .60)
     # he knows that hand
-    t = S0["s40"] + .1
-    strings(m, [(t, (None, 50, None, None, None)), (s_("n24") + .1, (34, 46, 53, 58, None)), (e_("n24") - .1, (34, 46, 53, 62, 65))], S0["end"] - .05, lambda T: .10 + .55 * smooth(t, S0["end"], T) ** 1.4, 1.0)
-    put(m, da.reverse_swell(1.4, (46, 58, 62, 65)), S0["end"] - 1.35, .26)
+    t = S0["s40"] + .05
+    strings(m, [(t, (None, 50, None, None, None)), (s_("n14") + .1, (34, 46, 53, 58, None)), (e_("n14") - .1, (34, 46, 53, 62, 65))], S0["end"] - .05, lambda T: .14 + .55 * smooth(t, S0["end"], T) ** 1.4, 1.0)
+    put(m, da.reverse_swell(1.2, (46, 58, 62, 65)), S0["end"] - 1.15, .26)
     # the card
     t = S0["end"] + .04
     put(m, drum(1.1, 38, 1.2, 7), t, 1.0)
-    strings(m, [(t, (26, 38, 57, 62, 65)), (t + 1.7, (34, 46, 58, 62, 65)), (t + 2.8, (38, 50, 57, 62, 69))], DUR + .4, lambda T: .60 * (1 - .75 * smooth(t + 1.8, DUR + .2, T)), 1.0)
-    brass(m, [(t, (38, 50, 57)), (t + 1.7, (34, 53, 58))], t + 3.0, lambda T: .62 * (1 - .8 * smooth(t + .6, t + 2.8, T)), .9)
+    strings(m, [(t, (26, 38, 57, 62, 65)), (t + 1.3, (34, 46, 58, 62, 65)), (t + 2.2, (38, 50, 57, 62, 69))], DUR + .4, lambda T: .60 * (1 - .75 * smooth(t + 1.6, DUR + .2, T)), 1.0)
+    brass(m, [(t, (38, 50, 57)), (t + 1.3, (34, 53, 58))], min(DUR, t + 2.6), lambda T: .62 * (1 - .8 * smooth(t + .5, t + 2.4, T)), .9)
     out = m.copy()
     wet = g.verb(m[: N + PAD].copy(), "lift_hall", 1.0)
     k = min(len(out), len(wet))
@@ -293,127 +266,84 @@ def sounds():
     wind = lambda sec, k, lo=160, hi=900: la.noise_bed(sec, lo, hi, k)
     room = lambda sec, k: g.room_tone(sec, "night" if k % 2 else "first", k)
     cloth = lambda t, sec=.45, gain=1.0, k=1: put(s, g.cloth(sec, "cotton", k), t, 1.3 * gain)
-    # 1. over the city, and down through the ground
-    bed(wind(S0["s02"] + 1, 1), 0, S0["s02"], .10); put(s, bell(196, 5, .5, 2.2), .15, .22, .3)
-    bed(rumble(S0["s02"] + 1, 1), .9, S0["s02"], .30, f=.8)
-    for k in range(2):  # he breathes
-        put(s, whoosh(1.7, k, 60, 420), 1.0 + 1.55 * k, .22 - .05 * k)
-    strikes = [(EV["s02"]["b"] + 1.2 * k, 130.8, 1.0) for k in range(4) if EV["s02"]["b"] + 1.2 * k < S0["s03a"] - .15]
-    strikes += [(S0[k] + 1.05, 130.8, .9) for k in ("s03a", "s03b", "s03c")]
-    strikes += [(EV["s04"]["three"] - .74 + .62 * k, 130.8, .8) for k in range(3)]
-    strikes += [(S0["s07"] + .825 + .95 * k, 130.8, .8) for k in range(3)]
-    for i, (t, f, v) in enumerate(strikes):
-        x = bell(f, 3.4, .9, 1.25 if S0["s04"] < t < S0["s05"] else 1.7, i % 3)
-        put(s, x, t, .62 * v); put(s, drum(.5, 66, .2, 1), t, .3)
-        put(s, g.creak(.4, 120, 190, i), t - .5, .16, .3)
-    bed(wind(S0["s08"] - S0["s02"] + 1, 2), S0["s02"], S0["s08"], .07)
-    for i in range(8):  # down the stair
-        put(s, lp(lv.thud(i), 1500 - 120 * i, 1), S0["s05"] + .25 + .46 * i, .34 * .86 ** i, -.2 + .1 * (i % 4))
-    bed(g.birds(LEN["s06"] + 1, .6, 5), S0["s06"], S0["s07"], .7, f=.3)
-    # 2. the street, the boot
-    a, z = S0["s08"], S0["s09"]
-    bed(wind(z - a + 1, 3), a, z, .06); put(s, lv.steps(EV["s08"]["hit"] - a, 1.9, 2), a, .38)
-    put(s, g.creak(.3, 420, 560, 3), EV["s08"]["hit"] - .75, .22, .6)
-    put(s, whoosh(.42, 5, 500, 3200), EV["s08"]["hit"] - .40, .42, .3)
-    put(s, lv.thud(4), EV["s08"]["hit"], .95); put(s, drum(.5, 120, .10, 2), EV["s08"]["hit"], .6)
-    put(s, lv.thud(6), EV["s08"]["hit"] + .74, .45, -.4); put(s, lv.thud(7), EV["s08"]["hit"] + .92, .2, -.45)
+    # over the city, and down through the ground
+    bed(wind(S0["s02"] + 1, 1), 0, S0["s02"], .10); bed(rumble(S0["s02"] + 1, 1), .5, S0["s02"], .32, f=.6)
+    put(s, whoosh(1.5, 3, 80, 700), .45, .30)
+    put(s, whoosh(1.7, 1, 60, 420), 1.3, .22)  # he breathes
+    for i, (t, v, tau) in enumerate(rings()):
+        put(s, bell(130.8, 3.4, .95, tau, i % 3), t, .66 * v); put(s, drum(.5, 66, .2, 1), t, .3)
+        put(s, g.creak(.4, 120, 190, i), t - .5, .20, .3)
+    bed(wind(S0["s09"] - S0["s02"] + 1, 2), S0["s02"], S0["s09"], .07)
+    for i in range(6):  # down the stair
+        t = S0["s05"] + 1.0 + .31 * i
+        if t < S0["s06"] + .4:
+            put(s, lp(lv.thud(i), 1500 - 150 * i, 1), t, .40 * .86 ** i, -.2 + .1 * (i % 4))
+    put(s, da.clank(3, .3), S0["s05"] + .75, .08, .3)
+    bed(g.birds(LEN["s06"] + 1, .6, 5), S0["s06"], S0["s07"], .6, f=.3)
     # home
     a, z = S0["s09"], S0["s12"]
     bed(fire(z - a + 1, 1), a, z, .13, .3); bed(room(z - a + 1, 3), a, z, 1.0)
-    put(s, lp(bell(130.8, 4, .2, 1.8, 1), 700, 1), S0["s09"] + 1.0, .30, -.5)
-    cloth(S0["s10"] + .1, .4, .8, 3); cloth(S0["s11"] + .1, .5, .6, 4)
-    # 3. the hall
+    put(s, lp(bell(130.8, 4, .2, 1.8, 1), 700, 1), a + .75, .34, -.5)  # his bell, from her table
+    # the hall
     a, z = S0["s12"], S0["s16"]
-    bed(room(z - a + 1, 7), a, z, 1.5); cloth(S0["s13"] + .4, .5, .6, 5); cloth(S0["s15"] + .3, .4, .8, 6)
+    bed(room(z - a + 1, 7), a, z, 1.5); cloth(S0["s13"] + .3, .5, .6, 5); cloth(s_("k1") - .1, .3, .9, 6)
     # the fire
-    a, z = S0["s16"], S0["s17a"]
-    bed(fire(z - a + 1, 3), a, z, .55, f=.05); bed(rumble(z - a + 1, 3, 40, 180), a, z, .26)
-    for i in range(9):
-        put(s, da.clank(i, .4), a + .2 + i * .31, .10, .2)
-    put(s, lp(bell(98, 3, 1.0, .8, 5), 2400, 1), a + .25, .36)
-    # 4. three nights
-    a, z = S0["s17a"], S0["s18"]
-    bed(g.crickets(z - a + 1, 2) if hasattr(g, "crickets") else room(z - a + 1, 1), a, z, .8, f=.3); bed(wind(z - a + 1, 5), a, z, .05)
-    for i in range(int(LEN["s17b"] * 2.4)):
-        put(s, lp(lv.thud(i), 900, 1), S0["s17b"] + .1 + i * .419, .13, .1)
-    a, z = S0["s18"], S0["s21"]
+    a, z = S0["s16"], S0["s20"]
+    bed(fire(z - a + 1, 3), a, z, .60, f=.05); bed(rumble(z - a + 1, 3, 40, 180), a, z, .30)
+    for i in range(6):
+        put(s, da.clank(i, .4), a + .1 + i * .26, .12, .2)
+    x = lp(bell(98, 3, 1.0, .9, 5), 2400, 1); T_ = ta(len(x) / SR)  # its last note, sinking
+    n_ = np.interp(T_ * (1 - .05 * T_), T_, np.arange(len(x)))
+    put(s, np.stack([np.interp(n_, np.arange(len(x)), x[:, c]) for c in (0, 1)], 1), a + .12, .50)
+    a, z = S0["s20"], S0["s21"]
     bed(fire(z - a + 1, 6), a, z, .15, .4); bed(room(z - a + 1, 5), a, z, 1.0)
-    for i, t in enumerate((a + .5, a + 1.5, a + 2.7, S0["s20"] + .5)):
+    for i, t in enumerate((a + .4, a + 1.6, a + 2.9)):
         put(s, g.metal([(1900, .04, .6), (3100, .03, .4)], i), t, .10, .3 * (-1) ** i)
-    # the ground
-    br = EV["s21"]["br"]
-    a, z = S0["s21"], S0["s22"]
-    bed(wind(z - a + 1, 7), a, z, .06)
-    x = rumble(z - br + 1.4, 5); e = np.interp(np.arange(len(x)) / SR, [0, 1.6, 2.1, 3.2, z - br + 1.4], [0, 1, .9, .35, .3])
-    put(s, x * e, br, .95); put(s, whoosh(2.4, 9, 45, 330), br, .85)
-    bed(rocks(2.6, 26, 3) * .5, br + .1, br + 2.7, .55, f=.4)
-    for i in range(7):
-        put(s, da.clank(20 + i, .3), br + .4 + i * .17, .07, .5 * (-1) ** i)
-    for i in range(12):  # the birds are first to leave
-        put(s, whoosh(.10, 20 + i, 900, 3800), br + .3 + i * .085, .16, -.5 + .09 * i)
-    # 5. he stands
-    a, z, up = S0["s22"], S0["s25"], EV["s23"]["up"]
-    bed(rumble(z - a + 1, 7), a, up, .40); put(s, lv.steps(1.4, 3.6, 4), a + 1.45, .34, .2)
-    bed(rumble(z - up + 1, 8), up - .1, z, 1.25, f=.2); bed(rocks(z - up + .5, 42, 5, (90, 520)), up, z, .85, f=.2)
-    for t, v in ((up, 1.0), (up + .5, .7), (up + 1.1, .8), (S0["s24"], 1.0), (S0["s24"] + .75, .8)):
+    # the ground, and him
+    br, up = EV["s21"]["br"], EV["s23"]["up"]
+    a, z = S0["s21"], S0["s25"]
+    x = rumble(up - br + .6, 5); e = np.interp(np.arange(len(x)) / SR, [0, up - br, up - br + .6], [0, 1, .5])
+    put(s, x * e, br, .95); put(s, whoosh(up - br + .3, 9, 45, 330), br, .85); bed(rocks(up - br, 26, 3) * .5, br + .1, up, .55, f=.3)
+    for i in range(10):  # the birds are first to leave
+        put(s, whoosh(.10, 20 + i, 900, 3800), br + .2 + i * .075, .16, -.5 + .1 * i)
+    bed(rumble(z - up + 1, 8), up - .1, z, 1.25, f=.15); bed(rocks(z - up + .5, 42, 5, (90, 520)), up, z, .85, f=.15)
+    for t, v in ((up, 1.0), (up + .5, .7), (up + 1.1, .8)):
         put(s, la.boom(int(t * 3) % 7, 34, .8), t, .75 * v)
-    x = _groan(2.8); put(s, x, up + .45, .75); put(s, _groan(1.6, 1.12, 3), S0["s24"] + .1, .60)
+    put(s, _groan(1.9), up + .35, .75)
     # the crowd
-    a, z = S0["s25"], S0["s27"]
+    a, z = S0["s25"], S0["s29"]
     c = la.crowd(z - a + 1, 5, .8)
-    e = np.interp(np.arange(len(c)) / SR, [0, .1, S0["s26"] - a, S0["s26"] - a + 1.0, z - a], [0, 1, 1, .45, .2])
+    e = np.interp(np.arange(len(c)) / SR, [0, .1, S0["s26"] - a, S0["s26"] - a + .8, z - a], [0, 1, 1, .45, .2])
     put(s, c * (e if c.ndim == 1 else e[:, None]), a, .60)
-    for i in range(9):
-        put(s, _yell(i), a + .10 + i * .47, .17 if i < 6 else .08, -.7 + .17 * i)
+    for i in range(5):
+        put(s, _yell(i), a + .08 + i * .42, .17 if i < 3 else .08, -.6 + .3 * i)
     for i in range(4):
-        put(s, lv.steps(LEN["s25"] + 1.5, 4.4 + .3 * i, 10 + i), a + .03 * i, .22, -.6 + .4 * i)
-    bed(rumble(S0["s29"] - a + 1, 9), a, S0["s29"], .55)
-    for k in range(3):
-        put(s, la.boom(k, 38, .6), a + .5 + 1.9 * k, .55)
-    put(s, da.clank(5, .7), s_("n18") + .62, .22); cloth(s_("n18") + .7, .4, 1.0, 9)
-    # the climb
-    a, z = S0["s27"], S0["s28"]
-    put(s, lv.steps(z - a, 5.0, 6), a, .55); bed(rocks(z - a + .3, 16, 9), a, z, .42)
-    for i, (t, k) in enumerate(((.7, 1), (1.25, 2), (1.9, 3), (2.75, 4), (3.4, 5))):
-        if a + t < z:
-            put(s, whoosh(.36, 40 + i, 200, 1500), a + t - .18, .42, (-1) ** i * .6); put(s, lv.thud(k), a + t, .55, (-1) ** i * .6)
-    put(s, whoosh(LEN["s28"] - .1, 50, 180, 1700), z + .10, .75); put(s, lv.thud(9), S0["s29"] - .30, .85); put(s, da.clank(8, .8), S0["s29"] - .28, .25)
+        put(s, lv.steps(LEN["s25"] + 1.2, 4.4 + .3 * i, 10 + i), a + .03 * i, .22, -.6 + .4 * i)
+    bed(rumble(z - a + 1, 9), a, z, .50)
+    put(s, da.clank(5, .7), EV["s26"]["up"] + .30, .22); cloth(EV["s26"]["up"] - .1, .4, 1.0, 9)
     a, z = S0["s29"], HIT
-    bed(wind(z - a + 1, 11, 220, 1500), a, z, .20, f=.3); cloth(a + .5, .6, .8, 14); put(s, whoosh(.55, 60, 260, 3000), HIT - .50, .75)
+    bed(wind(z - a + 1, 11, 220, 1500), a, z, .20, f=.2); cloth(a + .1, .6, .8, 14); put(s, whoosh(.42, 60, 260, 3000), HIT - .38, .80)
     # THE NOTE
     put(s, bell(65.4, 9, 1.15, 5.2, 9), HIT, 1.55); put(s, bell(130.8, 7, .9, 3.4, 8), HIT, .62); put(s, bell(32.7, 7, .3, 5.0, 7), HIT, .70)
     put(s, la.boom(3, 33, 1.5), HIT, 1.25); put(s, whoosh(1.2, 70, 80, 900), HIT + .02, .55)
     # and the quiet after it
-    a, z = HIT + 1.0, S0["s37"]
+    a, z = HIT + 1.0, S0["s38"]
     bed(wind(z - a + 1, 12, 200, 1100), a, z, .12, f=.6)
-    for i in range(10):
-        put(s, rocks(.3, 6, 60 + i) * .5, S0["s31"] + .3 + i * .33, .22 * .9 ** i)
-    put(s, _groan(1.5, .92, 5), S0["s31"] + .7, .28)
-    for t in (S0["s32"] + .1, S0["s35"] + .6):
-        bed(rocks(1.3, 12, int(t), (120, 500)), t, t + 1.3, .26, f=.3)
+    put(s, _groan(1.3, .92, 5), S0["s32"] + .05, .30); bed(rocks(1.3, 12, 3, (120, 500)), S0["s32"], S0["s32"] + 1.3, .26, f=.3)
     # the door
-    a, z = S0["s37"], S0["s38"]
-    bed(wind(z - a + 1, 13), a, z, .10); bed(rumble(z - a + 1, 14, 28, 80), a + .4, z, .50, f=1.0)
+    a, z = S0["s38"], S0["s39"]
+    bed(rumble(z - a + 1, 14, 28, 80), a, z, .60, f=.3); bed(rocks(z - a + 1, 9, 21, (120, 500)), a, z, .30, f=.3)
     t = ta(z - a)
     hum = sum(q * np.sin(2 * np.pi * f * t + 1.2 * np.sin(2 * np.pi * .37 * t)) for f, q in ((55, 1), (82.6, .6), (110.4, .5), (233, .12), (349, .06)))
-    put(s, fade(hum * smooth(.4, 2.5, t), .1, .3) * .05, a, 1.6)
-    a, z = S0["s38"], S0["s38b"]
-    bed(rumble(z - a + 1, 15), a, z, .32)
-    for k in range(4):  # from far above, and every night
-        t = a + .25 + 1.2 * k
-        if t < z - .3:
-            put(s, lp(bell(130.8, 4, .35, 2.0, k), 1100, 1), t, .42)
-    a, z = S0["s38b"], S0["s39"]
-    bed(wind(z - a + 1, 16), a, z, .07); put(s, lv.thud(3), a + .75, .16)
+    put(s, fade(hum * (.55 + .45 * np.sin(5.2 * t)) * smooth(.1, 1.0, t), .1, .3) * .05, a, 1.6)
     # three short ones
     a, z = S0["s39"], S0["s40"]
     bed(wind(z - a + 1, 17, 120, 600), a, KNOCK[0], .06); bed(rumble(z - a + 1, 18, 26, 70), a, z, .30)
     for k, t in enumerate(KNOCK):
         x = lp(bell(130.8, 3.0, .8, .62, 2), 1500, 1)
         put(s, x, t, 1.35); put(s, la.boom(k, 40, .5), t, .60); bed(rocks(.6, 30, 80 + k, (400, 2200)) * .5, t + .03, t + .6, .22, f=.02)
-    a, z = S0["s40"], S0["end"]
     put(s, lp(bell(130.8, 5, .3, 2.6, 2), 900, 1), KNOCK[2], .45)
-    put(s, _breath(), S0["s40"] + .15, .30)
+    put(s, _breath(), S0["s40"] + .08, .30)
     wet = g.verb(s.copy(), "lift_hall", 1.0)
     k = min(len(s), len(wet))
     s[:k] += .26 * wet[:k]
@@ -451,8 +381,7 @@ def _breath():
 
 # ------------------------------------------------------------------------------------------ voices
 # room, top, pan, dB, hall?
-PLACE = dict(r1=(.12, 9000, -.05, 0, 0), b1=(.12, 9500, .05, 0, 0), k1=(.26, 9500, 0, 0, 1), b2=(.24, 9500, 0, 0, 1), k2=(.26, 9500, 0, 0, 1), r2=(.12, 9000, .05, 0, 0), b3=(.10, 10000, 0, 0, 1), b4=(.10, 10000, 0, 0, 1),
-             g1=(.42, 8000, 0, 1.5, 1), g2=(.42, 8000, 0, 1.5, 1), g3=(.42, 8000, 0, 1.5, 1))
+PLACE = dict(k1=(.26, 11000, 0, 0, 1), b1=(.10, 12000, 0, 0, 1), b2=(.10, 12000, 0, 0, 1), g1=(.42, 8000, 0, 1.5, 1), g2=(.42, 8000, 0, 1.5, 1))
 
 
 def dialogue(x):

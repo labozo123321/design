@@ -1,4 +1,5 @@
-"""Chosen takes -> dialogue track, word times, mouths and the cut.   python timeline.py HEARD.json|draft OUT.wav [picks.json]"""
+"""The recorded lines -> dialogue track, word times, mouths and the cut.   python timeline.py SLICES.json|draft OUT.wav
+SLICES.json: {line: {"fn": wav, "a": start, "b": end, "ws": [[word, start, end], ...]}} in seconds of the wav"""
 import importlib.util, json, os, re, sys
 import numpy as np
 import soundfile as sf
@@ -12,40 +13,36 @@ from takes import lv, SR
 from script import LINES
 FPS = 24
 BY = {l[0]: l for l in LINES}
-GAP = dict(n16=3.0, n19=2.5, n20=4.3, b4=1.7, n23=4.6, n12=.6, k2=.9)
-PRE = dict(n1=1.25)
-LEVEL = dict(g1=1.15, g2=1.15, g3=1.15, r1=.9, r2=.85, n7=.92, n24=.9)
-SLOW = dict(giant=.80)
+PRE = dict(n1=.35)
+LEVEL = dict(g1=1.12, g2=1.12)
+SLOW = dict(giant=.86)
+RING = .62  # seconds between his father's three; the door uses the same
 
 
-def main(heard, out, picks=None):
-    draft = heard == "draft"
-    if not draft:
-        R = json.load(open(heard))
-        P = ftl.pick(R)
-        if picks and os.path.exists(picks):
-            for i, k in json.load(open(picks)).items():
-                P[i] = next(q for q in R[i] if q["k"] == k)
+def main(slices, out):
+    draft = slices == "draft"
+    P = {} if draft else json.load(open(slices))
     t, track, W, span, M = 0.0, [], [], {}, []
-    for i, who, text, _, after in LINES:
-        after = GAP.get(i, after)
+    for i, who, text, after in LINES:
         ws = text.split()
         if draft:
             tm, u = [], .05
             for w in ws:
-                d_ = .17 + .035 * len(w) + (.30 if w[-1] in ".?!," else 0)
-                tm.append((u, u + d_ - (.28 if w[-1] in ".?!," else .01))); u += d_
+                d_ = .13 + .032 * len(w) + (.24 if w[-1] in ".?!," else 0)
+                tm.append((u, u + d_ - (.22 if w[-1] in ".?!," else .01))); u += d_
             y = np.zeros(int(u * SR)); a = 0
         else:
             q = P[i]
             x, sr = sf.read(q["fn"])
+            x = x if x.ndim == 1 else x.mean(1)
             x = lv.resample(x, sr, SR)
-            idx = np.where(np.abs(x) > .035 * np.abs(x).max())[0]
-            a, b = max(0, idx[0] - int(.05 * SR)), min(len(x), idx[-1] + int(.12 * SR))
+            a, b = int(q["a"] * SR), min(len(x), int(q["b"] * SR))
             y = x[a:b].copy()
             n = int(.012 * SR)
-            y[:n] *= np.linspace(0, 1, n); y[-5 * n:] *= np.linspace(1, 0, 5 * n)
-            y *= .12 / np.sqrt((y[np.abs(y) > .15 * np.abs(y).max()] ** 2).mean()) * LEVEL.get(i, 1.0)
+            y[:n] *= np.linspace(0, 1, n); y[-4 * n:] *= np.linspace(1, 0, 4 * n)
+            # one level for a whole read, so quiet words stay quiet
+            ref = x if who == "bram" and q.get("read") else y
+            y *= .12 / np.sqrt((ref[np.abs(ref) > .15 * np.abs(ref).max()] ** 2).mean()) * LEVEL.get(i, 1.0) * q.get("gain", 1)
             tm = lv.align(ws, q["ws"])
             if who in SLOW:  # a chest the size of a church: lower and longer, words and mouth with it
                 r = SLOW[who]
@@ -66,19 +63,18 @@ def main(heard, out, picks=None):
 
     def at(line, word, k=0):
         return [w for w in W if w["line"] == line and re.sub(r"[^a-z0-9']", "", w["w"].lower()) == word][k]["s"]
-    q3 = (st("n4") - .15 - (st("n3") - .12)) / 3
-    cut = [("s01", 0), ("s02", st("n2") - .15), ("s03a", st("n3") - .12), ("s03b", st("n3") - .12 + q3), ("s03c", st("n3") - .12 + 2 * q3), ("s04", st("n4") - .15), ("s05", st("n5") - .25), ("s06", st("n6") - .40), ("s07", st("n7") - .35),
-           ("s08", st("n8") - .45), ("s09", st("n9") - .25), ("s10", st("r1") - .25), ("s11", st("b1") - .15), ("s12", st("n10") - .30), ("s13", st("k1") - .15), ("s14", st("b2") - .20), ("s15", st("k2") - .25), ("s16", st("n11") - .50),
-           ("s17a", st("n12") - .30), ("s17b", at("n12", "i") - .20), ("s18", st("n13") - .30), ("s19", st("r2") - .22), ("s20", st("n14") - .22), ("s21", st("n15") - .45), ("s22", st("n16") - .30), ("s23", at("n16", "then") - .12), ("s24", en("n16") + 1.15),
-           ("s25", st("n17") - .20), ("s26", st("n18") - .15), ("s27", st("n19") - .20), ("s28", en("n19") + .25), ("s29", st("n20") - .20), ("s30", en("n20") + .18), ("s31", en("n20") + 1.75), ("s32", st("g1") - .75), ("s33", st("b3") - .22),
-           ("s34a", st("g2") - .25), ("s34b", at("g2", "then") - .15), ("s34c", at("g2", "i", 1) - .12), ("s35", st("g3") - .28), ("s36", st("b4") - .20), ("s37", st("n21") - 1.15), ("s38", st("n22") - .35), ("s38b", at("n22", "someone", 1) - .15), ("s39", st("n23") - .50), ("s40", st("n24") - .70), ("end", en("n24") + 1.55)]
-    total = cut[-1][1] + 4.2
-    extra = dict(s08=dict(hit=at("n8", "keep") - .05), s30=dict(hit=en("n20") + .42), s39=dict(d1=en("n23") + .75, d2=en("n23") + 1.55, d3=en("n23") + 2.35), s23=dict(up=at("n16", "hills", 1) - .1), s21=dict(br=st("n15") + .35), s04=dict(three=at("n4", "three")), s02=dict(b=st("n2") + .45))
+    hit = en("n11") + .22
+    d1 = en("n13") + .55
+    cut = [("s01", 0), ("s02", st("n2") - .12), ("s04", st("n3") - .14), ("s05", st("n4") - .12), ("s06", at("n4", "and") - .08), ("s07", st("n5") - .22), ("s07b", at("n5", "i") - .10), ("s09", st("n6") - .14),
+           ("s12", st("n7") - .16), ("s13", at("n7", "and") - .10), ("s16", en("k1") + .22), ("s20", st("n8") - .22), ("s21", st("n9") - .20), ("s23", at("n9", "the", 1) - .12), ("s25", st("n10") - .18), ("s26", at("n10", "i") - .16),
+           ("s29", st("n11") - .24), ("s30", hit - .32), ("s32", st("g1") - .70), ("s33", st("b1") - .18), ("s34a", st("g2") - .20), ("s36", st("b2") - .18), ("s38", st("n12") - .45), ("s39", st("n13") - .28), ("s40", st("n14") - .40), ("end", en("n14") + .95)]
+    total = cut[-1][1] + 3.3
+    extra = dict(s02=dict(b=st("n2") + .30), s04=dict(three=at("n3", "three")), s13=dict(), s21=dict(br=st("n9") - .05), s23=dict(up=at("n9", "hills") - .05), s26=dict(up=at("n10", "hammer") - .15), s30=dict(hit=hit), s38=dict(hold=at("n12", "holding")), s39=dict(d1=d1, d2=d1 + RING, d3=d1 + 2 * RING))
     fr = [round(c * FPS) for _, c in cut] + [round(total * FPS)]
     shots = {}
     for k, (n, _) in enumerate(cut):
         f0, f1 = fr[k], fr[k + 1]
-        assert f1 - f0 > 8, (n, f1 - f0)
+        assert f1 - f0 > 12, (n, f1 - f0)
         ev = {i: [round(s - f0 / FPS, 3), round(e - f0 / FPS, 3)] for i, (s, e) in span.items() if e > f0 / FPS - 1 and s < f1 / FPS + 1}
         ev.update({q: round(v - f0 / FPS, 3) for q, v in extra.get(n, {}).items()})
         ev["f0"] = f0
@@ -87,12 +83,9 @@ def main(heard, out, picks=None):
     for a, y in track:
         k = int(a * SR); mix[k:k + len(y)] += y
     sf.write(out, mix, SR, subtype="FLOAT")
-    json.dump(dict(fps=FPS, frames=fr[-1], shots=shots, words=W, mouth=M, extra={n: extra[n] for n in extra}, lines={i: dict(who=BY[i][1], s=round(a, 3), e=round(b, 3), text=BY[i][2]) for i, (a, b) in span.items()}), open(os.path.join(HERE, "timeline.json"), "w"), indent=0)
+    json.dump(dict(fps=FPS, frames=fr[-1], shots=shots, words=W, mouth=M, extra=extra, lines={i: dict(who=BY[i][1], s=round(a, 3), e=round(b, 3), text=BY[i][2]) for i, (a, b) in span.items()}), open(os.environ.get("BELL_TL", os.path.join(HERE, "timeline.json")), "w"), indent=0)
     print("total", round(fr[-1] / FPS, 2), "s", fr[-1], "frames")
     print(" ".join(f"{n}:{shots[n]['frames'] / FPS:.1f}" for n in shots))
-    if not draft:
-        for i in P:
-            print(i, "take", P[i]["k"], "sim", P[i].get("sim"), "med", P[i]["med"], "dur", P[i]["dur"], "wer", P[i]["wer"], P[i]["said"] if P[i]["wer"] else "")
 
 
 if __name__ == "__main__":

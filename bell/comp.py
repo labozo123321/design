@@ -11,7 +11,7 @@ W, H, FPS = 1080, 1920, TL["fps"]
 SH, L, WORDS = TL["shots"], TL["lines"], TL["words"]
 START = {k: v["start"] for k, v in SH.items()}
 WHT, GOLD, BLUE, PINK = (255, 255, 255), (255, 200, 64), (150, 214, 255), (255, 190, 168)
-KEY = set("giant asleep bell father three home eleven climb down come up ring me thanked birthday seven tower stayed king fun crown melt two breathed hills stood run back bells hit holding door shut knowing someone hold signal".split())
+KEY = set("giant asleep bell down father three went never ring missed birthdays king sleep melt dinner best hills stood ran hammer no head stopped holding door shut other rang back short ones".split())
 
 
 def F(px, w=700):

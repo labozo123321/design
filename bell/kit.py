@@ -290,8 +290,10 @@ class Motes:
         self.r, self.box, self.vel, self.sway = r, box, np.array(vel), sway
         lo, hi = map(np.array, box)
         self.p = r.uniform(lo, hi, (n, 3)); self.ph = r.uniform(0, 6.28, (n, 3)); self.lo, self.hi = lo, hi
-        base = ico((0, 0, -999), 1.0, glow(color, strength), 3, "mote")
-        self.z = [float(r.uniform(*s)) for _ in range(n)]
+        base = ico((0, 0, -999), 1.0, glow(color, strength * .45), 3, "mote")
+        n = self.n = max(6, n * 5 // 9)  # a few, small: many read as noise
+        self.p, self.ph = self.p[:n], self.ph[:n]
+        self.z = [float(r.uniform(*s)) * .72 for _ in range(n)]
         self.o = [dup(base, s=z) for z in self.z]
 
     def key(self, f):
@@ -389,36 +391,71 @@ def cam(fstop=4.0):
     return camera(fstop)
 
 
+def smoke_png(i):
+    """one soft cloud, white, its shape in the alpha"""
+    from PIL import Image
+    fn = f"{os.environ.get('BELL_TEX', '/tmp/bell-tex')}/smoke_{i}.png"
+    if not os.path.exists(fn):
+        r = np.random.default_rng(70 + i)
+        n = 384
+        y, x = (np.mgrid[0:n, 0:n] + .5) / n * 2 - 1
+        no = sum(np.asarray(Image.fromarray(r.uniform(0, 1, (2 ** q + 1,) * 2).astype(np.float32)).resize((n, n), Image.BICUBIC)) * .62 ** q for q in range(2, 7))
+        no = (no - no.min()) / (no.max() - no.min())
+        d = np.hypot(x, y) + .55 * (no - .5)
+        a = np.clip((.80 - d) / .62, 0, 1); a = a * a * (3 - 2 * a) * (.72 + .28 * no) * np.clip((1 - np.hypot(x, y)) / .15, 0, 1)
+        l_ = np.clip(.80 + .30 * (no - .5) - .22 * y, 0, 1)
+        Image.fromarray((np.dstack([l_, l_, l_, a]) * 255).astype("uint8"), "RGBA").save(fn)
+    return fn
+
+
 class Puffs:
-    """dust as soft lumps: they swell, drift and shrink away"""
+    """dust: soft clouds that always face the lens, swell, drift and thin away to nothing"""
 
     def __init__(self, n, mat, seed=0):
         r = np.random.default_rng(seed)
-        g = Group()  # a clump of tumbling crumbs: dust the way this blocky world would do it
-        for _ in range(26):
-            v = r.normal(size=3); v *= r.uniform(.25, 1.0) / np.linalg.norm(v)
-            q = r.uniform(.16, .46) * (1.15 - .5 * np.linalg.norm(v))
-            g.box(tuple(v), (q * 1.1, q, q * .9), mat, q * .28, tuple(r.uniform(-1.5, 1.5, 3)))
-        base = g.done("puff"); base.location = (0, 0, -9999)
-        self.o = [dup(base) for _ in range(n)]
+        self.o = []
+        base = {}
+        for i in range(n):
+            j = i % 4
+            if j not in base:
+                g = N("smoke")
+                im = g.n("ShaderNodeTexImage", {"image": bpy.data.images.load(smoke_png(j), check_existing=True), "extension": "CLIP"}, Vector=g.coord("UV"))
+                ob = g.n("ShaderNodeObjectInfo")
+                m = g.n("ShaderNodeMixShader", Fac=g.math("MULTIPLY", im.outputs[1], ob.outputs["Alpha"]))
+                e = g.n("ShaderNodeEmission", Color=g.mix(1.0, im.outputs[0], ob.outputs["Color"], "MULTIPLY"), Strength=1.0)
+                g.t.links.new(g.n("ShaderNodeBsdfTransparent").outputs[0], m.inputs[1]); g.t.links.new(e.outputs[0], m.inputs[2]); g.t.links.new(m.outputs[0], g.out.inputs[0])
+                g.m.cycles.emission_sampling = "NONE"
+                base[j] = plane((0, 0, -9999), 2, 2, g.m, name="puff")
+                base[j].visible_shadow = False
+            self.o.append(dup(base[j]))
+        self.col = A(srgb(mat)) if isinstance(mat, str) else np.array((.3, .28, .3))
         self.u = r.uniform(size=(n, 6)); self.d = r.normal(size=(n, 3)); self.d /= np.linalg.norm(self.d, axis=1, keepdims=True)
 
-    def key(self, f, t, src, reach=(4, 4, 2), size=(.6, 1.6), life=2.4, span=.4, up=1.0, spread=(1, 1, .2)):
-        for o, u, d in zip(self.o, self.u, self.d):
+    def key(self, f, t, src, reach=(4, 4, 2), size=(.6, 1.6), life=2.4, span=.4, up=1.0, spread=(1, 1, .2), a=.62):
+        self.last = getattr(self, "last", {})
+        cam = bpy.context.scene.camera
+        for i, (o, u, d) in enumerate(zip(self.o, self.u, self.d)):
             q = (t - u[0] * span) / (life * (.6 + .6 * u[1]))
+            al = 0
             if q <= 0 or q >= 1:
                 s, p = .0001, Vector((0, 0, -9999))
             else:
                 e = 1 - (1 - q) ** 3
-                s = (size[0] + (size[1] - size[0]) * u[2]) * (min(1, q * 5) ** .5) * (1 - q ** 3) * (.7 + .8 * e)
+                s = (size[0] + (size[1] - size[0]) * u[2]) * (.55 + 1.5 * e)
                 p = Vector(src) + Vector(((u[3] - .5) * 2 * spread[0], (u[4] - .5) * 2 * spread[1], (u[5] - .5) * 2 * spread[2])) + Vector((d[0] * reach[0], d[1] * reach[1], abs(d[2]) * reach[2] * up)) * e
-            o.location, o.scale = p, (s, s, s * .85)
-            o.rotation_euler = (u[3] * 6, u[4] * 6 + t * .4, u[5] * 6)
-            o.keyframe_insert("location", frame=f); o.keyframe_insert("scale", frame=f); o.keyframe_insert("rotation_euler", frame=f)
+                al = a * min(1, q * 7) * (1 - q) ** 1.3 * (.7 + .5 * u[3])
+                far = (p - cam.location).length  # nothing swims right in front of the lens
+                al *= max(0, min(1, far / (s * 2.2) - .6))
+            o.location, o.scale = p, (s, s, s)
+            o.rotation_mode = "QUATERNION"
+            o.rotation_quaternion = cam.matrix_basis.to_quaternion() @ Quaternion((0, 0, 1), u[4] * 6.28 + (u[5] - .5) * .5 * max(0, t))
+            o.color = (*[float(v) for v in self.col[:3]], al)
+            for ch in ("location", "scale", "rotation_quaternion", "color"):
+                o.keyframe_insert(ch, frame=f)
 
 
 def dust(c="#b9a48c"):
-    return pbr(c, 1.0, sheen=.3, spec=.1)
+    return c
 
 
 def vis(o, v, f):
