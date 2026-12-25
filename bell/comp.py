@@ -49,6 +49,7 @@ def chunks():
 
 
 CH = chunks()
+LOWER = dict(s02=1530, s34a=1560, s40=1540)  # shots where the usual height would cover a face
 CACHE = {}
 
 
@@ -108,7 +109,7 @@ def caption(im, t):
             if n > 900:
                 px = int(px * 900 / n)
             u = min(1, (t - a) / .11)
-            centre(im, outlined(words, px, cols), 1290, min(1, .35 + u), s=.80 + .20 * (1 - (1 - u) ** 3) + .05 * math.sin(math.pi * u))
+            centre(im, outlined(words, px, cols), LOWER.get(max((k for k in START if START[k] <= (a + .06) * FPS), key=START.get), 1290), min(1, .35 + u), s=.80 + .20 * (1 - (1 - u) ** 3) + .05 * math.sin(math.pi * u))
             return
 
 
