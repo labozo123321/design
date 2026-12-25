@@ -1093,7 +1093,6 @@ def s39(d, ev):
     pb = Chunks(1, stone("#6d6973", .8), (.1, .2), 1)
     r = np.random.default_rng(3)
     st = [(cube((0, 0, 0), (s_, s_ * .8, s_ * .6), stone("#5f5b66", 1.0), s_ * .2), x + math.copysign(.9, x), y, s_) for s_, x, y in zip(r.uniform(.10, .34, 60), r.uniform(-9, 9, 60), r.uniform(-15, -3, 60))]
-    pf = Puffs(18, dust("#7f86a8"), 4)
     M = Motes(50, ((-8, -14, .5), (8, 6, 14)), "#8fe0ff", (.02, .05), 8, 3, (0, 0, .8), .4)
     D3 = [ev["d1"], ev["d2"], ev["d3"]]
     c = cam(8)
@@ -1132,7 +1131,6 @@ def s39(d, ev):
             o.location = (x, y, top(x, t) + s_ * .3 + hop); o.rotation_euler = (hop * 5, hop * 4, i)
             o.keyframe_insert("location", frame=f); o.keyframe_insert("rotation_euler", frame=f)
         q0 = [x for x in D3 if t >= x]
-        pf.key(f, t - q0[-1] if q0 else -1, (0, -5, 1.4), (1.0, 5, 1.6), (.10, .45), 1.1, .1, spread=(.5, 8, .1))
         M.key(f)
         zb, zw = ride(-1.75, t), ride(-1.0, t)
         hb, hw = min(.3, zb - top(-1.75, t)), min(.3, zw - top(-1.0, t))
