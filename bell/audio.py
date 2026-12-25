@@ -388,10 +388,10 @@ def dialogue(x):
     v = bus()
     send, hall = v.copy(), v.copy()
     for i, l in L.items():
-        a, b = int(max(0, l["s"] - .05) * SR), int((l["e"] + .10) * SR)
+        a, b = int(max(0, l["s"] - .05) * SR), int((l["e"] + (.24 if i == "g1" else .10)) * SR)
         y = hp(x[a:b], 48 if i[0] == "g" else 66, 2)
         rv, top, pan, db, big = PLACE.get(i, (.035, 12000, 0, 0, 0))
-        y = peq(peq(y, 180 if l["who"] == "bram" else 230, 1.6, .8), 3200, 2.2, .9)
+        y = peq(peq(peq(y, 180 if l["who"] == "bram" else 230, 1.6, .8), 3200, 2.2, .9), 7500, 2.0 if l["who"] == "bram" else 0, .7)
         if i[0] == "g":  # an octave of rock under every word
             e = np.sqrt(lp(y ** 2, 14, 1).clip(1e-9))
             y = peq(y, 110, 4.0, .8) + lp(np.tanh(6 * y) * .12, 160, 2) * .9 + bp(rng("gv", int(i[1])).standard_normal(len(y)), 60, 260, 2) * e * .55

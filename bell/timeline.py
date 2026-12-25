@@ -36,7 +36,7 @@ def main(slices, out):
             x, sr = sf.read(q["fn"])
             x = x if x.ndim == 1 else x.mean(1)
             x = lv.resample(x, sr, SR)
-            a, b = int(q["a"] * SR), min(len(x), int(q["b"] * SR))
+            a, b = int(q["a"] * SR), min(len(x), int((q["b"] + q.get("tail", 0)) * SR))
             y = x[a:b].copy()
             n = int(.012 * SR)
             y[:n] *= np.linspace(0, 1, n); y[-4 * n:] *= np.linspace(1, 0, 4 * n)
@@ -50,6 +50,7 @@ def main(slices, out):
                 tm = [((s - a / SR) / r + a / SR, (e - a / SR) / r + a / SR) for s, e in tm]
         t += PRE.get(i, 0)
         off, d = t - a / SR, len(y) / SR
+        d -= 0 if draft else P[i].get("tail", 0) / SLOW.get(who, 1)  # a last consonant that rings on
         span[i] = (t, t + d)
         rel = []
         for w, (s, e) in zip(ws, tm):
