@@ -958,8 +958,10 @@ def over(at, back, up, side, tz, tx=0.0):
 
 
 def g_talk(sp, f, t):
-    m = sp(f)
-    return {None: 0.0, "flat": .02, "e": .10, "a": .22, "o": .17}[m]
+    """a jaw that weighs a hundred tonnes: it eases between the sounds, it never snaps"""
+    J = {None: 0.0, "flat": .02, "e": .10, "a": .22, "o": .17}
+    w = [.4, .8, 1.0, .8, .4]
+    return sum(q * J[sp(f + k - 1)] for k, q in enumerate(w, -1)) / sum(w)
 
 
 def s32(d, ev):
@@ -1014,7 +1016,7 @@ def s34a(d, ev):
     c = cam(16)
 
     def fr(f, t):
-        at = g_pose(G, f, t, (.32 + .02 * math.sin(t * 1.2), .03, .06), g_talk(sp, f, t), .66 if not blinks(t, (1.5,), .4) > .5 else .1)
+        at = g_pose(G, f, t, (.32 + .02 * math.sin(t * 1.2), .03, .06), g_talk(sp, f, t), K(t, (1.40, .66), (1.62, .04), (1.82, .04), (2.12, .66)))
         b.key(f, at=tuple(at), face=PI - .1, rL=(.05, .12, 0), rR=(.05, .12, 0), aim=(0, -10, 16), aimw=1.0, eyes="wide", brows="up", mouth="flat")
         put(h, hammer_m(b.fist("R"), (-.25, -.9, .10)), f)
         cam_key(c, f, (9.5 - .4 * t, -45 + .5 * t, 9.5), (-.2, -8, 15.0), 27, (0, -12, 16), 0, 3)
