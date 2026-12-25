@@ -22,7 +22,7 @@ os.makedirs(a.out, exist_ok=True)
 fs = [f for f in fs if not os.path.exists(f"{a.out}/{f:04d}.png")]
 if not fs:
     print("nothing to do"); sys.exit()
-BLUR = {"s27": .16, "s28": .2, "s29": .18, "s30": .2, "s25": .16, "s26": .14, "s22": .14, "s08": .25}
+BLUR = {"s29": .18, "s30": .2, "s25": .16, "s26": .14}
 t0 = time.time()
 reset()
 fr = getattr(shots, a.shot)(n / FPS, s["ev"])
