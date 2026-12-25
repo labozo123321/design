@@ -167,7 +167,7 @@ def s04(d, ev):
         k = max(-1, min(1, 1.6 * math.sin(ph - .9))) * (1 if t < t3 + 1.45 else math.exp(-(t - t3 - 1.45) * 2.2))
         low = .5 - .5 * am * math.sin(ph)
         w = K(t, (t3 + 1.35, 0), (t3 + 1.9, 1))
-        ringing(fa, rig, f, a, k, .15 + .55 * low, z0=1.10, aim=Vector((.9, -2.2, 2.1)).lerp(Vector((.14, .7, 1.0)), w), aimw=.8, eyes="happy" if w > .8 else "soft", brows="up" if w > .5 else "flat", mouth="smile" if w > .5 else "flat")
+        ringing(fa, rig, f, a, k, .15 + .55 * low, z0=1.10, aim=Vector((.9, -2.2, 2.1)).lerp(Vector((1.0, -1.9, 1.75)), w), aimw=.8, look=(.8 * w, .4 * w), eyes="soft", brows="up" if w > .5 else "flat", mouth="smile" if w > .5 else "flat")
         n = 0 if w < .5 else math.sin((t - t3 - 1.6) * 9) * .06
         bo.key(f, at=(.14, 1.20, -.13), face=-.45, legR=(1.45, 1.45), legL=(1.35, 1.30), rR=(.55, .05, 0), rL=(.55, .05, 0), eR=.5, eL=.5, aim=(-1.6, .7, 1.75), aimw=.62, head=(n, 0, 0), eyes="open" if t < t3 + 1.2 else "happy", brows="up", mouth="smile" if t > t3 - .6 else "o", blink=blinks(t, (1.0,)) > .5)
         M.key(f)
