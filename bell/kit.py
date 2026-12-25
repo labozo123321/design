@@ -290,7 +290,7 @@ class Motes:
         self.r, self.box, self.vel, self.sway = r, box, np.array(vel), sway
         lo, hi = map(np.array, box)
         self.p = r.uniform(lo, hi, (n, 3)); self.ph = r.uniform(0, 6.28, (n, 3)); self.lo, self.hi = lo, hi
-        base = ico((0, 0, -999), 1.0, glow(color, strength), 1, "mote")
+        base = ico((0, 0, -999), 1.0, glow(color, strength), 3, "mote")
         self.z = [float(r.uniform(*s)) for _ in range(n)]
         self.o = [dup(base, s=z) for z in self.z]
 
@@ -299,8 +299,10 @@ class Motes:
         q = self.p + self.vel * t + self.sway * np.sin(self.ph + t * (.6 + .5 * np.sin(self.ph)))
         q = self.lo + np.mod(q - self.lo, self.hi - self.lo)
         e = np.clip(np.minimum(q - self.lo, self.hi - q).min(1) / .25 - .35, 0, 1)  # gone before it wraps round: no pop, no streak
-        for o, c, z, k in zip(self.o, q, self.z, e):
-            o.location = c; o.scale = (z * k,) * 3
+        cam = bpy.context.scene.camera  # a speck drifting past the lens stays a speck: at most 8 px across the radius at 1080 wide
+        far = np.linalg.norm(q - np.array(cam.location), axis=1) * 8 * cam.data.sensor_height / cam.data.lens / 1920
+        for o, c, z, k, m in zip(self.o, q, self.z, e, far):
+            o.location = c; o.scale = (min(z * k, m),) * 3
             o.keyframe_insert("location", frame=f); o.keyframe_insert("scale", frame=f)
 
 
