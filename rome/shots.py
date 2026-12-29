@@ -182,7 +182,7 @@ def s01(d, T0):
     lit(ke=120, kp=(-1.1, -1.7, 2.9), rim="#4f86ff", re=190, rim2="#ffb060", re2=110, amb="#0a1636", a=.55)
     H, B_, K_ = hero("captive"), boss(), skinny()
     e = bind(H)
-    cam = push(c, 1.16, .02, 1.475, 34, .10, dx=.10, dur=d, T0=T0)
+    cam = push(c, 1.16, .02, 1.570, 34, .10, dx=.10, dur=d, T0=T0)
 
     def fr(f, t):
         g = T0 + t
@@ -203,7 +203,7 @@ def s02(d, T0):
     F1 = Fire((.75, 2.3, .0), 1.3, True, 70)
     lit("#ffd9a8", 105, (-1.3, -1.8, 2.5), "#ff4a20", 190, (1.7, 1.3, 2.2), "#ff8a40", 100, amb="#2a0604", a=.55)
     H, B_ = hero("captive", ("relax", "relax")), boss()
-    cam = push(c, 1.22, 0, 1.50, 34, .10, dx=-.10, dur=d, T0=T0)
+    cam = push(c, 1.22, 0, 1.540, 34, .10, dx=-.10, dur=d, T0=T0)
 
     def fr(f, t):
         g = T0 + t
@@ -224,7 +224,7 @@ def s03(d, T0):
     lit("#fff0d6", 130, (-1.6, -1.9, 2.8), "#a9d0ff", 170, (1.8, 1.2, 2.5), "#ffd9a0", 80, amb="#5a7a98", a=.55, sun=(1.2, "#fff2dc", (-4, -3, 5)))
     H = hero("tunic", ("hold", "point"))
     q = scroll(.27, .26)
-    cam = push(c, 1.30, .02, 1.47, 34, .09, dx=.12, dur=d, T0=T0)
+    cam = push(c, 1.30, .02, 1.515, 34, .09, dx=.12, dur=d, T0=T0)
 
     def fr(f, t):
         g = T0 + t
@@ -250,14 +250,14 @@ def s04(d, T0):
     lit("#fff0c4", 110, (-1.4, -1.9, 2.6), "#c8d650", 150, (1.8, 1.2, 2.4), "#ffd27a", 100, amb="#23280c", a=.6)
     H, B_, K_, G_ = hero("tunic"), boss(("hold", "relax")), skinny(("hold", "relax")), big()
     w = sword(); w2 = sword()
-    cam = push(c, 1.30, .0, 1.48, 33, .10, dx=-.08, dur=d, T0=T0, pump=.012)
+    cam = push(c, 1.30, .0, 1.540, 33, .10, dx=-.08, dur=d, T0=T0, pump=.012)
 
     def fr(f, t):
         g = T0 + t
         S.key(f, g)
         up = lambda t0: spring(t, t0, 2.2, 7)
         a, b, k = up(.10), up(.62), up(1.14)
-        P = T(.12 + .01 * wob(t, 1), -.40, K(t, (0, .85), (.35, 1.255))) @ R(.10, -1.18 + .03 * wob(t, 4), .25)
+        P = T(.12 + .01 * wob(t, 1), -.40, K(t, (0, .85), (.35, 1.255))) @ R(-.16, -1.18 + .03 * wob(t, 4), .25)
         follow(w, P @ R(0, 0, PI / 2.6), f)
         B_.key(f, at=(.245, .08, -.75 * (1 - a)), face=-.34, hip=(0, 0, .01 * bob(g)), bend=(.05, .05, 0), headr=(.02, .10, -.10), **rod(P, "R", 1.05), poleR=(-.5, .6, -.8), look=(-.45, 0), blink=blinks(t, [1.6]), **dict(GRIN, brow=(-.5, -.3), worry=-.6))
         K_.key(f, at=(.03, .66, -.9 * (1 - b)), face=.05, headr=(0, -.10, 0), look=(-.2, 0), **dict(GRIN, wide=.6))
@@ -276,7 +276,7 @@ def s05(d, T0):
     heap((0, -.16, .98), .40, .17, 420, r=.021)
     hold('#2f7c78', '#ffc070')
     Q = Shower(((-.75, .95, .9), (.75, 1.7, 2.5)), 60, r=.021)
-    cam = push(c, 1.25, 0, 1.47, 33, .12, dur=d, T0=T0, pump=.030)
+    cam = push(c, 1.25, 0, 1.555, 33, .12, dur=d, T0=T0, pump=.030)
 
     def fr(f, t):
         g = T0 + t
@@ -315,7 +315,7 @@ def s07(d, T0):
     lit("#ffe8c0", 118, (-1.2, -1.9, 2.8), "#54f0a8", 160, (1.8, 1.2, 2.4), "#ffc878", 110, amb="#08281a", a=.6)
     H, B_ = hero("captive", ("point", "offer")), boss()
     heap((.0, 2.1, .1), 1.75, 1.95, 1500, r=.050)
-    cam = push(c, 1.20, 0, 1.49, 33, .11, dx=-.08, dur=d, T0=T0, pump=.016)
+    cam = push(c, 1.20, 0, 1.530, 33, .11, dx=-.08, dur=d, T0=T0, pump=.016)
 
     def fr(f, t):
         g = T0 + t
@@ -362,10 +362,10 @@ def s09(d, T0):
     def fr(f, t):
         g = T0 + t
         H.key(f, at=(0, -.10, -.08), hip=(0, 0, .004), bend=(.04, 0, 0), headr=(.06, .16, 0), look=(K(t, (.55, .0), (.75, -.55), (1.1, -.55), (1.3, .55), (1.6, .55), (1.75, 0)), .0), blink=blinks(t, [.60, 1.15, 1.66]), **dict(DEAD, brow=(.05, .55)))
-        for i, (P, x, y, fa, hx, hy, tilt, sd) in enumerate(((B_, -.33, .34, .32, -.27, -.30, .95, "R"), (G_, .34, .36, -.32, .28, -.34, -.95, "L"), (K_, -.14, .84, .1, -.30, .55, .30, "R"), (O_, .17, .86, -.1, .33, .58, -.30, "L"))):
+        for i, (P, x, y, fa, hx, hy, tilt, sd) in enumerate(((B_, -.33, .34, .32, -.27, -.30, 1.16, "R"), (G_, .34, .36, -.32, .28, -.34, -1.16, "L"), (K_, -.14, .84, .1, -.31, .55, .20, "R"), (O_, .17, .86, -.1, .34, .58, -.20, "L"))):
             b = hit(g + .06 * i, 4)
-            M = T(hx, hy, (1.06 if i < 2 else 1.62) + .03 * b) @ R(.15, tilt + .05 * b, 0 if sd == "R" else PI * 0)
-            follow(W[i], M @ R(0, 0, (-PI / 2, PI / 2, 0, 0)[i]), f)
+            M = T(hx, hy, (1.09 if i < 2 else 1.62) + .03 * b) @ R(-.20 if i < 2 else -.10, tilt + .05 * b, 0)
+            follow(W[i], M @ R(0, 0, (-PI / 2, PI / 2, PI / 2, -PI / 2)[i]), f)
             P.key(f, at=(x, y, 0 if i < 2 else .16), face=fa, hip=(0, 0, .012 * b), bend=(.10, 0, 0), headr=(.06, .07 * (1 if x < 0 else -1), 0), look=(.35 * (1 if x < 0 else -1), -.08), **rod(M, sd, P.s), **{("pole" + sd): ((-1 if sd == "R" else 1) * .8, .5, -.6)}, blink=blinks(t, [.4 + .33 * i, 1.7]), **dict(GRIN, brow=(-.6, -.6), worry=-.8, squint=.3))
         cam(f, t)
     return fr
@@ -381,7 +381,7 @@ def s10(d, T0):
     lit("#e6ecff", 100, (-1.3, -1.9, 2.6), "#5f94ff", 190, (1.8, 1.3, 2.5), "#ffa050", 90, (-1.4, 1.5, 1.6), amb="#0b1a40", a=.65)
     H, K_, G_ = hero("captive", ("point", "relax")), skinny(("relax", "hold")), big(("hold", "relax"))
     q1, q2 = cup(), cup()
-    cam = push(c, 1.18, 0, 1.48, 33, .10, dx=.08, dur=d, T0=T0)
+    cam = push(c, 1.18, 0, 1.555, 33, .10, dx=.08, dur=d, T0=T0)
 
     def fr(f, t):
         g = T0 + t
@@ -407,7 +407,7 @@ def s11(d, T0):
     lit("#ffeabc", 112, (-1.3, -1.9, 2.6), "#ffc22e", 170, (1.8, 1.3, 2.4), "#ff9040", 110, amb="#2a2206", a=.6)
     H, B_, G_ = hero("captive", ("offer", "hold")), boss(), big()
     q = scroll(.26, .30)
-    cam = push(c, 1.32, 0, 1.44, 33, .10, dx=-.08, dur=d, T0=T0)
+    cam = push(c, 1.32, 0, 1.500, 33, .10, dx=-.08, dur=d, T0=T0)
 
     def fr(f, t):
         g = T0 + t
@@ -429,7 +429,7 @@ def s12(d, T0):
     lit("#ffe2c0", 112, (-1.3, -1.9, 2.6), "#ff5ab4", 150, (1.8, 1.2, 2.4), "#ffa060", 110, amb="#22061a", a=.6)
     H, B_, K_, O_ = hero("captive", ("relax", "point")), boss(), skinny(), oldie()
     hold('#8a3a70', '#ffa060', 2)
-    cam = push(c, 1.32, 0, 1.47, 33, .10, dx=.10, dur=d, T0=T0)
+    cam = push(c, 1.32, 0, 1.500, 33, .10, dx=.10, dur=d, T0=T0)
 
     def fr(f, t):
         g = T0 + t
@@ -449,14 +449,14 @@ def s13(d, T0):
     lit("#ffd2a4", 120, (-1.7, -1.2, 2.3), "#ff2a20", 230, (1.6, .9, 2.0), "#ff5030", 120, amb="#1c0202", a=.4)
     E1 = Embers((0, .5, 1.0), 24, 1.0, spread=.9, rise=.5)
     H = hero("captive", ("point", "relax"))
-    cam = push(c, 1.10, 0, 1.52, 33, .22, dur=d, T0=T0, pump=.022)
+    cam = push(c, 1.10, 0, 1.620, 33, .22, dur=d, T0=T0, pump=.022)
 
     def fr(f, t):
         g = T0 + t
         E1.key(f, t)
         u = K(t, (.4, 0), (1.0, 1))
         H.key(f, at=(.06, 0, 0), face=.02, bend=(.10, .02, 0), headr=(.12 * u, .07, 0), aim=c.location, aimw=.6, look=(0, .06 * u), blink=blinks(t, [.32]),
-              handR=Vector(K(t, (0, (-.18, -.26, 1.14)), (.32, (-.095, -.42, 1.325)))) + Vector((0, -.02 * hit(g), 0)), rotR=hand_m("R", (.08, -1, .10), (.35, 0, -1)), poleR=(-.9, .2, -.7), **mix(dict(GRIN, brow=(.3, .6)), dict(smile=.9, grin=.75, squint=.75, brow=(-.75, -.75), worry=-.75), u))
+              handR=Vector(K(t, (0, (-.18, -.26, 1.14)), (.32, (-.085, -.42, 1.435)))) + Vector((0, -.02 * hit(g), 0)), rotR=hand_m("R", (.08, -1, .10), (.35, 0, -1)), poleR=(-.9, .2, -.7), **mix(dict(GRIN, brow=(.3, .6)), dict(smile=.9, grin=.75, squint=.75, brow=(-.75, -.75), worry=-.75), u))
         cam(f, t)
     return fr
 
@@ -467,7 +467,7 @@ def s14(d, T0):
     camp('#a0662a', '#ffb050', 1)
     lit("#ffe4b8", 118, (-1.2, -1.9, 2.8), "#ffa436", 170, (1.8, 1.2, 2.4), "#ff7a3a", 120, amb="#2a1604", a=.6)
     H, B_, K_, G_ = hero("captive"), boss(), skinny(), big()
-    cam = push(c, 1.36, 0, 1.475, 33, .14, dur=d, T0=T0, pump=.010)
+    cam = push(c, 1.36, 0, 1.500, 33, .14, dur=d, T0=T0, pump=.010)
 
     def fr(f, t):
         g = T0 + t
@@ -517,7 +517,7 @@ def s16(d, T0):
     H = hero("captive", ("hold", "hold"))
     cape(H, "#2a3658", .36, 1.0, wind=.55)
     oar = cyl((0, 0, -1.2), (0, 0, .27), .030, wood("#6b4a2c", .5, 6), 18)
-    cam = push(c, 1.22, 0, 1.49, 33, .14, dx=.10, dur=d, T0=T0)
+    cam = push(c, 1.22, 0, 1.560, 33, .14, dx=.10, dur=d, T0=T0)
 
     def fr(f, t):
         g = T0 + t
@@ -541,7 +541,7 @@ def s17(d, T0):
     H = hero("armour", ("fist", "relax")); cape(H, CRIMSON, .36, 1.0, wind=.35)
     A_, C_, D_ = soldier(0, ("hold", "relax")), soldier(1, ("relax", "hold")), soldier(2)
     s1, s2 = spear(), spear()
-    cam = push(c, 1.38, 0, 1.47, 33, .10, dz=.06, dur=d, T0=T0, pump=.022)
+    cam = push(c, 1.38, 0, 1.500, 33, .10, dz=.06, dur=d, T0=T0, pump=.022)
 
     def fr(f, t):
         g = T0 + t
@@ -552,7 +552,7 @@ def s17(d, T0):
         H.key(f, at=(0, -.08, 0), hip=(0, 0, .010 * b), bend=(-.04, 0, 0), headr=(-.02, .04, 0), aim=c.location, aimw=.3, handR=("c", -.235, -.03, 1.00), rotR=hand_m("R", (.6, -.3, -.6), (.3, .9, 0)), poleR=(-1, .3, 0), handL=("c", .235, -.03, 1.00), rotL=hand_m("L", (-.6, -.3, -.6), (-.3, .9, 0)), poleL=(1, .3, 0), look=(0, .02), blink=blinks(t, [.9]), **dict(SMIRK, sleepy=.2, brow=(-.4, .35)))
         for i, (P, x, sd, q) in enumerate(((A_, -.345, "R", s1), (C_, .345, "L", s2))):
             sg = -1 if sd == "R" else 1
-            M = T(x + sg * .09, .12, 1.30 + .05 * b) @ R(0, 0, 0)
+            M = T(x + sg * .065, .12, 1.30 + .05 * b) @ R(0, 0, 0)
             follow(q, M, f)
             P.key(f, at=(x, .40, 0), face=-.16 * (1 if x > 0 else -1), **rod(M @ R(0, 0, -sg * .4), sd, P.s), **{"pole" + sd: (sg * .9, .4, -.6)}, headr=(0, 0, 0), blink=blinks(t, [.5 + .7 * i]), **dict(frown=.3, press=.4, brow=(-.4, -.4), worry=-.4))
         D_.key(f, at=(.08, 1.05, .10), **dict(frown=.3, brow=(-.3, -.3)))
@@ -599,7 +599,7 @@ def s19(d, T0):
     planks(8, 6, 0, -2, '#2c4450'); mast('#4a5a5c', '#a01c1c', '#1c4a5c')
     E_ = [bind(B_), bind(K_), bind(G2)]
     S_ = [soldier(0), soldier(3)]
-    cam = push(c, 1.38, 0, 1.47, 33, .11, dx=-.08, dur=d, T0=T0, pump=.022)
+    cam = push(c, 1.38, 0, 1.490, 33, .11, dx=-.08, dur=d, T0=T0, pump=.022)
 
     def fr(f, t):
         g = T0 + t
@@ -644,7 +644,7 @@ def s21(d, T0):
     lit("#ffe6cc", 105, (-1.9, -.5, 2.1), "#ff3a28", 210, (1.6, .8, 2.1), None, amb="#05070a", a=.30, ks=.45)
     H = hero("armour"); cape(H, CRIMSON, .36, 1.0, wind=.3)
     E1 = Embers((0, .5, 1.0), 26, 1.0, spread=.9, rise=.5)
-    cam = push(c, 1.16, 0, 1.52, 34, .24, dur=d, T0=T0, hand=.3)
+    cam = push(c, 1.16, 0, 1.610, 34, .24, dur=d, T0=T0, hand=.3)
 
     def fr(f, t):
         E1.key(f, t)
@@ -692,7 +692,7 @@ def s23(d, T0):
     lit("#fff0dc", 108, (-1.2, -1.9, 2.8), "#8fc0ff", 180, (1.8, 1.0, 2.5), "#a8c4e8", 90, amb="#141c28", a=.6)
     B_, K_, G2 = boss(), skinny(), big()
     E_ = [bind(P) for P in (B_, K_, G2)]
-    cam = push(c, 1.36, 0, 1.485, 33, .10, dx=.08, dur=d, T0=T0)
+    cam = push(c, 1.36, 0, 1.540, 33, .10, dx=.08, dur=d, T0=T0)
 
     def fr(f, t):
         g = T0 + t
@@ -740,13 +740,13 @@ def s24(d, T0):
     lit(ke=120, kp=(-1.1, -1.7, 2.9), rim="#4f86ff", re=190, rim2="#ffb060", re2=120, amb="#0a1636", a=.50)
     H = hero("triumph", ("pinch", "relax")); cape(H, PURPLE, .36, 1.0)
     q = aureus()
-    cam = push(c, 1.16, .02, 1.475, 34, .10, dx=.10, dur=d, T0=T0)
+    cam = push(c, 1.16, .02, 1.570, 34, .10, dx=.10, dur=d, T0=T0)
 
     def fr(f, t):
         g = T0 + t
         u = K(t, (.05, 0), (.50, 1))
-        P = Vector(K(t, (0, (-.10, -.30, 1.05)), (.50, (-.082, -.50, 1.345)))) + Vector((.004 * wob(t, 3), 0, .004 * wob(t, 5)))
+        P = Vector(K(t, (0, (-.09, -.30, 1.08)), (.50, (-.066, -.48, 1.43)))) + Vector((.004 * wob(t, 3), 0, .004 * wob(t, 5)))
         put(q, T(*P) @ R(.10, 0, .15 + K(t, (.1, -1.3), (.75, 0)) + .10 * wob(t, 6)), f)
-        H.key(f, at=(.09, 0, 0), face=.05, hip=(0, 0, .010 * bob(g)), bend=(.05, .04, .06), headr=(K(t, (0, .05), (.5, -.02)), .10 + .02 * wob(t, 2), 0), aim=c.location, aimw=.55, look=(.02, .02), handR=P + Vector((-.055, .105, -.095)), rotR=hand_m("R", (.45, -.75, .55), (.75, .1, -.5)), poleR=(-.9, .3, -.8), blink=blinks(t, [.95]), **mix(SMIRK, GRIN, K(t, (.45, 0), (.95, 1))))
+        H.key(f, at=(.09, 0, 0), face=.05, hip=(0, 0, .010 * bob(g)), bend=(.05, .04, .06), headr=(K(t, (0, .05), (.5, -.02)), .10 + .02 * wob(t, 2), 0), aim=c.location, aimw=.55, look=(.02, .02), handR=P + Vector((-.050, .105, -.105)), rotR=hand_m("R", (.45, -.75, .55), (.75, .1, -.5)), poleR=(-.9, .3, -.8), blink=blinks(t, [.95]), **mix(SMIRK, GRIN, K(t, (.45, 0), (.95, 1))))
         cam(f, t)
     return fr

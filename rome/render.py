@@ -6,7 +6,7 @@ import shots
 from places import *
 
 a = argparse.ArgumentParser()
-a.add_argument("shot"); a.add_argument("out"); a.add_argument("--pct", type=int, default=75); a.add_argument("--spp", type=int, default=6); a.add_argument("--frames", default="")
+a.add_argument("shot"); a.add_argument("out"); a.add_argument("--pct", type=int, default=75); a.add_argument("--spp", type=int, default=6); a.add_argument("--frames", default=""); a.add_argument("--pre", default="ACCURATE"); a.add_argument("--q", default="BALANCED")
 a = a.parse_args()
 s = SH[a.shot]; n = s["frames"]
 if ":" in a.frames:
@@ -31,7 +31,7 @@ for f in every:
 t2 = time.time()
 sc = settings(a.pct, a.spp, FPS, blur=False)
 sc.cycles_curves.shape = "THICK"
-sc.cycles.denoising_prefilter, sc.cycles.denoising_quality = "ACCURATE", "BALANCED"
+sc.cycles.denoising_prefilter, sc.cycles.denoising_quality = a.pre, a.q
 print(a.shot, "build", round(t1 - t0, 1), "keys", round(t2 - t1, 1), flush=True)
 for f in fs:
     sc.frame_set(f)

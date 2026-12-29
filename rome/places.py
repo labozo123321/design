@@ -44,7 +44,7 @@ def cone(c, r0, r1, L, color="#ffd9a0", s=.5, power=2.2):
     g.t.links.new(e.outputs[0], m.inputs[2])
     g.t.links.new(m.outputs[0], g.out.inputs[0])
     g.m.cycles.emission_sampling = "NONE"
-    seg = 48
+    seg = 384
     V = [((r0 if i == 0 else r1) * math.cos(2 * PI * k / seg), (r0 if i == 0 else r1) * math.sin(2 * PI * k / seg), i * L) for i in (0, 1) for k in range(seg)]
     o = meshobj("cone", A(V), A([(k, (k + 1) % seg, seg + (k + 1) % seg, seg + k) for k in range(seg)]), g.m)
     o.location, o.rotation_euler = c, (PI, 0, 0)

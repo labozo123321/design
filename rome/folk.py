@@ -248,7 +248,7 @@ class Person(B.Char):
         bpy.data.objects.remove(self.armskin)
         self.on("limbs1", limbs_f, (-0.48, -0.08, 0.80), (0.48, 0.10, 1.42), sk, UP[2:])
         no = C.get("notop")
-        self.on("bare4%.2f%d" % (self.fat, bool(no)), bare_f(self.fat, 0.0 if no else 1.0), (-0.26, -0.24, 0.84), (0.26, 0.18, 1.50), sk, UP)
+        if not C.get("armour"): self.on("bare4%.2f%d" % (self.fat, bool(no)), bare_f(self.fat, 0.0 if no else 1.0), (-0.26, -0.24, 0.84), (0.26, 0.18, 1.50), sk, UP)
         if not no:
             hem = C.get("hem", .60)
             self.on("tunic4%.2f %s" % (self.fat * C.get("slim", 1.0), (hem, C.get("vneck", 1.31), C.get("seed", 1), bool(C.get("belt")))), tunic_f(self.fat * C.get("slim", 1.0), hem, C.get("vneck", 1.31), C.get("seed", 1), bool(C.get("belt"))), (-0.36, -0.27, hem - .03), (0.36, 0.27, 1.47), C["mat"], UP + ["thR", "thL"], h=0.0052)
