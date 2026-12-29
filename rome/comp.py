@@ -4,9 +4,11 @@ import argparse, os, subprocess
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from script import SH, FPS, F as CUTF
+import groove
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 W, H = 1080, 1920
+DROP = ("s05", "s13", "s17", "s21", "s24")  # the big hits open with a flash
 COL = dict(gold=(255, 203, 92), red=(255, 72, 78))
 
 
@@ -44,14 +46,16 @@ VIG = np.clip((((XX / W - .5) / .74) ** 2 + ((YY / H - .52) / .80) ** 2), 0, 1.4
 SHADE = ((1 - TOP) * (1 - VIG))[..., None]
 
 
-def grade(im, n):
+def grade(im, n, gain=1.0, white=0.0):
     im = im.resize((W, H), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.6, 55, 1))
-    a = np.asarray(im, np.float32) / 255
+    a = np.clip(np.asarray(im, np.float32) / 255 * gain, 0, 1.25)
     s = Image.fromarray((np.clip((a - .58) / .42, 0, 1) * 255).astype("uint8")).resize((W // 6, H // 6), Image.BILINEAR)
     g = np.asarray(s.filter(ImageFilter.GaussianBlur(4)).resize((W, H), Image.BICUBIC), np.float32) / 255 * .16
     g += np.asarray(s.filter(ImageFilter.GaussianBlur(18)).resize((W, H), Image.BICUBIC), np.float32) / 255 * .15
     a = 1 - (1 - a) * (1 - np.clip(g, 0, 1))
     a = a * SHADE
+    if white:
+        a = a + (np.float32((1.0, .97, .92)) - a) * white
     lum = a.mean(-1, keepdims=True)
     a = lum + (a - lum) * 1.06
     a = np.clip(a, 0, 1)
@@ -62,9 +66,11 @@ def grade(im, n):
 
 
 def frame(d, shot, i, cap):
-    im = grade(Image.open(f"{d}/{shot}/{i:04d}.png").convert("RGB"), SH[shot]["start"] + i)
-    u = min(1.0, (i + 1) / 4)
-    s = 1 + .07 * (1 - u) ** 2
+    groove.at(shot, i)
+    J, first = groove.NOW["J"], groove.NOW["j"] == 0
+    im = grade(Image.open(f"{d}/{shot}/{i:04d}.png").convert("RGB"), SH[shot]["start"] + i, 1 + (.20 if first else .13) * J, ((.55, .20, .06) if shot in DROP else (.14, .05, 0))[i] if i < 3 and shot != "s01" else 0)
+    u = 1.0 if shot == "s01" else min(1.0, (i + 1) / 3)
+    s = 1 + (.10 if first else .040) * max(0, J - .08)  # the words kick too
     c = cap if s == 1 else cap.resize((int(W * s), int(460 * s)), Image.BICUBIC)
     if u < 1:
         c = c.copy(); c.putalpha(c.getchannel("A").point(lambda v: int(v * (.25 + .75 * u))))

@@ -1,7 +1,7 @@
 """The story: 24 two-line cards, each cut on the beat of the track (112.25 BPM). python3 script.py -> timeline.json"""
 import json, os
-FPS, BEAT, OFF = 24, 60 / 112.25, 0.06
-CUTS = [0, 2.2, 4.335, 6.2] + [8.07 + 4 * BEAT * k for k in range(20)] + [50.80]
+FPS, BEAT, OFF = 24, 60 / 112.25, 8.07 - 15 * 60 / 112.25  # OFF: the first beat
+CUTS = [0] + [OFF + BEAT * k for k in (4, 8, 11)] + [8.07 + 4 * BEAT * k for k in range(20)] + [50.80]  # every cut on a beat
 Y, R = "gold", "red"
 CARDS = [
     ("PIRATES KIDNAPPED", "THE WRONG MAN.", Y), ("HE MADE THEM", "ONE PROMISE.", R), ("AT 25 HE SAILS", "TO SCHOOL.", Y), ("THEN PIRATES", "TAKE HIS SHIP.", R),

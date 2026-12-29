@@ -2,7 +2,7 @@
 import argparse, json, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from script import SH, FPS
-import shots
+import shots, groove
 from places import *
 
 a = argparse.ArgumentParser()
@@ -25,9 +25,9 @@ reset()
 fr = getattr(shots, a.shot)(n / FPS, s["start"] / FPS)
 t1 = time.time()
 every = range(max(0, min(fs) - 1), max(fs) + 2) if len(fs) > 12 else sorted({g for f in fs for g in (f - 1, f, f + 1) if g >= 0})
-fr(every[0], every[0] / FPS)  # twice: heads look at where the camera already is
+fr(every[0], groove.at(a.shot, every[0]))  # twice: heads look at where the camera already is
 for f in every:
-    fr(f, f / FPS)
+    fr(f, groove.at(a.shot, f))
 t2 = time.time()
 sc = settings(a.pct, a.spp, FPS, blur=False)
 sc.cycles_curves.shape = "THICK"

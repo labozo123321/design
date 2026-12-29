@@ -1,7 +1,7 @@
 {
  "fps": 24,
  "beat": 0.534521158129176,
- "off": 0.06,
+ "off": 0.0521826280623614,
  "total": 1219,
  "shots": {
   "s01": {
@@ -20,14 +20,14 @@
   },
   "s03": {
    "start": 104,
-   "frames": 45,
+   "frames": 38,
    "a": "AT 25 HE SAILS",
    "b": "TO SCHOOL.",
    "c": "gold"
   },
   "s04": {
-   "start": 149,
-   "frames": 45,
+   "start": 142,
+   "frames": 52,
    "a": "THEN PIRATES",
    "b": "TAKE HIS SHIP.",
    "c": "red"

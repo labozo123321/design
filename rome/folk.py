@@ -8,6 +8,7 @@ import face as F
 from sdf import A, box, cap, ell, fbm, length, mesh, noise, polycap, smax, smin, sphere
 from bl import *
 import body as B
+import groove
 from body import AD, joint, prof, sewn, weights
 B.H = F
 from anim import put, T, R
@@ -238,7 +239,10 @@ def legs_f(p):
 
 
 class Person(B.Char):
+    beat, count = 1.0, 0  # how hard this body follows the beat; who is who
+
     def __init__(self, S, C, hair=None, hair_color="#2b1b12", s=1.0, hs=1.17, hands=("relax", "relax"), h=0.0065, hh=0.0018, legs=True):
+        Person.made = getattr(Person, "made", -1) + 1; self.count = Person.made
         self.fat = C.get("fat", 1.0)
         C.setdefault("sleeve", "short"); C.setdefault("rib", False)
         super().__init__(S, C, hair, hair_color, s=s, hs=hs, hands=hands, h=h, hh=hh, legs=legs)
@@ -299,6 +303,12 @@ class Person(B.Char):
         for n, sd in (("R", -1), ("L", 1)):  # wide people hold their arms wide
             if k.get("hand" + n) is None:
                 k["hand" + n] = ("c", *(joint("sh", sd) + A((sd * (0.060 + 0.42 * max(0, self.fat - 1.0)), -0.045, -0.480))))
+        if frame is not None and self.beat:  # everybody moves on the beat
+            a = groove.accent(self.count, self.beat)
+            for q in ("headr", "bend", "hip"):
+                o = k.get(q, (0, 0, 0)); k[q] = tuple(u + v for u, v in zip(o, a[q]))
+            k["shrug"] = k.get("shrug", 0) + a["shrug"]
+            b = k.get("brow", (0, 0)); k["brow"] = (b[0] + a["brow"], b[1] + a["brow"])
         super().key(frame, headt=(headt[0], headt[1] - 0.004, headt[2] + 0.050), **k)
         if getattr(self, "cape", None):
             self.cape(frame)
