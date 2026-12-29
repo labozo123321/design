@@ -252,7 +252,7 @@ def s02(d, T0):
         g = T0 + env(t)
         F1.key(f, g)
         u = K(t, (.5, 0), (1.1, 1))
-        B_.key(f, at=(.185, .13, 0), face=-.30, hip=(0, 0, -.05 + .012 * bob(g)), bend=(.02, .08, 0), headr=(-.03, .10 - .05 * u, -.06), **mix(laugh(g, 1, 1), dict(GRIN, blink=0, look=(.0, 0)), u * .0))
+        B_.key(f, at=(.185 + .012 * (f >= 40), .13 + .045 * (f >= 40), 0), face=-.30, hip=(0, 0, -.05 + .012 * bob(g)), bend=(.02, .08, 0), headr=(-.03, .10 - .05 * u, -.06), **mix(laugh(g, 1, 1), dict(GRIN, blink=0, look=(.0, 0)), u * .0))
         H.key(f, at=(-.185, .0, 0), face=.16, hip=(0, 0, .010 * bob(g)), bend=(.05, .13, .04), headr=(.02, .20 + .03 * wob(t, 3), .02 - .30 * (1 - u)), handL=Vector((.345, .02, 1.45)), rotL=hand_m("L", (.55, -.75, -.35), (.1, -.2, -1)), poleL=(.6, .9, -.6),
               look=(K(t, (.35, .45), (.75, .02)), .02), blink=blinks(t, [.52]), **mix(SMIRK, dict(SMIRK, smile=1.0, brow=(-.2, 1.0)), u))
         cam(f, t)
@@ -499,7 +499,7 @@ def s13(d, T0):
         E1.key(f, env(t))
         u = K(t, (.4, 0), (1.0, 1))
         H.key(f, at=(.06, 0, 0), face=.02, bend=(.10, .02, 0), headr=(.12 * u, .07, 0), aim=c.location, aimw=.6, look=(0, .06 * u), blink=blinks(t, [.32]),
-              handR=Vector(K(t, (0, (-.18, -.26, 1.14)), (.32, (-.085, -.42, 1.435)))) + Vector((0, -.02 * hit(g), 0)), rotR=hand_m("R", (.08, -1, .10), (.35, 0, -1)), poleR=(-.9, .2, -.7), **mix(dict(GRIN, brow=(.3, .6)), dict(smile=.9, grin=.75, squint=.75, brow=(-.75, -.75), worry=-.75), u))
+              **easy(H, "R", Vector(K(t, (0, (-.20, -.26, 1.16)), (.32, (-.130, -.24, 1.395)))) + Vector((0, -.02 * hit(g), 0)), (.05, -.28, 1), (.75, -.55, 0), (-.5, .1, -1)), **mix(dict(GRIN, brow=(.3, .6)), dict(smile=.9, grin=.75, squint=.75, brow=(-.75, -.75), worry=-.75), u))
         cam(f, t)
     return fr
 
