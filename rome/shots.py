@@ -77,6 +77,20 @@ def rod(P, side="R", s=1.0, depth=.080, slide=0.0):
     return dict([("hand" + side, H.translation.copy()), ("rot" + side, H.to_3x3().normalized())])
 
 
+def easy(P, side, tgt, fingers, palm, pole, most=.55):
+    """a hand gesture whose wrist never bends further than a wrist can"""
+    sd = -1 if side == "R" else 1
+
+    def f(Hc, He):
+        e, w = B.ik(Hc @ Vector(B.joint("sh", sd)), Vector(tgt), B.UA * P.s, B.FA * P.s, Hc.to_3x3() @ Vector(pole))
+        a, b = (w - e).normalized(), Vector(fingers).normalized()
+        g = a.angle(b)
+        if g > most:
+            b = (a * math.sin(g - most) + b * math.sin(most)).normalized()
+        return Vector(tgt), hand_m(side, b, palm)
+    return {"hand" + side: f, "pole" + side: pole}
+
+
 TIED = dict(handR=("c", -.05, .185, 1.00), handL=("c", .05, .185, 1.03), poleR=(-.9, .25, 0), poleL=(.9, .25, 0))
 
 
@@ -435,7 +449,7 @@ def s12(d, T0):
         g = T0 + t
         j = K(t, (.9, 0), (1.08, 1))
         p = j * hit(g, 3)
-        H.key(f, at=(-.175, -.06, 0), face=K(t, (.7, .25), (1.0, .62)), bend=(.05 + .06 * p, .04, 0), headr=(.02 + .06 * p, .05, .05), look=(K(t, (.5, .55), (.7, .55)), .02), handL=Vector(K(t, (.85, (.00, -.22, .98)), (1.08, (.045, -.30, 1.30)))) + Vector((.03 * p, 0, -.02 * p)), rotL=hand_m("L", (.30, .25, .9), (-.8, .5, .1)), poleL=(.5, .3, -1), blink=blinks(t, [.4, .8]),
+        H.key(f, at=(-.175, -.06, 0), face=K(t, (.7, .25), (1.0, .62)), bend=(.05 + .06 * p, .04, 0), headr=(.02 + .06 * p, .05, .05), look=(K(t, (.5, .55), (.7, .55)), .02), **easy(H, "L", Vector(K(t, (.85, (.02, -.20, .98)), (1.08, (.055, -.27, 1.36)))) + Vector((.03 * p, 0, -.03 * p)), (.25, .10, 1), (-.8, .5, .1), (.35, .15, -1)), blink=blinks(t, [.4, .8]),
               **mix(dict(wide=.3, brow=(.7, .7), smile=.3), dict(MAD, open=.30 + .25 * math.sin(2 * PI * g / BEAT * 2), frown=.4), j))
         for i, (P, x, y, fa) in enumerate(((B_, .20, .34, -.18), (K_, -.03, .86, .0), (O_, .45, .88, -.3))):
             P.key(f, at=(x, y, .0 if i == 0 else .10), face=fa, headr=(.04, (.05, -.06, .05)[i], 0), look=(-.28, -.02), blink=blinks(t, [.62 + .03 * i, 1.55 + .05 * i], .24), **dict(DEAD, brow=((.0, .0), (.3, -.1), (-.2, .2))[i]))
@@ -523,10 +537,10 @@ def s16(d, T0):
         g = T0 + t
         S.key(f, g, 1.3)
         rl = .06 * math.sin(g * 1.5)
-        P = T(-.10 + .02 * math.sin(g * 1.1), -.36, 1.13) @ R(.35, .42 + .05 * math.sin(g * 1.1), 0)
+        P = T(-.10 + .02 * math.sin(g * 1.1), -.47, 1.115) @ R(.35, .42 + .05 * math.sin(g * 1.1), 0)
         put(oar, P @ T(0, 0, -1.2), f)
         u = K(t, (.35, 0), (.80, 1))
-        H.key(f, at=(.05, 0, 0), face=-.12, hip=(0, 0, 0), bend=(.05, rl, 0), headr=(.05, -rl * .5 + .03, K(t, (.35, -.55), (.80, .10))), **rod(P @ T(0, 0, .16) @ R(0, 0, .4), "R"), **rod(P @ T(0, 0, -.06) @ R(0, 0, -.6), "L"), poleR=(-.9, .4, -.5), poleL=(.9, .4, -.6), look=(K(t, (.28, -.4), (.55, .02)), .03), blink=blinks(t, [.42]), **dict(MAD, frown=.35, press=.3, squint=.45, brow=(-.75, -.75)))
+        H.key(f, at=(.05, 0, 0), face=-.12, hip=(0, 0, 0), bend=(.05, rl, 0), headr=(.05, -rl * .5 + .03, K(t, (.35, -.55), (.80, .10))), **rod(P @ T(0, 0, .16) @ R(0, 0, .35), "R"), **rod(P @ T(0, 0, -.06) @ R(0, 0, -.6), "L"), poleR=(-.7, .1, -1), poleL=(.9, .4, -.6), look=(K(t, (.28, -.4), (.55, .02)), .03), blink=blinks(t, [.42]), **dict(MAD, frown=.35, press=.3, squint=.45, brow=(-.75, -.75)))
         cam(f, t)
     return fr
 
@@ -629,7 +643,7 @@ def s20(d, T0):
     def fr(f, t):
         g = T0 + t
         p = K(t, (.55, 0), (.85, 1))
-        V.key(f, at=(.155, .06, 0), face=-.06, bend=(.05, -.03, 0), headr=(K(t, (.5, .14), (.8, -.03)), -.10, .02), look=(K(t, (.45, -.15), (.65, -.30)), K(t, (.45, -.38), (.65, 0))), handR=Vector(K(t, (.55, (-.05, -.26, 1.06)), (.88, (-.045, -.40, 1.205)))) + Vector((0, -.012 * hit(g) * p, 0)), rotR=hand_m("R", (.05, -.10, 1), (-.25, -1, 0)), poleR=(-.9, .3, -.7),
+        V.key(f, at=(.155, .06, 0), face=-.06, bend=(.05, -.03, 0), headr=(K(t, (.5, .14), (.8, -.03)), -.10, .02), look=(K(t, (.45, -.15), (.65, -.30)), K(t, (.45, -.38), (.65, 0))), **easy(V, "R", Vector(K(t, (.55, (-.05, -.26, 1.06)), (.88, (-.050, -.33, 1.25)))) + Vector((0, -.012 * hit(g) * p, 0)), (.0, -.15, 1), (-.25, -1, 0), (-.25, .1, -1), .6),
               handL=Vector((.29, -.40, 1.17)), rotL=hand_m("L", (-.2, -.8, .1), (-.1, 0, 1)), poleL=(.9, .4, -.6), blink=blinks(t, [.56, 1.6]), **mix(dict(GRIN, wide=.4, squint=0), dict(SMIRK, sleepy=.6, brow=(.7, .7)), p))
         u = (t % (2 * BEAT)) / (2 * BEAT)
         put(k, T(.255, -.48, 1.235 + .16 * 4 * u * (1 - u)) @ R(u * 4 * PI, 0, .3), f)
