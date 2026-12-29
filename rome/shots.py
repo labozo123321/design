@@ -106,6 +106,8 @@ def easy(P, side, tgt, fingers, palm, pole, most=.55, reach=0):
     def f(Hc, He):
         w0 = He @ Vector(tgt[1:]) if isinstance(tgt, tuple) and tgt[0] == "h" else Vector(tgt)
         b0 = Vector(fingers).normalized()
+        if isinstance(tgt, tuple) and tgt[0] == "h":
+            b0 = (He.to_3x3().normalized() @ b0).normalized()  # a finger on the face turns with the face
         w1, b = w0, b0
         for _ in range(12 if reach else 1):
             e, w = B.ik(Hc @ Vector(B.joint("sh", sd)), w1, B.UA * P.s, B.FA * P.s, Hc.to_3x3() @ Vector(pole))
@@ -122,12 +124,12 @@ SPIN03, SPIN11 = -.25, .25  # how far the hands are turned round the rod of the 
 TIED = dict(handR=("c", -.05, .185, 1.00), handL=("c", .05, .185, 1.03), poleR=(-.9, .25, 0), poleL=(.9, .25, 0))
 
 
-def bind(P, z=(1.235, 1.195, 1.155, 1.115), rx=.236, ry=.146, r=.0165):
+def bind(P, z=(1.235, 1.195, 1.155, 1.115), rx=.236, ry=.146, r=.0165, grow=0.0):
     """rope round the arms and chest"""
     e = link(bpy.data.objects.new("coils", None))
     q = np.linspace(0, 2 * PI, 24, endpoint=False)
     for i, zz in enumerate(z):
-        o = rope([(rx * P.fat ** .5 * math.cos(a), .012 + ry * P.fat * math.sin(a) * (1.10 if math.sin(a) > 0 else 1.0), zz + .010 * math.sin(a * 2 + i * 2) + .006 * math.sin(a * 3 + i)) for a in q], r)
+        o = rope([(rx * P.fat ** .5 * math.cos(a), .012 + ry * (1 + grow * i) * P.fat * math.sin(a) * (1.10 if math.sin(a) > 0 else 1.0), zz + .010 * math.sin(a * 2 + i * 2) + .006 * math.sin(a * 3 + i)) for a in q], r)
         o.data.splines[0].use_cyclic_u = True
         o.parent = e
     return e
@@ -376,7 +378,7 @@ def s08(d, T0):
     c = camera(3.0)
     wall("#c98a4a", "#1b2540", y=26, w=90, h=44, z=9, glow="#ffd28a", gx=-1.5, gz=3.0, gr=6, mid=.36)
     beach(0, "#a07a50")
-    S = Sea(80, 22, 3.4, .10, .16, mat=water_mat("#1f4258", "#6f9fae", "#fff0d8"))
+    S = Sea(80, 22, 5.2, .10, .16, mat=water_mat("#1f4258", "#6f9fae", "#fff0d8"))
     G_ = galley((1.5, 9.5, .25), .55, PI * 1.10, "#e6d8b8", "#8f2a22")
     lit("#ffe2b4", 130, (-1.7, -1.9, 2.6), "#ffb25a", 190, (1.4, 1.6, 2.3), "#8fb0ff", 80, amb="#6a5a58", a=.55, sun=(2.2, "#ffc27a", (-4, -3, 3)))
     H = hero("captive", ("flat", "relax"))
@@ -641,7 +643,7 @@ def s19(d, T0):
     H = hero("armour", ("fist", "relax")); cape(H, CRIMSON, .36, 1.0)
     B_, K_, G2 = boss(), skinny(), big()
     planks(8, 6, 0, -2, '#2c4450'); mast('#4a5a5c', '#a01c1c', '#1c4a5c')
-    E_ = [bind(B_), bind(K_), bind(G2)]
+    E_ = [bind(B_), bind(G2, grow=.05), bind(K_)]
     S_ = [soldier(0), soldier(3)]
     cam = push(c, 1.38, 0, 1.490, 33, .11, dx=-.08, dur=d, T0=T0, step=.10, pump=.022)
 
