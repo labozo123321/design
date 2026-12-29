@@ -7,6 +7,7 @@ from sdf import box, cap, ell, fbm, length, mesh, noise, polycap, smax, smin, sp
 import folk, face
 from folk import bronze, gold, leather, linen, steel
 
+WALL = .62
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -21,7 +22,7 @@ def wall(color="#0b1a3a", top="#02040a", y=9.0, w=40, h=22, z=4, mid=.35, glow=N
         r2 = g.math("ADD", g.math("MULTIPLY", dx, dx), g.math("MULTIPLY", dz, dz))
         k = g.math("EXPONENT", g.math("MULTIPLY", r2, -1 / gr ** 2))
         col = g.mix(k, col, glow)
-    e = g.n("ShaderNodeEmission", Color=col, Strength=s)
+    e = g.n("ShaderNodeEmission", Color=col, Strength=s * WALL)
     g.t.links.new(e.outputs[0], g.out.inputs[0])
     g.m.cycles.emission_sampling = "NONE"
     o = plane((0, y, z), w, h, g.m, (PI / 2, 0, 0), "wall")
@@ -252,11 +253,11 @@ class Fire:
 class Embers:
     """small round lights that drift; never popping in or out: they shrink to nothing at both ends"""
 
-    def __init__(self, c, n=30, s=1.0, color="#ffa040", size=(.004, .010), rise=.9, spread=.5, st=14, seed=1, life=2.4):
+    def __init__(self, c, n=30, s=1.0, color="#ff7a22", size=(.0025, .006), rise=.9, spread=.5, st=5, seed=1, life=2.4):
         r = np.random.default_rng(seed)
         self.c, self.s, self.rise, self.life = Vector(c), s, rise, life
         m = glow(color, st)
-        me = ico((0, 0, 0), 1, m, 1)
+        me = ico((0, 0, 0), 1, m, 3)
         self.P = []
         for k in range(n):
             o = me if k == 0 else dup(me)
@@ -273,7 +274,7 @@ class Embers:
 
 
 # --------------------------------------------------------------------------------------------------- things
-def coin_mesh(c="#c9cdd4", r=.016):
+def coin_mesh(c="#d5d9e0", r=.016):
     return lathe([(0, 0), (r * .96, 0), (r, .0008), (r, .0030), (r * .96, .0038), (r * .80, .0038), (r * .78, .0030), (0, .0032)], steel(c, .24) if c[1] in "bcd" and c != "#d9a33c" else gold(c), seg=22, name="coin")
 
 
@@ -281,10 +282,10 @@ def heap(c, R=.35, H=.22, n=420, seed=1, r=.020, mat=None):
     """a hill of silver: a smooth mound underneath, coins lying on it"""
     rg = np.random.default_rng(seed)
     m = mat or steel("#b9bec6", .26)
-    g = grid(40, 40, lambda u, v: (u * 0 + (v * R) * np.cos(u * 2 * PI), (v * R) * np.sin(u * 2 * PI), H * np.cos(v * PI / 2) ** 1.2 - .012), pbr("#5d6168", .4, .9), "mound")
+    g = grid(40, 40, lambda u, v: (u * 0 + (v * R) * np.cos(u * 2 * PI), (v * R) * np.sin(u * 2 * PI), H * np.cos(v * PI / 2) ** 1.2 - .012), pbr("#9aa0a8", .42, .35, bump=(1.1 / r * .5, .9, r * .5), var=.35), "mound")
     g.location = c
     k0 = coin_mesh(r=r)
-    for i in range(n):
+    for i in range(int(n * 2.0)):
         o = k0 if i == 0 else dup(k0)
         rr, a = R * math.sqrt(rg.uniform(0, 1)) * 1.04, rg.uniform(0, 2 * PI)
         z = H * max(0, math.cos(min(1, rr / R) * PI / 2)) ** 1.2
@@ -292,7 +293,7 @@ def heap(c, R=.35, H=.22, n=420, seed=1, r=.020, mat=None):
         o.location = (c[0] + rr * math.cos(a), c[1] + rr * math.sin(a), c[2] + z + rg.uniform(-.004, .008))
         nz = Vector((-sl * math.cos(a), -sl * math.sin(a), 1)).normalized()
         q = nz.to_track_quat("Z", "Y").to_euler()
-        o.rotation_euler = (q.x + rg.normal(0, .28), q.y + rg.normal(0, .28), q.z)
+        o.rotation_euler = (q.x + rg.normal(0, .17), q.y + rg.normal(0, .17), q.z)
     return g
 
 
@@ -349,12 +350,12 @@ def sword(L=.62, curved=True, hilt="#b98a44"):
         z = p[:, 2]
         u = np.clip((z - .06) / L, 0, 1)
         yc = (-.16 * u ** 2.2 + .03 * u) if curved else 0 * u
-        w = np.interp(u, [0, .55, .85, 1], [.024, .034, .026, .002] if curved else [.030, .030, .028, .001])
+        w = np.interp(u, [0, .55, .85, 1], [.028, .044, .034, .004] if curved else [.034, .034, .032, .003])
         y = p[:, 1] - yc
-        th = .0046 * np.clip(1 - np.abs(y) / np.maximum(w, 1e-4), 0, 1) + .0004
+        th = .0046 * np.clip(1 - np.abs(y) / np.maximum(w, 1e-4), 0, 1) + .0016
         d = np.maximum(np.abs(p[:, 0]) - th, np.abs(y) - w)
         return np.maximum(d, np.maximum(.05 - z, z - .06 - L)) * .8
-    v, t, _ = mesh(f"blade3{L}{curved}", f, (-.008, -.22, .04), (.008, .07, .08 + L), .0024)
+    v, t, _ = mesh(f"blade4{L}{curved}", f, (-.010, -.23, .04), (.010, .08, .08 + L), .0018)
     P = [meshobj("blade", v, t, steel("#c3c9d2", .22))]
     P.append(cyl((0, 0, -.07), (0, 0, .045), .0145, leather("#3a2014"), 18))
     P.append(cube((0, 0, .050), (.022, .11, .018), bronze(hilt), .006))

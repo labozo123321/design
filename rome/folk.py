@@ -131,7 +131,7 @@ def cuirass_f(p):
     q = p.copy()
     q[:, 0] = np.abs(q[:, 0])
     d = prof(p, [0.86, 0.93, 1.02, 1.18, 1.30, 1.39, 1.46], A([0.178, 0.168, 0.166, 0.178, 0.170, 0.112, 0.074]), A([0.140, 0.134, 0.131, 0.134, 0.124, 0.096, 0.068]), [0, 0, 0.002, 0.008, 0.014, 0.026, 0.034])
-    d = smin(d, ell(q, (0.072, -0.060, 1.262), (0.082, 0.076, 0.056)), 0.030)
+    d = smin(d, ell(q, (0.070, -0.050, 1.255), (0.092, 0.078, 0.064)), 0.045)
     for z in (1.172, 1.112, 1.052):
         d = smin(d, ell(q, (0.036, -0.098, z), (0.038, 0.040, 0.033)), 0.018)
     d = smax(d, -cap(p, (0, -0.152, 1.02), (0, -0.146, 1.33), 0.006), 0.012)
@@ -262,7 +262,7 @@ class Person(B.Char):
         if C.get("vest"):
             self.on("vest6%.2f" % self.fat, vest_f(self.fat), (-0.30, -0.24, 0.87), (0.30, 0.22, 1.47), C["vest"], UP, h=0.0045)
         if C.get("armour"):
-            self.on("cuir5", cuirass_f, (-0.21, -0.18, 0.86), (0.21, 0.16, 1.46), C["armour"], ["hips", "chest"], h=0.0040)
+            self.on("cuir6", cuirass_f, (-0.21, -0.18, 0.86), (0.21, 0.16, 1.46), C["armour"], ["hips", "chest"], h=0.0040)
             self.on("strap4", straps_f, (-0.34, -0.23, 0.66), (0.34, 0.23, 1.42), C.get("straps") or leather("#6b2018"), UP + ["thR", "thL"], h=0.0036)
         if C.get("toga"):
             self.on("toga5%.2f" % self.fat, toga_f(self.fat), (-0.32, -0.30, 0.10), (0.32, 0.30, 1.52), C["toga"], ["hips", "chest", "thR", "thL"], h=0.0065)
@@ -272,6 +272,17 @@ class Person(B.Char):
         v, t, _ = mesh(key, f, lo, hi, h or self.h_, relax=3)
         o = meshobj(self.name + "_" + key[:5], v, t, mat, dict(rest=v))
         W = weights(v, use)
+        if len(use) > 2 and "uaR" in use and not key.startswith("limbs"):  # the side of a shirt belongs to the body, the sleeve to the arm
+            for sd, n in ((-1, "R"), (1, "L")):
+                a = joint("sh", sd); D = AD * A((sd, 1, 1)); q = v - a
+                h = q @ D; rad = length(q - h[:, None] * D)
+                k = 1 - np.clip((rad - .066) / .034, 0, 1) ** 1.5
+                k = k * (1 - np.clip((h - .20) / .06, 0, 1))
+                for b in ("ua", "fa"):
+                    W[:, use.index(b + n)] *= k * (b == "ua")
+            low = W.sum(1) < 1e-3
+            W[low, use.index("chest")] = 1
+            W = W / W.sum(1, keepdims=True)
         for i, b in enumerate(use):
             g = o.vertex_groups.new(name=b)
             idx = np.nonzero(W[:, i])[0]
@@ -510,7 +521,7 @@ def hero(kind="tunic", hands=("relax", "relax"), wet=0.0, **k):
         C = dict(base, top=CRIMSON, mat=linen("#7d1a1c"), armour=gold("#c98f34", .30) if kind == "triumph" else bronze("#b07a34"), straps=leather("#5a1a14"), hem=.62, slim=.86, vneck=1.6)
     else:
         C = dict(base, top="#ece4d2", mat=linen("#efe6d3", "#6b1a3a", dirt=.55 if kind == "captive" else 0), vneck=1.30, hem=.62, belt=leather("#6b3d20"))
-    P = Person(S, C, F.roman(wet=wet), "#6e4322", hands=hands, **k)
+    P = Person(S, C, F.roman(L=.068, wet=wet), "#6e4322", hands=hands, **k)
     if kind == "triumph":
         laurel(P)
     return P

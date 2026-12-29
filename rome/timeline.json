@@ -1,0 +1,176 @@
+{
+ "fps": 24,
+ "beat": 0.534521158129176,
+ "off": 0.06,
+ "total": 1219,
+ "shots": {
+  "s01": {
+   "start": 0,
+   "frames": 53,
+   "a": "PIRATES KIDNAPPED",
+   "b": "THE WRONG MAN.",
+   "c": "gold"
+  },
+  "s02": {
+   "start": 53,
+   "frames": 51,
+   "a": "HE MADE THEM",
+   "b": "ONE PROMISE.",
+   "c": "red"
+  },
+  "s03": {
+   "start": 104,
+   "frames": 45,
+   "a": "AT 25 HE SAILS",
+   "b": "TO SCHOOL.",
+   "c": "gold"
+  },
+  "s04": {
+   "start": 149,
+   "frames": 45,
+   "a": "THEN PIRATES",
+   "b": "TAKE HIS SHIP.",
+   "c": "red"
+  },
+  "s05": {
+   "start": 194,
+   "frames": 51,
+   "a": "THEY WANT",
+   "b": "HALF A TON OF SILVER.",
+   "c": "gold"
+  },
+  "s06": {
+   "start": 245,
+   "frames": 51,
+   "a": "HE LAUGHS",
+   "b": "IN THEIR FACES.",
+   "c": "red"
+  },
+  "s07": {
+   "start": 296,
+   "frames": 52,
+   "a": "\"I'M WORTH",
+   "b": "OVER A TON.\"",
+   "c": "gold"
+  },
+  "s08": {
+   "start": 348,
+   "frames": 51,
+   "a": "HIS MEN SAIL OFF",
+   "b": "TO FIND IT.",
+   "c": "gold"
+  },
+  "s09": {
+   "start": 399,
+   "frames": 51,
+   "a": "38 DAYS",
+   "b": "WITH KILLERS.",
+   "c": "red"
+  },
+  "s10": {
+   "start": 450,
+   "frames": 52,
+   "a": "HE TELLS THEM",
+   "b": "TO SHUT UP.",
+   "c": "gold"
+  },
+  "s11": {
+   "start": 502,
+   "frames": 51,
+   "a": "HE MAKES THEM",
+   "b": "HEAR HIS POEMS.",
+   "c": "gold"
+  },
+  "s12": {
+   "start": 553,
+   "frames": 51,
+   "a": "NOBODY CLAPS.",
+   "b": "HE CALLS THEM DUMB.",
+   "c": "red"
+  },
+  "s13": {
+   "start": 604,
+   "frames": 52,
+   "a": "THEN HE SAYS",
+   "b": "\"I'LL KILL YOU ALL.\"",
+   "c": "red"
+  },
+  "s14": {
+   "start": 656,
+   "frames": 51,
+   "a": "THEY THINK",
+   "b": "HE'S JOKING.",
+   "c": "gold"
+  },
+  "s15": {
+   "start": 707,
+   "frames": 51,
+   "a": "THE SILVER COMES.",
+   "b": "HE'S FREE.",
+   "c": "gold"
+  },
+  "s16": {
+   "start": 758,
+   "frames": 51,
+   "a": "HE DOESN'T",
+   "b": "GO HOME.",
+   "c": "red"
+  },
+  "s17": {
+   "start": 809,
+   "frames": 52,
+   "a": "HE GETS SHIPS",
+   "b": "AND SOLDIERS.",
+   "c": "gold"
+  },
+  "s18": {
+   "start": 861,
+   "frames": 51,
+   "a": "THE PIRATES ARE",
+   "b": "STILL THERE.",
+   "c": "gold"
+  },
+  "s19": {
+   "start": 912,
+   "frames": 51,
+   "a": "HE CATCHES",
+   "b": "ALMOST ALL OF THEM.",
+   "c": "red"
+  },
+  "s20": {
+   "start": 963,
+   "frames": 52,
+   "a": "THE GOVERNOR SAYS",
+   "b": "\"LET'S WAIT.\"",
+   "c": "gold"
+  },
+  "s21": {
+   "start": 1015,
+   "frames": 51,
+   "a": "HE DOESN'T",
+   "b": "WAIT.",
+   "c": "red"
+  },
+  "s22": {
+   "start": 1066,
+   "frames": 51,
+   "a": "HE KEEPS",
+   "b": "HIS PROMISE.",
+   "c": "red"
+  },
+  "s23": {
+   "start": 1117,
+   "frames": 52,
+   "a": "THEY NEVER KNEW",
+   "b": "WHO HE WAS.",
+   "c": "gold"
+  },
+  "s24": {
+   "start": 1169,
+   "frames": 50,
+   "a": "HIS NAME WAS",
+   "b": "JULIUS CAESAR.",
+   "c": "gold"
+  }
+ }
+}
