@@ -271,10 +271,10 @@ def leo_spec(**k):
     return F.spec(**{**dict(name="leo", lips=.80, stub=.95, chin=1.34, jaw=1.17, w=1.0, nose=.98, nose_w=1.05, hook=.20, iris="#58a8dc", skin="#dfa47c", brow="#1f130c", brow_w=1.7, brow_h=-.004, scar=1, neck=1.22, cheek=1.12, eye_r=.0212, bags=.35, ear=.88), **k})
 
 
-def leo(hands=("relax", "relax"), helmet_=True, **k):
+def leo(hands=("relax", "relax"), helmet_=True, under=False, **k):
     """one eye, one helmet, one very bad mood"""
     C = dict(top=KHAKI, mat=linen("#75643a", dirt=.55), pants="#5c4d30", shoe="#1d130d", sole="#110c09", loose=1.15, fat=1.02)
-    P = Troop(leo_spec(), C, None if helmet_ else F.roman(n=700, L=.060), "#1f130c", s=1.03, hs=1.10, hands=hands, web=linen("#9a8752"), pockets=False, **k)
+    P = Troop(leo_spec(), C, None if helmet_ and not under else press(F.roman(n=700, L=.060)) if under else F.roman(n=700, L=.060), "#1f130c", s=1.03, hs=1.10, hands=hands, web=linen("#9a8752"), pockets=False, **k)
     if helmet_:
         helm_can(P, helm_mat("#4f5030")); goggles(P, .088)
     patch(P, 1)

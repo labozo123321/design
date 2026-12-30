@@ -541,6 +541,8 @@ class Char:
             if self.shoes:
                 fy, fp = (fyR, fpR) if n == "R" else (fyL, fpL)
                 fm = Matrix.Rotation(face + sd * 0.12 + fy, 4, "Z") @ Matrix.Rotation(fp, 4, "X")
+                if getattr(self, "tumble", False) and base is not None:  # off his feet: the shoes turn with the rest of him
+                    fm = base.to_3x3().normalized().to_4x4() @ Matrix.Rotation(sd * 0.12 + fy, 4, "Z") @ Matrix.Rotation(fp, 4, "X")
                 fm.translation = an
                 self._set(self.shoes["RL".index(n)], fm @ S4, frame)
         for b in BONES:

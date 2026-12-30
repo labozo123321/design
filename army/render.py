@@ -4,20 +4,21 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.makedirs(os.environ.get("BELL_TEX", "/tmp/bell-tex"), exist_ok=True)
 from script import SH, FPS
 import shots, groove
-import troops
+import troops, action
 from places import *
 
 a = argparse.ArgumentParser()
 a.add_argument("shot"); a.add_argument("out"); a.add_argument("--pct", type=int, default=75); a.add_argument("--spp", type=int, default=6); a.add_argument("--frames", default=""); a.add_argument("--pre", default="ACCURATE"); a.add_argument("--q", default="BALANCED")
 a = a.parse_args()
-s = SH[a.shot]; n = s["frames"]
+card = action.INS[a.shot][0] if a.shot in action.INS else a.shot  # a battle shot lives inside its card
+s = SH[card]; n = s["frames"]
 if ":" in a.frames:
     q = [int(x) if x else 0 for x in a.frames.split(":")]
     fs = list(range(q[0], min(n, q[1] or n), q[2] if len(q) > 2 else 1))
 elif a.frames:
     fs = [min(n - 1, int(float(x) * (n - 1))) if "." in x else int(x) for x in a.frames.split(",")]
 else:
-    fs = list(range(n))
+    fs = action.frames(a.shot) if a.shot in action.INS else list(range(n))
 os.makedirs(a.out, exist_ok=True)
 fs = [f for f in fs if not os.path.exists(f"{a.out}/{f:04d}.png")]
 if not fs:
@@ -27,9 +28,9 @@ reset()
 fr = getattr(shots, a.shot)(n / FPS, s["start"] / FPS)
 t1 = time.time()
 every = range(max(0, min(fs) - 1), max(fs) + 2) if len(fs) > 12 else sorted({g for f in fs for g in (f - 1, f, f + 1) if g >= 0})
-fr(every[0], groove.at(a.shot, every[0]))  # twice: heads look at where the camera already is
+fr(every[0], groove.at(card, every[0]))  # twice: heads look at where the camera already is
 for f in every:
-    fr(f, groove.at(a.shot, f))
+    fr(f, groove.at(card, f))
 t2 = time.time()
 sc = settings(a.pct, a.spp, FPS, blur=False)
 sc.cycles_curves.shape = "THICK"
