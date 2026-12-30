@@ -65,7 +65,7 @@ def grade(im, n, gain=1.0, white=0.0):
     return Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype("uint8"))
 
 
-LIFT = {}
+LIFT = {s: 1.10 for s in ("mem", "jump", "ride_", "tank", "wake", "dog", "riot", "chase")} | {s: 1.05 for s in ("stroll", "bump", "crowd", "truck", "race", "late", "screen", "down")}
 
 
 def frame(d, shot, i, cap):

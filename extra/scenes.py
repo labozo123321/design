@@ -75,7 +75,7 @@ def crowd(d, T0):
 
 def name(d, T0):
     """the label the game gives him"""
-    c = camera(2.6); front("day"); P = man(); m = glow("#fff4d0", 2.0); L = [text(s, .150 if i else .105, m if i else glow("#58e0ff", 2.0), T(0, -1.3, 0), .008) for i, s in enumerate(("BACKGROUND No. 4471", "MAN WITH COFFEE"))]; pl = cube((0, 0, 0), (1.30, .012, .37), pbr("#101a3a", .6), .02); br = [cube((0, 0, 0), (.42, .012, .016), glow("#58e0ff", 2.0), 0) for _ in range(2)] + [cube((0, 0, 0), (.016, .012, .16), glow("#58e0ff", 2.0), 0) for _ in range(4)]
+    c = camera(2.6); front("day", word=" "); P = man(); m = glow("#fff4d0", 2.0); L = [text(s, .150 if i else .105, m if i else glow("#58e0ff", 2.0), T(0, -1.3, 0), .008) for i, s in enumerate(("BACKGROUND No. 4471", "MAN WITH COFFEE"))]; pl = cube((0, 0, 0), (1.30, .012, .37), pbr("#101a3a", .6), .02); br = [cube((0, 0, 0), (.42, .012, .016), glow("#58e0ff", 2.0), 0) for _ in range(2)] + [cube((0, 0, 0), (.016, .012, .16), glow("#58e0ff", 2.0), 0) for _ in range(4)]
 
     def fr(f, t):
         at = (0, -1.2, 0); s = go(0, 0, 1, 0)
@@ -86,7 +86,7 @@ def name(d, T0):
         put(pl, T(0, -1.375, 2.035) @ Matrix.Scale(max(1e-4, k), 4), f); pl.keyframe_insert("scale", frame=f)
         for i, o in enumerate(br):
             x, z = ((0, 2.235), (0, 1.835), (-.67, 2.14), (.67, 2.14), (-.67, 1.93), (.67, 1.93))[i]; put(o, T(x * (2 - k), -1.40, z) @ Matrix.Scale(max(1e-4, k), 4), f); o.keyframe_insert("scale", frame=f)
-        ride(c, f, (.1, -3.7, 1.86), (0, -3.25, 1.92), (0, -1.2, 1.66), (0, -1.2, 1.70), 34, focus=(0, -1.32, 1.65), sh=.7)
+        ride(c, f, (.1, -3.7, 1.86), (0, -3.25, 1.92), (0, -1.2, 1.76), (0, -1.2, 1.83), 34, focus=(0, -1.32, 1.65), sh=.7)
     return fr
 
 
@@ -180,13 +180,13 @@ def jump(d, T0):
     c = camera(6); avenue("red", 1, sig="green"); P = man(("hold", "flat")); K = Car("#b8ff2a", "#17181d"); D = Car("#f2992e"); X_ = Blast((1.6, 1.0, .4), 1.7, 14, 6, e=900); S1 = Puffs(8, "#d8c8b8", 3)
 
     def fr(f, t):
-        j = NOW["j"]; y = (7.2, 3.7, .4, -4.5)[j] - (1.8, 1.7, 2.2, 1)[j] * NOW["p"]
+        j = NOW["j"]; y = (7.2, 3.7, .5, -12)[j] - (1.8, 1.7, .5, 1)[j] * NOW["p"]
         K.key(f, T(0, y, 0) @ R(0, 0, .06), 4 * u_()); up_ = go(0, 1, 1, 0); z = max(0, go(0, 1.25, 1.55, 0) + .10 * NOW["p"] * (j in (1, 2)))
         at = (0, .9, z); sp = go(0, 0, 1, 1)
         kw = dict(footR=mix_((-.13, -.10, .085), (-.20, -.42, .52), up_), footL=mix_((.13, .12, .085), (.16, .30, .40), up_), fpL=.8 * up_, hip=(0, 0, -.18 * go(1, 0, 0, 1)), hipr=(.25 * up_, 0, 0), bend=(.10, 0, .2 * up_), handL=("c", .34 + .22 * up_, -.12, 1.0 + .42 * up_))
         cof(P, f, at, go(0, .15, -.12, .25), (-.25, -.30, 1.25 + .15 * up_), 0, **kw, headr=(go(.15, .1, .25, 0), 0, 0), **(COLD if j == 0 else RAGE if j < 3 else dict(SMIRK)))
         D.key(f, T(1.9, go(12, 8.5, 5.0, 3.6), 0) @ R(0, 0, go(0, 0, .3, .9)), 3 * u_()); X_.c = Vector((1.9, 3.8, .6)); X_.key(f, at_(3)); S1.key(f, hitat(3), (0, .8, .1), reach=(1.6, .6, .4), size=(.25, .6), life=.9, span=.05, spread=(.3, .2, .05), a=.45)
-        ride(c, f, (.35, -2.9, .8), (.0, -2.5, .85), (0, 1, 1.55), (0, 1, 1.65), 26, focus=(0, .8, 1.7), sh=1.3)
+        ride(c, f, (.35, -2.9, .8), (.0, -2.5, .85), (0, 1, 1.75), (0, 1, 1.95), 24, focus=(0, .8, 1.7), sh=1.3)
     return fr
 
 
@@ -204,7 +204,7 @@ def ride_(d, T0):
             else:
                 k.key(f, T(x0 * 1.6 + sd * 4.2 * a, 4.9 - .5 * i - 1.0 * a, .1 + max(-.1, 3.4 * a - 4.4 * a * a)) @ R(1.2 * a, sd * 2.6 * a, (1.2, -1.0, .8, -1.3)[i] + a), 3)
             X_[i].key(f, at_(i))
-        ride(c, f, (.3, -2.9, 1.15), (-.1, -2.5, 1.30), (0, 3, 1.85), (0, 3, 1.92), 30, focus=(0, 4.5, 1.9), sh=1.6)
+        ride(c, f, (.3, -2.9, 1.15), (-.1, -2.5, 1.30), (0, 3, 2.0), (0, 3, 2.15), 29, focus=(0, 4.5, 1.9), sh=1.6)
     return fr
 
 
@@ -212,7 +212,7 @@ def tank(d, T0):
     c = camera(6); avenue("red", 7, coffee=False, lit_=.0); K = Tank("#7a8a4a", False, True, seed=2, load=False); P = man(("hold", "point")); D = [Car("#f2f0ea", bar=True), Car("#e8a0b0")]; X_ = [Blast((-2.1, 1.3, .3), 1.2, 13, 3, e=800), Blast((2.1, 1.8, .4), 1.3, 13, 4, e=800), Blast((-2.6, 6.5, 2.6), 1.6, 13, 5, e=900)]
 
     def fr(f, t):
-        y = 4.7 - .55 * u_(); s = next((hitat(b) for b in (3, 2, 0) if hitat(b) >= 0), 99); yaw = go(-.45, .4, .1, 0); M = T(0, y, 0)
+        y = 4.7 - .55 * u_(); s = next((hitat(b) for b in (3, 2, 0) if hitat(b) >= 0), 99); yaw = go(-.50, .4, .62, -.62); M = T(0, y, 0)
         K.key(f, M, .55 * u_(), yaw, -.05, s, .05 * NOW["J"], dusty=.6, now=t + .5)
         Tt = M @ T(0, -.10, 1.16) @ R(0, 0, yaw); at = Tt @ Vector((.10, .22, -.35)); s2 = go(0, 1, 0, 0)
         P.key(f, at=tuple(at), face=yaw * .6, **hold_(tuple(at), yaw * .6, mix_((-.24, -.26, 1.34), (-.05, -.26, 1.475), s2), "R", -.5 * s2), handL=("c", *go((.18, -.50, 1.42), (.36, -.15, 1.1), (.14, -.52, 1.45), (.10, -.52, 1.40))), poleL=(1, .2, -.4), headr=(go(0, -.1, 0, 0), 0, go(.2, 0, 0, 0)), **(YELL if NOW["j"] in (0, 2, 3) else dict(blink=1.0, press=.2))); sip(P, f)
@@ -325,7 +325,7 @@ def up(d, T0):
 
     def fr(f, t):
         k = go(0, .4, 1, 1); l_.data.energy = 260 * k * (1 + .4 * NOW["J"]); l_.data.keyframe_insert("energy", frame=f)
-        cof(H, f, (0, 1.0, 0), 0, (-.20, -.28, go(1.24, 1.24, 1.14, 1.06)), 0, headr=(go(.1, -.12, -.34, -.44), go(0, .05, 0, .06), 0), handL=("c", .32, -.06, .92), wide=k, worry=.9 * k, brow=go((-.4, -.4), (.4, .4), (.9, .9), (.8, .8)), open=go(0, .1, .35, .45), look=(0, .3 * k))
+        cof(H, f, (0, 1.0, 0), 0, (-.20, -.28, go(1.24, 1.24, 1.14, 1.06)), 0, headr=(go(.1, -.08, -.20, -.24), go(0, .05, 0, .06), 0), bend=(-.10 * k, 0, 0), handL=("c", .32, -.06, .92), wide=k, worry=.9 * k, brow=go((-.4, -.4), (.4, .4), (.9, .9), (.8, .8)), open=go(0, .1, .35, .45), look=(0, .55 * k))
         ride(c, f, (.1, -1.1, 1.05), (0, -.65, 1.10), (0, 1, 1.62), (0, 1, 1.68), 32, focus=(0, .85, 1.65), sh=.6)
     return fr
 
@@ -492,14 +492,15 @@ def down(d, T0):
     def fr(f, t):
         scr.data.color = tuple(srgb("#ffe0b0"))[:3]; scr.data.energy = 75; k = go(0, 1, 1, 1); w = go(0, 0, 1, 0)
         z = go(1.02, .84, .84, .84); at = (0, .40, .30)
-        play(P, K, f, at, (0, -.33, z), headr=(go(.05, .20, .12, -.02), go(0, 0, .10, -.10), go(0, 0, .1, 0)), worry=.8, brow=(.5, .5), smile=go(.1, .3, .4, 1.0), frown=go(.4, .1, 0, 0), squint=go(0, .2, .3, .3), blink=go(0, 1, .5, 0), open=go(0, 0, 0, .25), **(dict(handR=("c", *mix_((-.085, -.31, .84), (-.03, -.17, 1.60), w)), poleR=(-1, .1, -.6)) if NOW["j"] >= 2 else {}))
-        m = P.hw["L"].translation; put(K, T(m.x - .07, m.y - .06, m.z + .01) @ R(-.45, 0, 0), f) if NOW["j"] >= 2 else None
+        play(P, K, f, at, (0, -.33, z), headr=(go(.05, .20, .12, -.02), go(0, 0, .10, -.10), go(0, 0, .1, 0)), worry=.8, brow=(.5, .5), smile=go(.1, .2, .35, .9), frown=go(.4, .1, 0, 0), squint=go(0, .2, .3, .35), blink=go(0, 1, .5, 0), open=0, **(dict(handR=("c", *mix_((-.085, -.31, .84), (-.03, -.17, 1.60), w)), poleR=(-1, .1, -.6)) if NOW["j"] >= 2 else {}), **(dict(handL=("c", *(mix_((.085, -.31, .84), (.38, -.05, .42), on(1, 0, 1, .10)) if NOW["j"] == 1 else mix_((.38, -.05, .42), (.15, -.34, .84), on(2, 0, 1, .10)))), poleL=(1, .3, -.3)) if NOW["j"] >= 1 else {}))
+        if NOW["j"] >= 1:  # he sets it down on the bed next to him
+            m = P.hw["L"].translation; a_ = on(1, 0, 1, .10); put(K, T(m.x - .02, m.y - .075, m.z + .012) @ R(-.45 - .9 * a_, 0, .3 * a_), f) if NOW["j"] == 1 else put(K, T(.36, .27, .60) @ R(-1.40, 0, .3), f)
         ride(c, f, (.1, -1.55, 1.25), (.05, -1.25, 1.24), (0, .3, 1.15), (.0, .3, 1.20), 33, focus=(0, .22, 1.25), sh=.5, hand=.1)
     return fr
 
 
 def two_(d, T0):
-    c = camera(4); front("gold", sig="green"); P = man(("hold", "hold")); cu = cup_(); C = Car("#b8ff2a", "#17181d"); G = [hotdog(("relax", "relax")), passer(0)]; K = cart(); put(K, T(1.45, 1.0, .13) @ R(0, 0, -.2))
+    c = camera(4); front("gold", sig="green", word=" "); P = man(("hold", "hold")); cu = cup_(); C = Car("#b8ff2a", "#17181d"); G = [hotdog(("relax", "relax")), passer(0)]; K = cart(); put(K, T(1.45, 1.0, .13) @ R(0, 0, -.2))
 
     def fr(f, t):
         at = (-.15, -.72, .13); g = go(0, 0, 0, 1)
@@ -512,12 +513,12 @@ def two_(d, T0):
 
 def end(d, T0):
     """two men on a kerb"""
-    c = camera(4); front("gold", sig="green"); P = man(("hold", "relax")); Q = player(("hold", "relax")); cu = cup_(); G_ = Ring(); C = Car("#b8ff2a", "#17181d"); C.key(1, T(-3.4, -2.6, 0) @ R(0, 0, PI / 2), 0); sit_ = dict(hip=(0, .10, -.62), footR=(-.15, -.50, .0), footL=(.16, -.46, .0), kneeR=None)
+    c = camera(4); front("gold", sig="green", word=" "); P = man(("hold", "relax")); Q = player(("hold", "relax")); cu = cup_(); G_ = Ring(); C = Car("#b8ff2a", "#17181d"); C.key(1, T(-3.4, -2.6, 0) @ R(0, 0, PI / 2), 0); sit_ = dict(hip=(0, .10, -.62), footR=(-.15, -.50, .0), footL=(.16, -.46, .0), kneeR=None)
     sit_.pop("kneeR")
 
     def fr(f, t):
         a, b = (-.36, -.62, .10), (.38, -.62, .10); k = go(0, 1, 0, 0); s = go(0, 0, 1, 0)
-        P.key(f, at=a, face=.18, **sit_, **hold_((a[0], a[1], a[2] - .62), .18, mix_(mix_((-.18, -.36, 1.12), (.17, -.44, 1.26), k), (-.05, -.27, 1.475), s), "R", -.5 * s), handL=("c", .26, -.30, .82), headr=(go(0, .05, -.08, -.04), go(0, .08, 0, .12), go(.2, .3, 0, .25)), **mix(dict(smile=.7, brow=(.3, .3)), dict(blink=1.0, press=.2, smile=.3), s)); sip(P, f)
-        Q.key(f, at=b, face=-.18, **sit_, **hold_((b[0], b[1], b[2] - .62), -.18, mix_(mix_((-.12, -.36, 1.12), (-.27, -.44, 1.26), k), (-.03, -.30, 1.50), max(s, go(0, 0, 1, 1))), "R", -.35 * go(0, 0, 1, 1)), handL=("c", .28, -.30, .82), headr=(go(.05, .05, -.04, .10), go(0, -.08, 0, -.10), go(-.2, -.3, 0, 0))); sip(Q, f, "R", cu); G_.key(f, (b[0], -1.15, 0), go(1, .8, .5, .0))
+        P.key(f, at=a, face=.18, **sit_, **hold_((a[0], a[1], a[2] - .62), .18, mix_(mix_((-.18, -.36, 1.12), (.215, -.44, 1.26), k), (-.05, -.27, 1.475), s), "R", -.5 * s), handL=("c", .26, -.30, .82), headr=(go(0, .05, -.08, -.04), go(0, .08, 0, .12), go(.2, .3, 0, .25)), **mix(dict(smile=.7, brow=(.3, .3)), dict(blink=1.0, press=.2, smile=.3), s)); sip(P, f)
+        Q.key(f, at=b, face=-.18, **sit_, **hold_((b[0], b[1], b[2] - .62), -.18, mix_(mix_((-.12, -.36, 1.12), (-.315, -.44, 1.26), k), (-.03, -.30, 1.50), max(s, go(0, 0, 1, 1))), "R", -.35 * go(0, 0, 1, 1)), handL=("c", .28, -.30, .82), headr=(go(.05, .05, -.04, .10), go(0, -.08, 0, -.10), go(-.2, -.3, 0, 0))); sip(Q, f, "R", cu); G_.key(f, (b[0], -1.15, 0), go(1, .8, .5, .0))
         ride(c, f, (.0, -2.75, 1.0), (0, -3.6, 1.15), (0, -.7, .98), (0, -.7, 1.25), 31, focus=(0, -.8, 1.0), sh=.6)
     return fr

@@ -42,7 +42,7 @@ def block(at, w=4.2, h=6.0, rot=0.0, tint="#e8805e", seed=0, sign=None, lit_=.0)
         for a in (-.4, .4):
             bx((w * .2 + a, d / 2, h + .5), (.08, .5, .8), dk, .01)
     if sign:
-        bx((0, -.16, 3.42), (w * .84, .16, .86), pbr("#7a3218", .6), .06); text(sign, .66, glow("#fff0c4", 1.7), M @ T(0, -.27, 3.42))
+        bx((0, -.16, 3.42), (w * .84, .16, .86), pbr("#7a3218", .6), .06); sign.strip() and text(sign, .66, glow("#fff0c4", 1.7), M @ T(0, -.27, 3.42))
     return G.done("block")
 
 
@@ -107,11 +107,11 @@ def avenue(mood="day", seed=0, n=3, zy=(.2, 2.6), coffee=True, y0=.4, W=9.2, sig
     zebra(*zy); lamp((3.55, zy[1] + .3, .1), go_=sig); air(mood, y) if key_ else None
 
 
-def front(mood="day", seed=0, sig="red", y=0.0, lit_=0.0, sx=-3.0):
+def front(mood="day", seed=0, sig="red", y=0.0, lit_=0.0, sx=-3.0, word="COFFEE"):
     """the corner itself, seen from across the street: he always starts here. the kerb is at y = -.6"""
     plane((0, -7.6, 0), 40, 14, road_mat(), name="road"); cube((0, 1.6, .0), (40, 4.4, .24), pbr("#c9bfae", .85, bump=(6, .3, .02), var=.1), .03); cube((0, -.66, .0), (40, .18, .27), pbr("#e6dfd0", .8), .03)
     for i, (x, h) in enumerate(((-4.7, 7.6), (0, 6.6), (4.7, 8.6))):
-        block((x, 3.0, .1), 4.6, h, 0, TINTS[(i * 2 + 1 + seed) % 6] if i != 1 else "#f0bc58", i + 1, "COFFEE" if i == 1 else None, lit_)
+        block((x, 3.0, .1), 4.6, h, 0, TINTS[(i * 2 + 1 + seed) % 6] if i != 1 else "#f0bc58", i + 1, word if i == 1 else None, lit_)
     lamp((1.75, -.2, .1), go_=sig); tree_((-1.95, .5, .1), .85, seed=3); air(mood, y, sx=sx)
 
 
