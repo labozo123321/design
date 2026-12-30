@@ -679,11 +679,11 @@ def all_(d, T0):
 
 def knew(d, T0):
     c = camera(2.4); moon("#221858", "#7a6ae0"); lane(12, 6.8, 2.6, 2, .3, tower=False); key3(**{**VK, "ke": 420}, y=0)
-    V = vesper(("hold", "relax")); m = dup(bot().P["mask"])
+    V = vesper(("hold", "relax")); b_ = bot(); m, m2 = dup(b_.P["mask"]), dup(b_.P["slit"])
 
     def fr(f, t):
         V.key(f, at=(0, 0, 0), face=.05, spread=go(.5, .25, .08, .0), handR=("c", *go((-.30, -.12, 1.0), (-.05, -.42, 1.16), (-.05, -.42, 1.16), (-.05, -.40, 1.12))), rotR=("ch", 1.2, 0, .5), poleR=(-1, .3, -.6), handL=("c", .30, -.10, .92), headr=(go(-.05, .32, .32, .05), go(.05, .12, .12, -.05), go(0, -.1, -.1, .1)), blink=go(0, 0, .6, 0), open=go(0, 0, .35, 0), worry=1.0, brow=(.35, .35), sleepy=.2)
-        w = V.hw["R"].translation; put(m, T(w.x + .06, w.y - .09, w.z + .06) @ R(-.55, 0, .25) @ Matrix.Scale(1.1, 4), f)
+        w = V.hw["R"].translation; Q = T(w.x + .05, w.y - .06, w.z + .05) @ R(-.25, 0, .15 + .25 * NOW["J"]) @ Matrix.Scale(.92, 4); put(m, Q, f); put(m2, Q, f)
         ride(c, f, (0, -2.0, 1.42), (0, -1.55, 1.56), (0, 0, 1.46), (0, 0, 1.60), 34, focus=(0, -.15, 1.55), sh=.5)
     return fr
 
