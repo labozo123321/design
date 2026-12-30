@@ -11,6 +11,7 @@ from folk import *
 from places import *
 import face
 
+B.ARM = math.radians(56); B.AD = A((math.sin(B.ARM), 0, -math.cos(B.ARM))); B.ARM_X = .64  # sleeves sculpted well away from the body, so they lift cleanly
 KHAKI, GREY = "#7d6a40", "#5f6b62"
 
 
@@ -104,7 +105,7 @@ class Troop(Person):
         use = [g.name for g in o.vertex_groups]; sg = B.segs()
         D = np.stack([cap(v, sg[b][0], sg[b][1], sg[b][2]) for b in use], -1)
         q = v * A((0, 1, 1)) + np.abs(v) * A((1, 0, 0)) - B.joint("sh"); t = q @ B.AD; side = length(q - t[:, None] * B.AD)
-        far = np.clip((side - .060 * lo) / .022, 0, 1) * np.clip((t + .02) / .05, 0, 1)
+        far = np.clip((side - .060 * lo) / .022, 0, 1) * np.clip((t + .01) / .05, 0, 1)
         arm = np.clip((.070 * lo - side) / .016, 0, 1) * np.clip((t - .055) / .05, 0, 1)
         for i, b in enumerate(use):
             D[:, i] += .20 * far if b[:2] in ("ua", "fa") else .20 * arm
@@ -118,7 +119,7 @@ class Troop(Person):
     def __init__(self, S, C, hair=None, hair_color="#2b1b12", s=1.0, hs=1.17, hands=("relax", "relax"), web=None, pockets=True, h=.0065, hh=.0018, legs=True):
         Person.made = getattr(Person, "made", -1) + 1; self.count = Person.made
         self.fat = C.get("fat", 1.0)
-        C.setdefault("sleeve", "long"); C.setdefault("rib", False); C.setdefault("collar", True); C.setdefault("loose", 1.06)
+        C.setdefault("sleeve", "long"); C.setdefault("rib", False); C.setdefault("collar", True); C.setdefault("loose", 1.06); C.setdefault("seed", 56)
         B.Char.__init__(self, S, C, hair, hair_color, s=s, hs=hs, hands=hands, h=h, hh=hh, legs=legs)
         self.h_ = h
         self.sleeves(C["loose"])
@@ -283,10 +284,10 @@ def leo(hands=("relax", "relax"), helmet_=True, **k):
     return P
 
 
-def willy(hands=("relax", "relax"), helmet_=True, **k):
+def willy(hands=("relax", "relax"), helmet_=True, under=False, **k):
     S = F.spec(name="willy", skin="#eab490", w=1.03, jaw=1.10, chin=1.1, fat=.30, nose=.95, nose_w=1.25, lips=1.0, iris="#5f9a4a", brow="#8a4a1e", brow_w=1.5, flush=.95, ear=1.05, neck=1.2, beard=dict(n=300, L=.036, full=1.0), beardc="#a8501c")
     C = dict(top=KHAKI, mat=linen("#7d6b40", dirt=.5), pants="#5c4d30", shoe="#1d130d", sole="#110c09", fat=1.10, loose=1.13)
-    P = Troop(S, C, None if helmet_ else F.roman(n=600, L=.055), "#8a4a1e", s=1.0, hs=1.11, hands=hands, web=linen("#9a8752"), pockets=False, **k)
+    P = Troop(S, C, None if helmet_ and not under else F.roman(n=600, L=.055), "#8a4a1e", s=1.0, hs=1.11, hands=hands, web=linen("#9a8752"), pockets=False, **k)
     if helmet_:
         helm_can(P, helm_mat("#55542f")); goggles(P, .088, lens="#5fb0c8")
     ammo(P, -1); hang(P, ((.100, 1.250),)); neckcloth(P, "#3f5a34"); gloves(P)

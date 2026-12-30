@@ -123,15 +123,39 @@ def helmet_prop(ger=False):
 
 
 # ----------------------------------------------------------------------------------------------- flashes
+def flame_mat():
+    """hot in the middle, orange at the tips, soft at every edge"""
+    def f():
+        g = N("mflame")
+        p = g.n("ShaderNodeSeparateXYZ", Vector=g.coord("Object"))
+        y = g.math("MULTIPLY", p.outputs[1], .55)
+        r = g.math("SQRT", g.math("ADD", g.math("ADD", g.math("MULTIPLY", p.outputs[0], p.outputs[0]), g.math("MULTIPLY", p.outputs[2], p.outputs[2])), g.math("MULTIPLY", y, y)))
+        q = g.math("ADD", g.math("MULTIPLY", r, 4.2), g.math("MULTIPLY", g.math("SUBTRACT", g.noise(16, 3), .5), .35), clamp=True)
+        col = g.ramp(q, [(.0, "#fff3c8"), (.22, "#ffd45a"), (.48, "#ff8a14"), (.80, "#e63a04"), (1, "#8a1400")])
+        st = g.math("ADD", .9, g.math("MULTIPLY", g.math("SUBTRACT", 1.0, q, clamp=True), 2.6))
+        lw = g.n("ShaderNodeLayerWeight", Blend=.5).outputs["Facing"]
+        al = g.math("MULTIPLY", g.math("POWER", g.math("SUBTRACT", 1.0, lw, clamp=True), .75), g.math("MULTIPLY", g.math("SUBTRACT", 1.02, q, clamp=True), 2.6, clamp=True), clamp=True)
+        m = g.n("ShaderNodeMixShader"); g.set(m, "0", al)
+        g.t.links.new(g.n("ShaderNodeBsdfTransparent").outputs[0], m.inputs[1]); g.t.links.new(g.n("ShaderNodeEmission", Color=col, Strength=st).outputs[0], m.inputs[2]); g.t.links.new(m.outputs[0], g.out.inputs[0])
+        g.m.cycles.emission_sampling = "NONE"
+        return g.m
+    return kit.cached(("mflame",), f)
+
+
 def star_mesh(seed=0):
+    """fire leaving a barrel: a long tongue forward, shorter ones thrown out to the sides"""
     r = np.random.default_rng(seed)
-    P = [ico((0, 0, 0), .055, glow("#fff0b0", 6), 3)]
-    for k in range(9):
-        a = k * 2 * PI / 9 + r.normal(0, .15)
-        L = r.uniform(.13, .26)
-        P.append(cyl((0, .0, 0), (math.cos(a) * L, -.10 - r.uniform(0, .12), math.sin(a) * L), .040, glow("#ff9a1e", 3.2), 10, r2=.001))
-    P.append(cyl((0, 0, 0), (0, -.48, 0), .050, glow("#ffc040", 4.5), 12, r2=.002))
-    return join(P, "star")
+    T_ = [((0, -.02, 0), (0, -.50, 0), .075)]
+    for k in range(7):
+        a = k * 2 * PI / 7 + r.normal(0, .2); L = r.uniform(.11, .22)
+        T_.append(((0, -.02, 0), (math.cos(a) * L, -.10 - r.uniform(.02, .14), math.sin(a) * L), .050))
+    def f(p):
+        d = ell(p, (0, -.05, 0), (.070, .085, .070))
+        for a, b, w in T_:
+            d = smin(d, cap(p, a, b, w, .006), .035)
+        return (d - .014 * fbm(p, 17, 2, 50 + seed)) * .8
+    v, t, _ = mesh(f"mzl2{seed}", f, (-.27, -.56, -.27), (.27, .08, .27), .008)
+    return meshobj("star", v, t, flame_mat())
 
 
 class Muzzle:
@@ -201,8 +225,8 @@ def lump_mat():
         h = g.n("ShaderNodeSeparateColor", Color=ob.outputs["Color"])
         n = g.noise(3.2, 4, rough=.6)
         q = g.math("ADD", h.outputs[0], g.math("MULTIPLY", g.math("SUBTRACT", n, .5), 1.15), clamp=True)
-        col = g.ramp(q, [(0, "#1c1512"), (.24, "#4a1d10"), (.38, "#c02c06"), (.55, "#ff5a08"), (.74, "#ff9a14"), (.94, "#ffd24a")])
-        st = g.math("MULTIPLY", g.math("POWER", q, 1.5), 1.75)
+        col = g.ramp(q, [(0, "#1c1512"), (.24, "#4a1d10"), (.38, "#c02c06"), (.58, "#ff4a04"), (.80, "#ff7f0c"), (1, "#ffb52a")])
+        st = g.math("MULTIPLY", g.math("POWER", q, 1.5), 1.45)
         b = g.pbr(Base_Color=g.ramp(q, [(0, "#3a322e"), (.35, "#3a2418"), (1, "#5a2a10")]), Roughness=.95, Specular_IOR_Level=.1, Emission_Color=col, Emission_Strength=st, Normal=g.bump(n, .8, .06))
         g.m.cycles.emission_sampling = "NONE"
         return g.m
@@ -253,7 +277,7 @@ class Blast:
                 k = rad * s * g * (1 + .30 * a) * max(1e-4, 1 - smooth(max(0, (q - .42) / .56)))
                 o.location = self.c + d * s * (g + .32 * a) + Vector((0, 0, .55 * s * a * a + .25 * s * g))
                 o.scale = (k,) * 3
-                h = max(0, 1.08 * math.exp(-a / (.34 * v)) + .02)
+                h = max(0, .90 * math.exp(-a / (.46 * v)) + .02)
                 o.color = (h, h, h, 1)
             o.rotation_euler = (rot[0] + w * max(0, a), rot[1], rot[2] + .5 * w * max(0, a))
             for ch in ("location", "scale", "rotation_euler", "color"):
@@ -454,7 +478,7 @@ class Rain:
 
 
 class Confetti:
-    def __init__(self, n=90, box_=((-1.3, -.4, .8), (1.3, 2.6, 3.4)), cols=("#ff8a1e", "#f4f0e6", "#d8402a", "#3f6fc8"), seed=0, s=.022):
+    def __init__(self, n=90, box_=((-1.3, -.4, .8), (1.3, 2.6, 3.4)), cols=("#f2700c", "#f4f0e6", "#d8402a", "#3f6fc8"), seed=0, s=.022):
         r = np.random.default_rng(seed); self.b = box_; self.P = []
         B_ = [cube((0, 0, -50), (s, s * .6, .0012), pbr(c, .6), 0) for c in cols]
         for i in range(n):

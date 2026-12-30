@@ -10,6 +10,7 @@ import head as H
 ARM = math.radians(28)  # rest arms hang out by this much
 J = dict(hips=(0, 0, 0.93), chest=(0, 0.012, 1.10), neck=(0, 0.032, 1.415), sh=(0.146, 0.022, 1.338), hip=(0.082, 0.008, 0.90), knee=(0.090, -0.004, 0.49), ank=(0.092, 0.016, 0.085))
 UA, FA = 0.265, 0.235
+ARM_X = 0.50  # how far out the sleeves reach at rest
 AD = A((math.sin(ARM), 0, -math.cos(ARM)))
 
 
@@ -359,7 +360,7 @@ class Char:
 
         tk = {k: v for k, v in C.items() if k in ("loose", "fat", "sleeve", "hem", "hood", "pocket", "collar", "vneck", "rib", "seed")}
         up = ["hips", "chest", "uaR", "faR", "uaL", "faL"]
-        self.top = skinned("top7" + repr(sorted(tk.items())), top_f(C), (-0.50, -0.20, min(0.83, C.get("hem", 0.885) - 0.03)), (0.50, 0.22, 1.50), h, C.get("mat") or garment(C["top"]), up + (["thR", "thL"] if C.get("hem", 0.885) < 0.8 else []), "top")
+        self.top = skinned("top7" + repr(sorted(tk.items())), top_f(C), (-ARM_X, -0.20, min(0.83, C.get("hem", 0.885) - 0.03)), (ARM_X, 0.22, 1.50), h, C.get("mat") or garment(C["top"]), up + (["thR", "thL"] if C.get("hem", 0.885) < 0.8 else []), "top")
         if C.get("sleeve") == "short":
             self.armskin = skinned("arms3", arms_f, (-0.48, -0.06, 0.80), (0.48, 0.10, 1.42), h, skin, up[2:])
         self.shoes = []

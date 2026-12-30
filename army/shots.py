@@ -40,6 +40,15 @@ def one(gun, G, f, side="R", pole=None, s=1.0):
     return {**rod(G @ T(0, 0, -.02), side, s), "pole" + side: pole or ((-.8, .6, -.6) if side == "R" else (.8, .6, -.6))}
 
 
+def upright(gun, p, f, side="R", lean=0.0, back=0.0, pole=None, out=1):
+    """a gun carried barrel up, the fist round it just ahead of the grip, magazine turned outward"""
+    sd = -1 if side == "R" else 1
+    P = T(*p) @ R(back, lean, 0)
+    X = Matrix(((sd * out, 0, 0, 0), (0, 0, sd * out, 0), (0, -1, 0, 0), (0, 0, 0, 1)))  # the gun's own axes, seen from the fist
+    follow(gun, P @ X @ T(0, .085, -.045), f)
+    return {**rod(P, side), "pole" + side: pole or (sd * .9, .5, -.6)}
+
+
 def aim(p, yaw=0.0, pitch=0.0, roll=0.0):
     """a gun at p, muzzle to the camera; yaw to his left, pitch up"""
     return T(*p) @ R(0, 0, yaw) @ R(-pitch, 0, 0) @ R(0, roll, 0)
@@ -61,8 +70,8 @@ def s01(d, T0):
     night("#7a2408", "#0a0302", "#ff7a20", ("#6a3a2a", "#5a3024", "#7a4a34"), seed=1, lit_=.3, ground="#5a4640")
     lit("#ffd9a8", 110, (-1.2, -1.8, 2.7), "#ff6a20", 230, (1.6, 1.5, 2.3), "#ff9a3a", 200, (-1.6, 1.4, 2.2), amb="#2a0e04", a=.55)
     H = leo(HH); g1, g2 = sten(), sten()
-    B_ = [Blast(p, s, seed=i) for i, (p, s) in enumerate((((-.95, 3.0, 0), .95), ((1.05, 2.7, 0), .85), ((-.85, 4.2, 0), 1.25), ((.75, 3.4, 0), 1.2)))]
-    cam = push(c, 1.42, 0, 1.600, 33, .05, dur=d, T0=T0)
+    B_ = [Blast(p, s, seed=i) for i, (p, s) in enumerate((((-.85, 3.0, 0), 1.45), ((.95, 2.9, 0), 1.35), ((-.75, 4.0, .2), 2.1), ((.70, 3.7, .2), 2.1)))]
+    cam = push(c, 1.54, 0, 1.600, 33, .05, dur=d, T0=T0)
 
     def fr(f, t):
         g = T0 + env(t)
@@ -70,7 +79,7 @@ def s01(d, T0):
         y = .42 - .20 * t
         for i, b in enumerate(B_):
             b.key(f, since(i))
-        a = one(g1, T(-.30, y - .12, 1.36) @ R(0, 0, .35) @ R(-PI / 2 - .12 + .06 * hit(g), 0, 0), f, "R", (-.9, .3, -.7))
+        a = upright(g1, (-.295, y - .16, 1.29 + .012 * hit(g)), f, "R", -.10, .10)
         b = one(g2, T(.31, y - .16, .98 + .01 * bob(g)) @ R(0, 0, .30) @ R(.35, 0, 0), f, "L", (.9, .6, .0))
         H.key(f, at=(0, y, 0), face=.05, hip=w["hip"], hipr=w["hipr"], bend=w["bend"], footR=w["footR"], footL=w["footL"], fpR=w["fpR"], fpL=w["fpL"], headr=(.02, .04, 0), aim=c.location, aimw=.4, look=(0, .02), **a, **b, **mix(DEAD, SMIRK, go(0, 0, 1, 1)))
         cam(f, t)
@@ -85,13 +94,13 @@ def s02(d, T0):
     A_, B_, D_ = german(1, ("flat", "flat")), german(0, ("flat", "flat")), german(3, ("flat", "flat"))
     sandbags(-1.0, 1.1, -.30, 6, "#7a5a44")
     X = [Blast(p, s, seed=i + 3) for i, (p, s) in enumerate((((-.9, 3.0, .3), 1.0), ((.95, 3.2, .3), 1.0), ((-.15, 3.8, .4), 1.35), ((.7, 2.8, .3), 1.0)))]
-    cam = push(c, 1.38, 0, 1.34, 33, .10, dur=d, T0=T0)
+    cam = push(c, 1.44, 0, 1.34, 33, .07, dur=d, T0=T0)
 
     def fr(f, t):
         g = T0 + env(t); J = NOW["J"]
         for i, b in enumerate(X):
             b.key(f, since(i))
-        for i, (P, x, y, z, fa) in enumerate(((A_, -.33, .10, -.30, .22), (B_, .02, .40, -.16, 0), (D_, .33, .06, -.24, -.25))):
+        for i, (P, x, y, z, fa) in enumerate(((A_, -.285, .10, -.30, .22), (B_, .02, .44, -.14, 0), (D_, .285, .06, -.24, -.25))):
             dk = -.075 * hit(g, 3) * (1, .8, 1.2)[i]
             up = {**easy(P, "L", ("h", .185, -.03, .030), (-.25, -.05, 1), (-1, 0, -.2), (1, .1, -.5), 1.0)} if i == 2 else {}
             P.key(f, at=(x, y, z + dk), face=fa, bend=(.12, 0, 0), headr=(-.08 + .10 * J, .10 * flip() * (-1) ** i, .12 * flip()), look=(.45 * flip() * (-1) ** i, .1), blink=(0, 0, .0)[i], shrug=.8, **up, **mix(SHOCK, dict(SHOCK, open=.35, grin=.7, frown=.6, round=0), (.0, 1.0, .5)[i]))
@@ -155,11 +164,11 @@ def s05(d, T0):
     wall("#c8603a", "#1a1030", y=40, w=100, h=50, z=10, glow="#ffc070", gx=-2, gz=3, gr=7, mid=.33)
     plane((0, 16, 0), 60, 44, ground_mat("#3a2a20", "#5a4028")); skyline(30, "#3a1c28", 60, seed=5, h=(2, 4), tower=-6)
     lit("#ffe0b8", 110, (-1.3, -1.9, 2.8), "#ff8a4a", 200, (1.7, 1.4, 2.4), "#8a7aff", 130, amb="#2a1828", a=.6)
-    G_ = general(("point", "fist"))
+    G_ = general(("fist", "fist"))
     K = [cannon() for _ in range(3)]
     for (e, k), (x, y, r) in zip(K, ((1.08, 1.9, -.50), (1.55, 3.6, -.50), (-1.25, 3.0, .55))):
         e.location, e.rotation_euler = (x, y, 0), (0, 0, r)
-    F_ = [Muzzle({"muzzle": -2.05}, 4.6, 0, 0, 260, 99, 2, 2, seed=i) for i in range(3)]
+    F_ = [Blast((0, 0, -9), s, 9, seed=i + 31, e=700, rocks=0, sparks=12, up=.4, life=.62, smoke=False) for i, s in enumerate((.46, .62, .60))]
     sm = [Puffs(7, "#8a7068", i) for i in range(3)]
     cam = push(c, 1.42, 0, 1.565, 33, .10, dur=d, T0=T0)
     ON = ((0, 2), (0, 1, 3), (0, 1, 2, 3))
@@ -172,8 +181,8 @@ def s05(d, T0):
             r = .34 * math.exp(-last / .20)
             k.location = (0, r, 1.02 + .3 * r); k.keyframe_insert("location", frame=f)
             M = T(*e.location) @ R(0, 0, e.rotation_euler.z) @ T(0, r, 1.02) @ R(-.30, 0, 0) @ T(0, 0, -.055)
-            F_[i].key(f, M, ON[i])
             p = (M @ T(0, -2.3, .05)).translation
+            F_[i].c = p.copy(); F_[i].key(f, last)
             sm[i].key(f, last, p, reach=(.6, .6, .5), size=(.30, .60), life=1.1, span=.08, spread=(.12, .12, .1), a=.6)
         up = go(0, 1, 0, 1)
         G_.key(f, at=(-.13, .02, 0), face=.22, headr=(-.04, .04, go(.25, -.05, .25, -.05)), look=(go(.4, 0, .4, 0), .02), **easy(G_, "R", Vector((-.335, -.20, 1.42 + .16 * up)), (-.25, -.5, .8), (1, -.3, 0), (-.8, .5, -.5)), **mix(dict(YELL, open=.35), YELL, up))
@@ -230,7 +239,7 @@ def s07(d, T0):
         o = cyl((x, y, 0), (x + r.normal(0, .10), y + r.normal(0, .08), r.uniform(.9, 1.75)), .008, pbr("#1c3240", .8), 6, r2=.002)
     H, W_ = leo(("point", "hold")), willy(("hold", "point")); q = sten()
     B1 = cone((-7, 21, 1.6), .1, 1.5, 24, "#dfe9ff", .9); sp = light("SPOT", (0, 6, 3.4), (0, 0, .9), 0, "#dfe9ff", .15, angle=.5, blend=.6)
-    cam = push(c, 1.46, .02, 1.330, 33, .06, dur=d, T0=T0)
+    cam = push(c, 1.56, .02, 1.340, 33, .05, dur=d, T0=T0)
 
     def fr(f, t):
         g = T0 + env(t)
@@ -239,9 +248,9 @@ def s07(d, T0):
         B1.rotation_mode = "XYZ"; B1.location = (.8, 20, 2.4); B1.rotation_euler = (0, -PI / 2 - .35 + .9 * a, PI); B1.keyframe_insert("rotation_euler", frame=f)
         sp.data.energy = 900 * max(0, 1 - abs(a) * 1.7); sp.data.keyframe_insert("energy", frame=f)
         dk = go(0, .13, .15, 0)
-        H.key(f, at=(-.19, 0, -.27 - dk), face=.18, bend=(.22, 0, 0), headr=(-.10, .06, go(.2, .3, 0, 0)), look=(go(.1, .5, .1, 0), .04), **easy(H, "R", ("h", -.012, -.205, -.180), (.05, .0, 1), (1, .15, 0), (-.8, .5, -.6)), **mix(dict(SMIRK, round=.4), dict(DEAD, wide=.4, sleepy=0, brow=(.3, .7)), go(0, 1, .5, 0)))
-        b = one(q, T(.38, -.22, .80 - dk) @ R(0, 0, .25) @ R(-1.1, 0, 0), f, "R", (-.4, .8, -.5))
-        W_.key(f, at=(.25, .18, -.25 - dk * 1.1), face=-.22, bend=(.22, 0, 0), headr=(-.10, -.05, go(-.1, -.3, -.2, .1)), look=(go(-.3, -.5, .2, -.2), .06), **b, **mix(dict(GRIN, brow=(.4, .4)), dict(SHOCK, open=.1, round=0, grin=.6, frown=.3), go(0, 1, .6, 0)))
+        H.key(f, at=(-.215, 0, -.27 - dk), face=.15, bend=(.22, 0, 0), headr=(-.10, .06, go(.2, .3, 0, 0)), look=(go(.1, .5, .1, 0), .04), **easy(H, "R", ("h", -.012, -.205, -.180), (.10, .05, 1), (.95, .15, 0), (-.55, -.05, -1), .45, .17), **mix(dict(SMIRK, round=.4), dict(DEAD, wide=.4, sleepy=0, brow=(.3, .7)), go(0, 1, .5, 0)))
+        b = one(q, T(.41, -.22, .80 - dk) @ R(0, 0, .25) @ R(-1.1, 0, 0), f, "R", (-.4, .8, -.5))
+        W_.key(f, at=(.285, .18, -.25 - dk * 1.1), face=-.22, bend=(.22, 0, 0), headr=(-.10, -.05, go(-.1, -.3, -.2, .1)), look=(go(-.3, -.5, .2, -.2), .06), **b, **mix(dict(GRIN, brow=(.4, .4)), dict(SHOCK, open=.1, round=0, grin=.6, frown=.3), go(0, 1, .6, 0)))
         cam(f, t)
     return fr
 
@@ -250,10 +259,9 @@ def s08(d, T0):
     c = camera(1.9)
     night("#8a1408", "#0a0101", "#ff4a1c", ("#5a2420", "#4a1c1a", "#6a2c24"), seed=5, lit_=.18, ground="#4a2a28", W=4.6)
     lit("#ffd0a8", 90, (-1.3, -1.8, 2.6), "#ff3a1a", 260, (1.6, 1.4, 2.3), "#ff6a30", 180, amb="#2a0604", a=.55)
-    W_ = willy(("relax", "relax")); E_ = german(2, HH); q = mg(); hp = helmet_prop()
+    W_ = willy(("relax", "relax"), under=True); E_ = german(2, HH); q = mg(); hp = helmet_prop()
     sandbags(-1.0, 1.0, 2.42, 6, "#4a3a30", seed=3); light("AREA", (.9, 1.7, 2.3), (.3, 3.0, 1.3), 45, "#ffb070", .5)
-    m = Muzzle(q, 1.7, 9, 12, 160, 2, 11, seed=2, color="#ff8a4a")
-    Z = Blast((-.75, 1.7, .2), .55, seed=2, smoke=False)
+    m = Muzzle(q, 1.45, 9, 12, 160, 2, 11, seed=2, color="#ff8a4a")
     cam = push(c, 1.36, 0, 1.585, 33, .10, dur=d, T0=T0)
 
     def fr(f, t):
@@ -262,7 +270,7 @@ def s08(d, T0):
         G = aim((.30, 2.55 + k, 1.23), .11 - .03 * NOW["p"], .02)
         follow(q, G, f); m.key(f, G, (1, 2, 3), speed=17)
         E_.key(f, at=(.34, 3.10, 0), face=.05, bend=(.22, 0, 0), headr=(.05, .10, 0), **rod(G @ T(0, 0, -.02), "R"), **rod(G @ T(.02, .16, .06) @ FORE, "L"), poleR=(-1, .3, -.2), poleL=(1, .3, -.2), **YELL)
-        fall = 0 if s2 < 0 else 1 - math.exp(-s2 / .13)
+        fall = 0 if s2 < 0 else 1 - math.exp(-(s2 + .03) / .10)
         W_.key(f, at=(-.06 - .30 * fall, -.02 + .10 * fall, -1.25 * fall), face=.10 + .5 * fall, bend=(-.25 * fall, .35 * fall, 0), headr=(go(0, -.12, -.35, -.35), .06, go(.1, -.35, 0, 0)), look=(go(0, -.5, 0, 0), .02), blink=1 if NOW["j"] >= 2 else 0, **mix(GRIN, SHOCK, go(0, 1, .6, .6)))
         if s2 < 0:
             put(hp, T(0, 0, -30), f)
@@ -273,7 +281,7 @@ def s08(d, T0):
         for o in W_.head.e.children_recursive:
             if o.name.startswith(("helm", "gstrap", "lathe", "box", "chin")):
                 o.hide_render = s2 >= 0; o.keyframe_insert("hide_render", frame=f)
-        Z.key(f, -1)
+        W_.head.hair.hide_render = s2 < 0; W_.head.hair.keyframe_insert("hide_render", frame=f)
         cam(f, t)
     return fr
 
@@ -303,7 +311,7 @@ def s10(d, T0):
     wall("#9a1408", "#080101", y=5.5, w=26, h=15, z=3, glow="#ff4a1c", gx=0, gz=1.55, gr=1.9, mid=.28)
     lit("#ffd8b0", 120, (-1.2, -1.9, 2.8), "#ff4a20", 240, (1.7, 1.3, 2.3), "#ff7a3a", 200, amb="#2a0604", a=.55)
     H = leo(HH); g1, g2 = sten(), sten(); e_ = Embers((0, .9, .4), 40, 1.5, spread=.8)
-    cam = push(c, 1.50, 0, 1.600, 33, .10, dur=d, T0=T0, pump=.02)
+    cam = push(c, 1.58, 0, 1.600, 33, .10, dur=d, T0=T0, pump=.02)
 
     def fr(f, t):
         g = T0 + env(t); e_.key(f, g)
@@ -312,7 +320,7 @@ def s10(d, T0):
             return T(s * (.235 + .05 * k), -.20 - .03 * k, .92 + .36 * k) @ R(0, 0, -s * .25) @ R(-(.05 + (PI / 2 + .0) * k), 0, 0) @ R(0, 0, 0)
         def tilt(s, k):
             return T(s * (.235 + .015 * k), -.21 - .03 * k, .92 + .36 * k) @ R(0, s * .07 * k, 0) @ R(-(.05 + (PI / 2) * k), 0, 0) @ R(0, s * -.5 * k, 0)
-        H.key(f, at=(0, 0, 0), headr=(go(.16, .10, .06, -.08), go(.02, .10, -.10, 0), 0), aim=None, look=(0, go(-.05, .0, .02, .06)), **one(g1, tilt(-1, u), f, "R", (-.9, .3, -.7)), **one(g2, tilt(1, v), f, "L", (.9, .3, -.7)), **mix(MAD, dict(MAD, smile=.6, grin=.8, frown=0, brow=(-.55, -.2)), go(0, 0, .2, 1)))
+        H.key(f, at=(0, 0, 0), headr=(go(.16, .10, .06, -.08), go(.02, .10, -.10, 0), 0), aim=None, look=(0, go(-.05, .0, .02, .06)), **(upright(g1, (-.262, -.24, 1.02 + .24 * u), f, "R", -.10 - 1.0 * (1 - u), .05 + .9 * (1 - u))), **(upright(g2, (.262, -.24, 1.02 + .24 * v), f, "L", .10 + 1.0 * (1 - v), .05 + .9 * (1 - v))), **mix(MAD, dict(MAD, smile=.6, grin=.8, frown=0, brow=(-.55, -.2)), go(0, 0, .2, 1)))
         cam(f, t)
     return fr
 
@@ -360,7 +368,7 @@ def s12(d, T0):
         g = T0 + env(t); s3 = since(3)
         th = 0 if s3 < 0 else 1 - math.exp(-s3 / .09)
         pull = go(0, 1, 1, 1)
-        p0 = Vector((go(-.10, -.17, -.24, -.24), go(-.33, -.31, -.10, -.10), go(1.33, 1.34, 1.54, 1.54)))
+        p0 = Vector((go(-.10, -.17, -.27, -.27), go(-.33, -.31, -.10, -.10), go(1.33, 1.34, 1.54, 1.54)))
         hand = p0.lerp(Vector((-.16, -.46, 1.36)), th)
         P = Matrix.Translation(hand) @ R(-.10, .12, 0)
         if s3 < 0:
@@ -383,7 +391,7 @@ def s13(d, T0):
     night("#8a3008", "#0a0301", "#ff8a24", ("#7a4430", "#6a3828", "#8a5038"), seed=1, lit_=.35, ground="#5a4438")
     lit("#ffd8a8", 105, (-1.2, -1.8, 2.7), "#ff7a24", 240, (1.7, 1.4, 2.3), "#ffa040", 210, amb="#2a1004", a=.55)
     H = leo(HH); g1, g2 = sten(), sten()
-    m1, m2 = Muzzle(g1, .95, 5, 14, 70, 3, 11, seed=1), Muzzle(g2, .95, 5, 14, 70, 3, 11, seed=5, eject=(1.6, .2, 1.6))
+    m1, m2 = Muzzle(g1, 1.05, 5, 14, 40, 3, 11, seed=1), Muzzle(g2, 1.05, 5, 14, 40, 3, 11, seed=5, eject=(1.6, .2, 1.6))
     X = [Blast(p, s, seed=i + 7) for i, (p, s) in enumerate((((1.0, 2.6, 0), 1.05), ((-1.0, 2.5, 0), 1.0), ((.85, 3.3, 0), 1.3), ((-.8, 3.0, 0), 1.3)))]
     cam = push(c, 1.55, 0, 1.560, 32, .10, dur=d, T0=T0, pump=.02)
 
@@ -420,13 +428,13 @@ def s14(d, T0):
         town.location = (-s, 0, 0); town.keyframe_insert("location", frame=f)
         for b, x0, j in zip(X, X0, range(4)):
             b.c = Vector((x0 - s, 1.45, 0)); b.key(f, since(j))
-        w = walk(g, 2.1, BEAT * 1.0, .1, 1.7)
-        up = .035 * abs(math.sin(2 * PI * g / BEAT))
+        w = walk(g, 1.75, BEAT * 4 / 3, .32, 1.7)
+        up = .035 * abs(math.sin(2 * PI * g / (BEAT * 4 / 3)))
         k = .03 * kick(9)
         G = T(.42 - k, -.17, 1.13 + up) @ R(0, 0, PI / 2 - .10) @ R(-.05 - k, 0, 0)
         m.key(f, G, (0, 1, 2, 3))
         a = go(-.65, -1.05, -.60, -1.05)
-        H.key(f, at=(-.05, 0, up), face=PI / 2, hip=w["hip"], hipr=(.18, 0, w["hipr"][2] * .8), bend=(.22, 0, w["bend"][2] * .7), footR=w["footR"], footL=w["footL"], fpR=w["fpR"], fpL=w["fpL"], headr=(-.22, 0, a), look=(a * .4, 0), **one(q, G, f, "R", (-.7, .7, -.5)), handL=("c", .24, -.10 - .20 * w["swing"], 1.10 + .06 * abs(w["swing"])), poleL=(.4, 1, -.3), **mix(MAD, dict(GRIN, worry=-.5, brow=(-.4, -.4)), go(0, 1, 0, 1)))
+        H.key(f, at=(-.05, 0, up), face=PI / 2, hip=w["hip"], hipr=(.18, 0, w["hipr"][2] * .8), bend=(.22, 0, w["bend"][2] * .7), footR=w["footR"], footL=w["footL"], fpR=w["fpR"], fpL=w["fpL"], headr=(-.22, 0, a), look=(a * .4, 0), **one(q, G, f, "R", (-.7, .7, -.5)), handL=("c", .27, -.13 - .085 * w["swing"], .98 + .05 * abs(w["swing"])), poleL=(.4, 1, -.3), **mix(MAD, dict(GRIN, worry=-.5, brow=(-.4, -.4)), go(0, 1, 0, 1)))
         cam(f, t)
     return fr
 
@@ -470,8 +478,7 @@ def s16(d, T0):
             z = (1.68 + .035 * bob(g) * (1 if i % 2 else .6) + .02 * i) * u + 1.0 * (1 - u)
             P.key(f, at=(x, y, .05 * i), face=fa, headr=(-.02, .05 * (-1) ** i, 0), look=(go(-.4, .3, -.2, .3) * (-1) ** i, .02), handR=Vector((x - .28, y - .12, z)), rotR=hand_m("R", (-.12, 0, 1), (.2, -1, 0)), handL=Vector((x + .28, y - .12, z)), rotL=hand_m("L", (.12, 0, 1), (-.2, -1, 0)), poleR=(-1, .4, -.3), poleL=(1, .4, -.3), shrug=.6, **(dict(SAD, wide=.3), dict(DEAD, frown=.8), dict(SHOCK, open=.1, round=0, frown=.6))[i])
         put(b, T(.86, .74, 1.55) @ R(0, .10 * flip(), .2), f)
-        G = T(-.33, -.06, 1.32) @ R(0, 0, .2) @ R(-PI / 2 - .55, 0, 0)
-        H.key(f, at=(-.03, -.02, 0), face=.05, headr=(.0, go(.04, .10, -.04, .10), go(0, .3, 0, 0)), look=(go(0, .4, 0, 0), 0), **one(q, G, f, "R", (-.9, .3, -.7)), **mix(SMIRK, dict(GRIN, brow=(-.1, .9)), go(0, 0, 1, 1)))
+        H.key(f, at=(-.03, -.02, 0), face=.05, headr=(.0, go(.04, .10, -.04, .10), go(0, .3, 0, 0)), look=(go(0, .4, 0, 0), 0), **upright(q, (-.285, -.22, 1.28), f, "R", -.12, -.10), **mix(SMIRK, dict(GRIN, brow=(-.1, .9)), go(0, 0, 1, 1)))
         cam(f, t)
     return fr
 
@@ -498,7 +505,7 @@ def s17(d, T0):
     def fr(f, t):
         g = T0 + env(t)
         tt = .10 + .20 * NOW["t"] + .10 * t
-        u = 1 - math.exp(-tt / .28)
+        u = 1 - math.exp(-tt / .42)
         for o, p, v, w in W_:
             put(o, Matrix.Translation(p + v * u * 1.05 + Vector((0, 0, -.9 * tt * tt))) @ R(*(w * u)), f)
         sp.key(f, .05 + .55 * tt, Vector((0, .3, 1.3)), (0, -.8, .8), g=3.0, spread=.35, vs=1.5)
@@ -523,7 +530,7 @@ def s18(d, T0):
     cube((.68, 1.80, 1.72), (.50, .04, .66), wood("#7a4a24", .4, 5), .01); cube((.68, 1.775, 1.72), (.40, .02, .56), pbr("#4a5a6a", .8, bump=(3, .4, .01), var=.35), .002)
     pendant((.1, 1.0, 2.15), 3.0, 40, "#ffb060", .13)
     lit("#ffe0b8", 118, (-1.2, -1.9, 2.7), "#ff4a28", 210, (1.7, 1.2, 2.3), "#ff9a50", 150, amb="#260604", a=.6)
-    H = leo(HH); g1, g2 = sten(), sten(); m1, m2 = Muzzle(g1, 1.05, 5, 14, 80, 3, 11, seed=1), Muzzle(g2, 1.05, 5, 14, 80, 3, 11, seed=5, eject=(1.6, .2, 1.6))
+    H = leo(HH); g1, g2 = sten(), sten(); m1, m2 = Muzzle(g1, 1.05, 5, 14, 40, 3, 11, seed=1), Muzzle(g2, 1.05, 5, 14, 40, 3, 11, seed=5, eject=(1.6, .2, 1.6))
     r = np.random.default_rng(12); HL = []
     for i in range(12):
         s = -1 if i % 2 else 1; o = lathe([(0, .004), (.018, .004), (.030, .010), (.040, 0)], pbr("#0c0504", 1.0), seg=16); o.rotation_euler = (PI / 2, 0, 0)
@@ -568,7 +575,7 @@ def s19(d, T0):
         for i, b in enumerate(X):
             b.key(f, since(i))
         w = walk(t, .45, 4 * BEAT / 2, .1, .8); y = .42 - .20 * t
-        H.key(f, at=(0, y, 0), face=.03, hip=w["hip"], hipr=w["hipr"], bend=w["bend"], footR=w["footR"], footL=w["footL"], fpR=w["fpR"], fpL=w["fpL"], headr=(.02, .03, go(0, 0, .28, 0)), look=(go(0, 0, .5, 0), .02), **one(q, T(-.31, y - .05, 1.33) @ R(0, 0, .2) @ R(-PI / 2 - .55, 0, 0), f, "R", (-.9, .3, -.7)), handL=("c", .25, -.06 - .10 * w["swing"], .93), **mix(DEAD, SMIRK, go(0, 0, 0, 1)))
+        H.key(f, at=(0, y, 0), face=.03, hip=w["hip"], hipr=w["hipr"], bend=w["bend"], footR=w["footR"], footL=w["footL"], fpR=w["fpR"], fpL=w["fpL"], headr=(.02, .03, go(0, 0, .28, 0)), look=(go(0, 0, .5, 0), .02), **upright(q, (-.30, y - .18, 1.28), f, "R", -.12, -.10), handL=("c", .25, -.06 - .10 * w["swing"], .93), **mix(DEAD, SMIRK, go(0, 0, 0, 1)))
         cam(f, t)
     return fr
 
@@ -603,10 +610,10 @@ def s21(d, T0):
     street(("#c87a50", "#b8683e", "#d89a68"), "#fff0c8", 4.4, 2.2, 4, .2, 11, "#a89c90", far="#8aa0b8", ws=1.2)
     lit("#ffeacc", 112, (-1.4, -1.9, 2.8), "#ffe0a8", 190, (1.7, 1.4, 2.5), "#bfe0ff", 130, amb="#8ab0d0", a=.7, sun=(1.3, "#ffe8c0", (-3, -4, 6)))
     M_, K_, O_, G_ = woman(("open" if "open" in B.HANDS else "flat", "hold")), kid(("hold", "fist")), grandpa(("fist", "fist")), granny(("hold", "fist"))
-    b1, w1 = banner((0, 0, 0), .62, .42, ("#ff8a1e",), 1); b2, w2 = banner((0, 0, 0), .42, .30, ("#d8402a", "#f4f0e6", "#3f6fc8"), 2)
+    b1, w1 = banner((0, 0, 0), .62, .42, ("#f2700c",), 1); b2, w2 = banner((0, 0, 0), .42, .30, ("#d8402a", "#f4f0e6", "#3f6fc8"), 2)
     for i, x in enumerate((-1.5, 1.5)):
         for y in (3.4, 6.5):
-            e, w = banner((x, y, 3.4), 1.0, .7, (("#ff8a1e",), ("#d8402a", "#f4f0e6", "#3f6fc8"))[(i + int(y)) % 2], i); w(0, i); e.rotation_euler = (0, (.9 if x < 0 else -.9), 0)
+            e, w = banner((x, y, 3.4), 1.0, .7, (("#f2700c",), ("#d8402a", "#f4f0e6", "#3f6fc8"))[(i + int(y)) % 2], i); w(0, i); e.rotation_euler = (0, (.9 if x < 0 else -.9), 0)
     cf = Confetti(130)
     cam = push(c, 1.44, 0, 1.480, 33, .10, dur=d, T0=T0)
 
@@ -637,7 +644,7 @@ def s22(d, T0):
     r = np.random.default_rng(3); v, t_, _ = mesh("tulip2", None, None, None, None) if False else (None, None, None)
     for i in range(9):
         a = i / 9 * 2 * PI; x, y = .30 + .13 * math.cos(a), -.10 + .08 * math.sin(a); z = .80 + .06 * r.uniform()
-        cyl((.28 + .04 * math.cos(a), -.10, .45), (x, y, z), .006, pbr("#4a7a2a", .6), 8); o = lathe([(0, 0), (.022, .012), (.030, .035), (.024, .060), (.010, .078), (0, .070)], pbr(("#ff8a1e", "#ff9a2e", "#f27a14")[i % 3], .45), (x, y, z), 18)
+        cyl((.28 + .04 * math.cos(a), -.10, .45), (x, y, z), .006, pbr("#4a7a2a", .6), 8); o = lathe([(0, 0), (.022, .012), (.030, .035), (.024, .060), (.010, .078), (0, .070)], pbr(("#f2700c", "#ff9a2e", "#f27a14")[i % 3], .45), (x, y, z), 18)
     em = Embers((0, .8, .5), 24, 1.4, "#ffd890", (.002, .004), .3, .9, 4)
     cam = push(c, 1.54, .02, 1.520, 33, .08, dur=d, T0=T0)
 
@@ -660,7 +667,7 @@ def s23(d, T0):
 
     def fr(f, t):
         g = T0 + env(t); e_.key(f, g)
-                kw = easy(H, "L", ("h", .150 + .02 * (1 - hit(g)), -.150, -.128), (-.62, .12, .76), (-.35, .85, -.15), (.9, .3, -.5), 1.0) if NOW["j"] == 2 else {}
+        kw = easy(H, "L", ("h", .096 + .02 * (1 - hit(g)), -.160, -.158), (-.30, .22, .93), (-.35, .85, -.15), (.9, .3, -.5), .8, .17) if NOW["j"] == 2 else {}
         H.key(f, at=(0, 0, 0), face=go(.12, -.10, -.12, -.06), headr=(go(.06, .04, .0, -.02), go(.05, -.06, -.10, .06), 0), look=(go(-.10, .10, .20, .08), .03), **kw, **mix(DEAD, dict(SMIRK, smile=.95, brow=(-.1, 1.0)), go(0, .3, .7, 1)))
         cam(f, t)
     return fr
@@ -672,7 +679,7 @@ def s24(d, T0):
     street(("#a8683a", "#98582e", "#b87a48"), "#ffe8a8", 4.6, 2.6, 4, .4, 12, "#8a6a4a", far="#a86a30", ws=1.4)
     lit("#fff0d0", 125, (-1.2, -1.9, 2.8), "#ffc050", 260, (1.7, 1.4, 2.4), "#ffd890", 220, amb="#5a3a14", a=.65)
     H, M_, K_ = leo(("hold", "flat")), woman(("open" if "open" in B.HANDS else "flat", "open" if "open" in B.HANDS else "flat")), grandpa(("fist", "fist")); q = sten()
-    b1, w1 = banner((0, 0, 0), .8, .55, ("#ff8a1e",), 1); b2, w2 = banner((0, 0, 0), .8, .55, ("#d8402a", "#f4f0e6", "#3f6fc8"), 2)
+    b1, w1 = banner((0, 0, 0), .8, .55, ("#f2700c",), 1); b2, w2 = banner((0, 0, 0), .8, .55, ("#d8402a", "#f4f0e6", "#3f6fc8"), 2)
     cf = Confetti(140)
     cam = push(c, 1.44, 0, 1.600, 33, .12, dur=d, T0=T0, pump=.02)
 
@@ -682,9 +689,8 @@ def s24(d, T0):
         put(b1, T(-.95, 1.5, 1.45) @ R(0, .10 * flip(), 0), f); put(b2, T(.55, 1.6, 1.45) @ R(0, -.10 * flip(), 0), f)
         M_.key(f, at=(.50, .85, .05 + u), face=-.2, headr=(-.08, .06 * flip(), 0), handR=("c", -.30, -.10, 1.62), handL=("c", .30, -.10, 1.62), rotR=hand_m("R", (-.1, 0, 1), (.3, -1, 0)), rotL=hand_m("L", (.1, 0, 1), (-.3, -1, 0)), poleR=(-1, .5, -.2), poleL=(1, .5, -.2), **laugh(g, 1, 0))
         K_.key(f, at=(-.52, .90, u), face=.2, headr=(-.08, -.06 * flip(), 0), handR=("c", -.28, -.12, 1.58), handL=("c", .28, -.12, 1.58), poleR=(-1, .5, -.2), poleL=(1, .5, -.2), **laugh(g, 2, .8))
-        G = T(-.33, -.06, 1.34) @ R(0, 0, .2) @ R(-PI / 2 - .55, 0, 0)
         sal = go(0, 0, 1, 1)
         kw = easy(H, "L", ("h", .175, -.10, .02), (-.75, -.1, .55), (-.1, -.55, -.8), (.9, .3, -.4)) if NOW["j"] >= 2 else {}
-        H.key(f, at=(0, 0, 0), face=.04, headr=(go(.10, .02, -.02, -.02), go(0, .05, .10, .08), 0), look=(0, go(-.1, .02, .02, .02)), **one(q, G, f, "R", (-.9, .3, -.7)), **kw, **mix(DEAD, dict(SMIRK, smile=1.0, grin=.55, brow=(-.05, .95)), go(0, .6, 1, 1)))
+        H.key(f, at=(0, 0, 0), face=.04, headr=(go(.10, .02, -.02, -.02), go(0, .05, .10, .08), 0), look=(0, go(-.1, .02, .02, .02)), **upright(q, (-.285, -.22, 1.28), f, "R", -.12, -.10), **kw, **mix(DEAD, dict(SMIRK, smile=1.0, grin=.55, brow=(-.05, .95)), go(0, .6, 1, 1)))
         cam(f, t)
     return fr
