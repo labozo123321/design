@@ -265,7 +265,7 @@ if __name__ == "__main__":
     t = np.arange(N) / SR; lift = np.interp(t, [0, B(2, 3.9), B(3), B(5), B(5, 3.9), B(6), B(8), B(8, .05), B(14, 3.98), B(15), B(16, 3.9), B(17), B(21, 3.9), B(22), B(24), B(24, 3.95), B(25), B(25, 3.9), B(26), B(27), B(29)], [1.35, 1.35, 1.15, 1.2, 1.3, 1.0, 1.0, 1.25, 1.25, 1.15, 1.0, .50, .56, .85, 1.1, 1.1, .62, .62, 1.0, .85, 1.0]); mix *= lift[:, None]
     mix *= np.clip((DUR - t) / .10, 0, 1)[:, None]
     for _ in range(4):
-        mix = g.limit(mix * 10 ** ((-13.8 - I(mix)) / 20))
+        mix = g.limit(mix * 10 ** ((-14.0 - I(mix)) / 20), ceil_db=-3.6)
     g.write_wav24(sys.argv[1], mix)
     R_ = lambda i: 20 * np.log10(np.sqrt((mix[int(B(i) * SR):int(B(i + 1) * SR)] ** 2).mean()) + 1e-9)
     print(f"{I(mix):.1f} LUFS, peak {g.true_peak_db(mix):.1f} dBTP; bars", " ".join(f"{R_(i):.0f}" for i in range(30)))

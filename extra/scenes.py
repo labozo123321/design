@@ -142,7 +142,7 @@ def swoop(d, T0):
 
 
 def spawn(d, T0):
-    c = camera(4); front("day"); P = man(); Q = Cubes(80, 2); Rg = lathe([(.0, .0), (.75, .0), (.75, .02), (0, .02)], glow("#58e0ff", 1.6), seg=48); C = Car("#b8ff2a", "#17181d")
+    c = camera(4); front("day", word=" "); P = man(); Q = Cubes(80, 2); Rg = lathe([(.0, .0), (.75, .0), (.75, .02), (0, .02)], glow("#58e0ff", 1.6), seg=48); C = Car("#b8ff2a", "#17181d")
 
     def fr(f, t):
         a = hitat(0); here = a > .30; Q.key(f, (0, -1.3, 0), a, True); s = max(1e-4, (1 - math.exp(-a / .06)) * math.exp(-a / .35)); put(Rg, T(0, -1.3, .015) @ Matrix.Scale(s, 4), f); Rg.keyframe_insert("scale", frame=f)
@@ -461,7 +461,7 @@ def late(d, T0):
 
 # ================================================================================================ today
 def wait(d, T0):
-    c = camera(3.6); front("dawn", sig="red"); P = man(("hold", "relax")); G = [passer(0), passer(2)]
+    c = camera(3.6); front("dawn", sig="red", word=" "); P = man(("hold", "relax")); G = [passer(0), passer(2)]
 
     def fr(f, t):
         k = go(0, 1, 0, 0); s = go(0, 0, 0, 1)  # one foot out over the kerb, and back
@@ -474,7 +474,7 @@ def wait(d, T0):
 
 def pass_(d, T0):
     """the truck goes by"""
-    c = camera(5); front("dawn", sig="red"); P = man(("hold", "flat")); K = Truck_(); Q = player(("relax", "relax")); G_ = Ring(); S1 = Puffs(10, "#e8d8c8", 4)
+    c = camera(5); front("dawn", sig="red", word=" "); P = man(("hold", "flat")); K = Truck_(); Q = player(("relax", "relax")); G_ = Ring(); S1 = Puffs(10, "#e8d8c8", 4)
 
     def fr(f, t):
         x = (-13 + 9 * NOW["p"], -3.2 + 7.5 * NOW["p"], 5 + 9 * NOW["p"], 20)[NOW["j"]]; K.key(f, T(x, -2.6, 0) @ R(0, 0, PI / 2), 8 * u_()); S1.key(f, hitat(2), (0, -2.0, .2), reach=(3, .8, .8), size=(.4, .9), life=1.2, span=.06, spread=(1.6, .3, .1), a=.35)
