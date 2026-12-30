@@ -13,3 +13,7 @@ CARDS = [
 assert len(CUTS) == len(CARDS) + 1
 F = [round(c * FPS) for c in CUTS]
 SH = {f"s{i + 1:02d}": dict(start=F[i], frames=F[i + 1] - F[i], a=a, b=b, c=c) for i, (a, b, c) in enumerate(CARDS)}
+
+# name: (card it cuts into, first beat, beat it ends on)
+INS = dict(s01a=("s01", 0, 2), s01b=("s01", 2, 9), s02a=("s02", 0, 2), s05b=("s05", 2, 9), s07b=("s07", 2, 9), s12b=("s12", 2, 9), s13b=("s13", 2, 9), s14b=("s14", 2, 9), s15b=("s15", 2, 9),
+           s16a=("s16", 0, 2), s17b=("s17", 2, 9), s18b=("s18", 2, 9), s19a=("s19", 0, 2), s20a=("s20", 0, 2))

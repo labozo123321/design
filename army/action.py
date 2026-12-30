@@ -3,9 +3,7 @@ from machines import *
 import shots
 from shots import *
 
-# name: (card it cuts into, first beat, beat it ends on)
-INS = dict(s01a=("s01", 0, 2), s01b=("s01", 2, 9), s02a=("s02", 0, 2), s05b=("s05", 2, 9), s07b=("s07", 2, 9), s12b=("s12", 2, 9), s13b=("s13", 2, 9), s14b=("s14", 2, 9), s15b=("s15", 2, 9),
-           s16a=("s16", 0, 2), s17b=("s17", 2, 9), s18b=("s18", 2, 9), s19a=("s19", 0, 2), s20a=("s20", 0, 2))
+from script import INS
 
 
 def frames(name):
@@ -54,7 +52,7 @@ class Volley:
             s = hitat(b); e = Vector(to); s0 = self.src * 1.0; s0.x *= (-1) ** i; d = e - s0; Q = d.to_track_quat("Z", "Y").to_matrix().to_4x4()
             for k, o in enumerate(self.t[i]):
                 u = .72 + (s * FPS - k * 2) * .24
-                on = 0 < u < 1.35 and s * FPS > -3
+                on = .60 < u < 1.35 and s * FPS > -3
                 put(o, Matrix.Translation(s0 + d * u + Vector((.05 * k, 0, .03 * k))) @ Q @ Matrix.Scale(1 if on else 1e-4, 4), f); o.keyframe_insert("scale", frame=f)
             self.d[i].key(f, leap(s) if 0 <= s < 1.2 else -1, e, (0, -.6, 1.2), spread=.03, vs=1.3)
             self.p[i].key(f, s if 0 <= s < 1.2 else -1, e + Vector((0, -.12, 0)), reach=(.25, .25, .3), size=(.08, .20), life=.7, span=.05, spread=(.05, .05, .05), a=.5)

@@ -3,7 +3,7 @@
 import argparse, os, subprocess
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
-from script import SH, FPS, F as CUTF
+from script import SH, FPS, F as CUTF, INS
 import groove
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -65,10 +65,24 @@ def grade(im, n, gain=1.0, white=0.0):
     return Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype("uint8"))
 
 
+LIFT = dict(s12b=1.42, s20a=1.30, s01b=1.22, s07b=1.25, s16a=1.12, s18b=1.18, s17b=1.15)
+
+
+def battle(shot):
+    """which battle shot this frame is in, and whether it has only just cut to or from it"""
+    j = groove.NOW["j"]
+    for k, (p, a, b) in INS.items():
+        if p == shot:
+            cut = a if a else b
+            return (k if a <= j < b else None), (j == cut)
+    return None, False
+
+
 def frame(d, shot, i, cap):
     groove.at(shot, i)
     J, first = groove.NOW["J"], groove.NOW["j"] == 0
-    im = grade(Image.open(f"{d}/{shot}/{i:04d}.png").convert("RGB"), SH[shot]["start"] + i, 1 + (.20 if first else .13) * J, ((.55, .20, .06) if shot in DROP else (.14, .05, 0))[i] if i < 3 and shot != "s01" else 0)
+    who, cut = battle(shot); n = round(groove.NOW["s"] * FPS); fl = ((.55, .20, .06) if shot in DROP else (.14, .05, 0))[i] if i < 3 and shot != "s01" else (.20, .07, 0)[n] if cut and n < 3 else 0
+    im = grade(Image.open(f"{d}/{shot}/{i:04d}.png").convert("RGB"), SH[shot]["start"] + i, (1 + (.20 if first or cut else .13) * J) * (LIFT.get(who, 1.12) if who else 1), fl)
     u = 1.0 if shot == "s01" else min(1.0, (i + 1) / 3)
     s = 1 + (.10 if first else .040) * max(0, J - .08)  # the words kick too
     c = cap if s == 1 else cap.resize((int(W * s), int(460 * s)), Image.BICUBIC)
