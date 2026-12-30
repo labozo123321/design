@@ -499,7 +499,7 @@ def s17(d, T0):
         for k in range(3):
             o = cube((0, 0, 0), (.205, .05, r.uniform(.55, .78)), wood(("#8a5430", "#7a4828", "#96603a")[i % 3], .5, 5), .006)
             W_.append((o, Vector((-.42 + i * .21, .42, .42 + k * .76)), Vector(((-.42 + i * .21) * r.uniform(2.0, 3.4) + (.55 if i == 2 else 0) * r.choice((-1, 1)), -r.uniform(.55, 1.0), (k - .9) * r.uniform(.5, 1.0) + .1)), r.normal(0, 2.2, 3)))
-    sp = Chunks(34, wood("#a87048", .6, 6), (.012, .055), 3); pf = Puffs(9, "#8aa4c8", 3); B0 = Blast((0, .75, .9), .5, n=0 + 4, seed=3, rocks=0, sparks=24, smoke=False)
+    sp = [Chunks(17, wood("#a87048", .6, 6), (.012, .055), 3 + i) for i in range(2)]; pf = Puffs(9, "#8aa4c8", 3); B0 = Blast((0, .75, .9), .5, n=0 + 4, seed=3, rocks=0, sparks=24, smoke=False)
     cam = push(c, 1.55, 0, 1.560, 33, .08, dur=d, T0=T0, pump=.02)
 
     def fr(f, t):
@@ -508,7 +508,7 @@ def s17(d, T0):
         u = 1 - math.exp(-tt / .42)
         for o, p, v, w in W_:
             put(o, Matrix.Translation(p + v * u * 1.05 + Vector((0, 0, -.9 * tt * tt))) @ R(*(w * u)), f)
-        sp.key(f, .05 + .55 * tt, Vector((0, .3, 1.3)), (0, -.8, .8), g=3.0, spread=.35, vs=1.5)
+        [q.key(f, .05 + .55 * tt, Vector((s * .46, .25, 1.25)), (s * .75, -.7, .9), g=3.0, spread=.16, vs=.9) for q, s in zip(sp, (-1, 1))]
         pf.key(f, .10 + .8 * tt, (0, .9, .5), reach=(1.4, .3, 1.0), size=(.4, .8), life=2.4, spread=(.5, .1, .3), a=.40); B0.key(f, -1)
         s = 1 - go(0, .55, 1, 1); st = go(0, .4, 1, 1)
         y = .55 - .42 * st
@@ -530,7 +530,7 @@ def s18(d, T0):
     cube((.68, 1.80, 1.72), (.50, .04, .66), wood("#7a4a24", .4, 5), .01); cube((.68, 1.775, 1.72), (.40, .02, .56), pbr("#4a5a6a", .8, bump=(3, .4, .01), var=.35), .002)
     pendant((.1, 1.0, 2.15), 3.0, 40, "#ffb060", .13)
     lit("#ffe0b8", 118, (-1.2, -1.9, 2.7), "#ff4a28", 210, (1.7, 1.2, 2.3), "#ff9a50", 150, amb="#260604", a=.6)
-    H = leo(HH); g1, g2 = sten(), sten(); m1, m2 = Muzzle(g1, 1.05, 5, 14, 40, 3, 11, seed=1), Muzzle(g2, 1.05, 5, 14, 40, 3, 11, seed=5, eject=(1.6, .2, 1.6))
+    H = leo(HH); g1, g2 = sten(), sten(); m1, m2 = Muzzle(g1, .74, 5, 14, 40, 3, 11, seed=1), Muzzle(g2, .74, 5, 14, 40, 3, 11, seed=5, eject=(1.6, .2, 1.6))
     r = np.random.default_rng(12); HL = []
     for i in range(12):
         s = -1 if i % 2 else 1; o = lathe([(0, .004), (.018, .004), (.030, .010), (.040, 0)], pbr("#0c0504", 1.0), seg=16); o.rotation_euler = (PI / 2, 0, 0)
@@ -549,7 +549,7 @@ def s18(d, T0):
             put(q, Matrix.Translation(s0.lerp(e, max(0, min(1, u)))) @ v.to_track_quat("Z", "Y").to_matrix().to_4x4() @ Matrix.Scale(1 if 0 < u < 1 else 1e-4, 4), f); q.keyframe_insert("scale", frame=f)
             dst[i].key(f, a if 0 <= a < 1.0 else -1, e, (0, -1.2, .6), spread=.01, vs=.7)
         on = go(0, 0, 1, 1); k = .035 * kick(11) * (NOW["j"] >= 2)
-        G1, G2 = aim((-.27 + .02 * on, -.10 - .20 * on + k, .92 + .25 * on), -.05 - .22 * on, -.7 * (1 - on) + .05 + .8 * k), aim((.27 - .02 * on, -.10 - .20 * on + k, .92 + .25 * on), .05 + .22 * on, -.7 * (1 - on) + .05 + .8 * k)
+        G1, G2 = aim((-.27 + .075 * on, -.10 - .16 * on + k, .92 + .33 * on), -.05 + .07 * on, -.7 * (1 - on) + .05 + .8 * k), aim((.27 - .075 * on, -.10 - .16 * on + k, .92 + .33 * on), .05 - .07 * on, -.7 * (1 - on) + .05 + .8 * k)
         m1.key(f, G1, (2, 3)); m2.key(f, G2, (2, 3), off=1)
         H.key(f, at=(go(-.05, .06, 0, 0), .0, 0), bend=(.05, go(.10, -.10, 0, 0), 0), headr=(.02, go(.20, -.20, .04, -.04), 0), look=(go(.45, -.45, 0, 0), .02), shrug=.2 + 5 * k, **one(g1, G1, f, "R", (-1, .5, -.1)), **one(g2, G2, f, "L", (1, .5, -.1)), **mix(dict(DEAD, brow=(.0, .8)), dict(GRIN, worry=-.8, brow=(-.65, -.65), open=.35), on))
         cam(f, t)

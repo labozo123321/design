@@ -128,13 +128,13 @@ def flame_mat():
     def f():
         g = N("mflame")
         p = g.n("ShaderNodeSeparateXYZ", Vector=g.coord("Object"))
-        y = g.math("MULTIPLY", p.outputs[1], .55)
+        y = g.math("MULTIPLY", p.outputs[1], .22)
         r = g.math("SQRT", g.math("ADD", g.math("ADD", g.math("MULTIPLY", p.outputs[0], p.outputs[0]), g.math("MULTIPLY", p.outputs[2], p.outputs[2])), g.math("MULTIPLY", y, y)))
         q = g.math("ADD", g.math("MULTIPLY", r, 4.2), g.math("MULTIPLY", g.math("SUBTRACT", g.noise(16, 3), .5), .35), clamp=True)
-        col = g.ramp(q, [(.0, "#fff3c8"), (.22, "#ffd45a"), (.48, "#ff8a14"), (.80, "#e63a04"), (1, "#8a1400")])
-        st = g.math("ADD", .9, g.math("MULTIPLY", g.math("SUBTRACT", 1.0, q, clamp=True), 2.6))
+        col = g.ramp(q, [(.0, "#fff0b8"), (.26, "#ffd040"), (.55, "#ff920c"), (1, "#ff5a02")])
+        st = g.math("ADD", .85, g.math("MULTIPLY", g.math("SUBTRACT", 1.0, q, clamp=True), .75))
         lw = g.n("ShaderNodeLayerWeight", Blend=.5).outputs["Facing"]
-        al = g.math("MULTIPLY", g.math("POWER", g.math("SUBTRACT", 1.0, lw, clamp=True), .75), g.math("MULTIPLY", g.math("SUBTRACT", 1.02, q, clamp=True), 2.6, clamp=True), clamp=True)
+        al = g.math("MULTIPLY", g.math("POWER", g.math("SUBTRACT", 1.0, lw, clamp=True), .30), g.math("MULTIPLY", g.math("SUBTRACT", 1.10, q, clamp=True), 5.0, clamp=True), clamp=True)
         m = g.n("ShaderNodeMixShader"); g.set(m, "0", al)
         g.t.links.new(g.n("ShaderNodeBsdfTransparent").outputs[0], m.inputs[1]); g.t.links.new(g.n("ShaderNodeEmission", Color=col, Strength=st).outputs[0], m.inputs[2]); g.t.links.new(m.outputs[0], g.out.inputs[0])
         g.m.cycles.emission_sampling = "NONE"
@@ -145,16 +145,16 @@ def flame_mat():
 def star_mesh(seed=0):
     """fire leaving a barrel: a long tongue forward, shorter ones thrown out to the sides"""
     r = np.random.default_rng(seed)
-    T_ = [((0, -.02, 0), (0, -.50, 0), .075)]
-    for k in range(7):
-        a = k * 2 * PI / 7 + r.normal(0, .2); L = r.uniform(.11, .22)
-        T_.append(((0, -.02, 0), (math.cos(a) * L, -.10 - r.uniform(.02, .14), math.sin(a) * L), .050))
+    T_ = [((0, -.02, 0), (0, -.42, 0), .060)]
+    for k in range(11):
+        a = k * 2 * PI / 11 + r.normal(0, .13); L = r.uniform(.15, .25) if k % 2 == 0 else r.uniform(.08, .13)
+        T_.append(((0, -.02, 0), (math.cos(a) * L, -.10 - r.uniform(.02, .10), math.sin(a) * L), .034))
     def f(p):
         d = ell(p, (0, -.05, 0), (.070, .085, .070))
         for a, b, w in T_:
-            d = smin(d, cap(p, a, b, w, .006), .035)
+            d = smin(d, cap(p, a, b, w, .002), .016)
         return (d - .014 * fbm(p, 17, 2, 50 + seed)) * .8
-    v, t, _ = mesh(f"mzl2{seed}", f, (-.27, -.56, -.27), (.27, .08, .27), .008)
+    v, t, _ = mesh(f"mzl3{seed}", f, (-.27, -.56, -.27), (.27, .08, .27), .006)
     return meshobj("star", v, t, flame_mat())
 
 
@@ -166,7 +166,7 @@ class Muzzle:
         self.st = [star_mesh(seed + i) for i in range(2)]
         for o in self.st:
             o.visible_shadow = False
-        self.l = light("POINT", (0, 0, -50), (0, 0, 0), 0, color, .06)
+        self.l = light("POINT", (0, 0, -50), (0, 0, 0), 0, color, .06); self.l.visible_camera = False
         r = self.r = np.random.default_rng(seed + 9)
         tm = glow("#ffd890", 16)
         self.tr = []
