@@ -360,7 +360,7 @@ class Char:
 
         tk = {k: v for k, v in C.items() if k in ("loose", "fat", "sleeve", "hem", "hood", "pocket", "collar", "vneck", "rib", "seed")}
         up = ["hips", "chest", "uaR", "faR", "uaL", "faL"]
-        self.top = skinned("top7" + repr(sorted(tk.items())), top_f(C), (-ARM_X, -0.20, min(0.83, C.get("hem", 0.885) - 0.03)), (ARM_X, 0.22, 1.50), h, C.get("mat") or garment(C["top"]), up + (["thR", "thL"] if C.get("hem", 0.885) < 0.8 else []), "top")
+        self.top = skinned("top7" + repr(sorted(tk.items())), top_f(C), (-ARM_X, C.get("ylo", -0.20), min(0.83, C.get("hem", 0.885) - 0.03)), (ARM_X, C.get("yhi", 0.22), 1.50), h, C.get("mat") or garment(C["top"]), up + (["thR", "thL"] if C.get("hem", 0.885) < 0.8 else []), "top")
         if C.get("sleeve") == "short":
             self.armskin = skinned("arms3", arms_f, (-0.48, -0.06, 0.80), (0.48, 0.10, 1.42), h, skin, up[2:])
         self.shoes = []
