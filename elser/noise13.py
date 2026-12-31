@@ -1,11 +1,12 @@
-"""Thirteen Minutes: the same phonk track as Background Guy, with every hammer blow, tick and falling beam of this film on top.
-   python3 noise13.py OUT.wav"""
-import importlib.util, os, sys
+"""Thirteen Minutes: every hammer blow, tick and falling beam of this film, tucked under the track it is cut to.
+   python3 noise13.py TRACK.wav OUT.wav   (the track itself is not in the repo)"""
+import importlib.util, os, subprocess, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); X = os.path.join(HERE, "../extra"); sys.path = [X] + [p for p in sys.path if os.path.abspath(p or ".") != HERE]
-import music as M, phonk
-from music import B, BEAT, N, PAD, SR, DUR, bus, put, once, ta, smooth, lp, hp, bp, fade, rng, la, g, crash, motor, horn, clink, screech
-_s = importlib.util.spec_from_file_location("elser_script", os.path.join(HERE, "script.py")); sc = importlib.util.module_from_spec(_s); _s.loader.exec_module(sc); SH = sc.SH
+from music import SR, put, once, ta, smooth, lp, hp, bp, fade, rng, la, g, crash, motor, horn, clink, screech
+_s = importlib.util.spec_from_file_location("elser_script", os.path.join(HERE, "script.py")); sc = importlib.util.module_from_spec(_s); _s.loader.exec_module(sc); SH, BEAT = sc.SH, sc.BEAT
+UNDER = 10.0  # LU between the track and the noises
+DUR = sc.TOTAL / sc.FPS; N = int(DUR * SR); bus = lambda: np.zeros((N + 4 * SR, 2))
 I = lambda x: g.integrated(x[:N])
 
 
@@ -80,10 +81,10 @@ def sounds():
     for b in range(4):
         P(knock(b), "dig", b, 1.2, .2); P(rubble(.5, b), "dig", b + .06, .7, .25)
     P(la.whoosh(.5, 250, 1500, 2), "pillar", 0, .8); P(step(3), "pillar", 1, .7, .3)
-    for b in range(8):
+    for b in range(4):
         P(step(10 + b), "out_", b * .5, .55, (-.2, .2)[b % 2])
-    P(ring(((523, .5, .5), (1046, .3, .4), (1310, .2, .25)), 1.2), "out_", 0, .5, .3); P(ring(((523, .5, .5), (1046, .3, .4), (1310, .2, .25)), 1.2), "out_", 2, .5, .3)
-    P(la.crowd(1.5, 2, .7), "beer", 0, .6); P(clink(), "beer", 1, 1.4); P(clink(), "beer", 2, 1.3, .3)
+    P(ring(((523, .5, .5), (1046, .3, .4), (1310, .2, .25)), 1.2), "out_", 0, .5, .3)
+    P(la.crowd(1.0, 2, .7), "beer", 0, .6); P(clink(), "beer", 1, 1.4)
     P(motor(1.6, 38, 44, 3), "eyes_", 0, .25)
     P(la.crowd(1.9, 5, 1.0), "him", 0, .8)
     for b in (1, 3):
@@ -91,22 +92,13 @@ def sounds():
     P(la.crowd(1.0, 7, 1.0), "cheer", 0, 1.1); P(clink(), "cheer", 0, 1.3, -.3); P(clink(), "cheer", 1, 1.3, .3)
     for b in range(4):
         P(tock(b % 2 == 0), "build", b * .5, .9)
-    for i, b in enumerate((0, 1)):
-        P(la.boom(i, 48, .5), "tanks_", b, 1.2); P(crash(30 + i, .8), "tanks_", b + .04, .8, (-.3, .3)[i])
-    P(motor(.84, 40, 46, 7), "tanks_", 0, .8); P(drone(.85, 82, 74, 1), "planes", 0, 1.3); P(fall(.42), "planes", 0, 1.0); P(bigblast(1), "planes", 1, .8)
+    for i, b in enumerate((0, 1, 2, 3)):
+        P(la.boom(i, 48, .5), "tanks_", b, 1.2); P(crash(30 + i, .8), "tanks_", b + .04, .8, (-.3, .3)[i % 2])
+    P(motor(2.0, 40, 46, 7), "tanks_", 0, .8); P(drone(.85, 82, 74, 1), "planes", 0, 1.3); P(fall(.42), "planes", 0, 1.0); P(bigblast(1), "planes", 1, .8)
     P(bigblast(2), "fall1", 0, .9, -.2); P(crash(33), "fall1", .5, .8); P(bigblast(3), "fall1", 1, .8, .2); P(la.crowd(.8, 9, 1.0), "fall1", .1, .7)
     P(motor(.84, 55, 62, 8), "fall2", 0, .8, .3); P(bigblast(4), "fall2", 1, .8, .3)
     for b in range(4):
         P(step(30 + b, 1.2), "fall2", b * .5, .9, -.3)
-    for k in range(4):
-        P(knock(20 + k), "fast", k * .5 * .5 if k < 2 else 3 + (k - 2) * .5, 1.0, .2)
-    for k in range(3):
-        P(shave(.13, k), "fast", 1 + k * .32, 1.1)
-    P(ring(((1900, .5, .06), (2850, .4, .05)), .3), "fast", 2, 1.0)
-    for k in range(4):
-        P(tock(True), "fast", 2 + k * .25, .7)
-    for b in range(8):
-        P(tock(b % 2 == 0), "clocks", b * .5, 1.5, (-.3, .3)[b % 2])
     P(slam(9), "shut", 1, .9); P(motor(.84, 95, 60, 9), "cars", 0, 1.0); P(la.door_slide(.3, 1), "cars", 1, .7)
     P(la.crowd(.9, 11, .8), "talk", 0, .7); P(slam(12), "talk", 1, .7)
     for b in range(4):
@@ -114,9 +106,9 @@ def sounds():
     P(bigblast(5), "boom", 0, 1.8); P(crash(50, 1.2), "boom", .5, 1.0, -.4); P(crash(51, 1.2), "boom", 1, 1.1, .4); P(beams(1.2, 1), "roof", -.2, 1.3); P(bigblast(6), "roof", 1, .8)
     P(rubble(1.6, 60, 40), "ruin", 0, 1.2); P(slam(14), "ruin", 2.45, 1.2, .1); P(rubble(.8, 61, 20), "ruin", 2.5, 1.0)
     P(screech(.35, 420, 300, 4), "gone", .9, .5); P(rubble(.7, 62, 18), "gone", 1, .8)
-    P(la.whoosh(1.4, 180, 700, 5), "fogged", 0, .8); P(horn(.7, (110, 139)), "fogged", 2, .35, .4)
+    P(la.whoosh(.9, 180, 700, 5), "fogged", 0, .8); P(horn(.5, (110, 139)), "fogged", 1, .35, .4)
     P(horn(.55, (554, 698)), "train", 0, .55, .3)
-    for b in range(4):
+    for b in range(2):
         P(chuff(b), "train", b, 1.2, .3); P(chuff(b + 9, .6), "train", b + .5, 1.0, .3)
     for b in range(8):
         P(tock(b % 2 == 0), "mins", b * .5, 1.5)
@@ -125,10 +117,10 @@ def sounds():
     for b in range(4):
         P(step(70 + b), "fence", .25 * b, .8)
     P(ring(((1900, .5, .03), (900, .5, .03)), .2), "fence", 1, 1.4, -.4); P(ring(((2000, .5, .03), (950, .5, .03)), .2), "fence", 1.12, 1.4, .4)
-    for b in range(4):
+    for b in range(2):
         P(slam(80 + b), "ask", b, .9, (-.3, .3)[b % 2]); P(knock(90 + b), "again_", b, 1.0); P(tock(b % 2 == 0), "again_", b + .5, 1.0)
-    P(la.whoosh(.5, 700, 4000, 3), "papers", 0, 1.1); P(la.whoosh(.5, 700, 4000, 4), "papers", 2, 1.1); P(slam(85), "papers", 0, .7)
-    for b in range(8):
+    P(la.whoosh(.5, 700, 4000, 3), "papers", 0, 1.1); P(slam(85), "papers", 0, .7)
+    for b in range(4):
         P(tock(b % 2 == 0), "stare", b * .5, 1.9)
     for b in range(6):
         P(step(100 + b, 1.2), "walk_", b * .5, .9, (-.3, .3)[b % 2])
@@ -140,10 +132,9 @@ def sounds():
 
 
 if __name__ == "__main__":
-    a, _ = phonk.score(); s = sounds(); t = np.arange(N) / SR
-    a = a[:N] * np.interp(t, [0, B(5), B(5, 3.9), B(8), B(8, .03), B(14, 3.98), B(15), B(16, 3.9), B(17), B(21, 3.9), B(22), B(24, 3.95), B(25), B(25, 3.9), B(26), B(29)], [1.12, 1.12, 1.0, 1.0, 1.14, 1.14, .95, .85, .72, .76, .90, 1.05, .72, .72, .95, .95])[:, None]
-    mix = a + s[:N] * 10 ** ((I(a) - 8.5 - I(s)) / 20); mix *= np.clip((DUR - t) / .10, 0, 1)[:, None]
-    for _ in range(4):
-        mix = g.limit(mix * 10 ** ((-12.5 - I(mix)) / 20), ceil_db=-2.6)
-    g.write_wav24(sys.argv[1], mix); r = lambda x, i: 20 * np.log10(np.sqrt((x[int(B(i) * SR):int(B(i + 1) * SR)] ** 2).mean()) + 1e-9)
-    print(f"{I(mix):.1f} LUFS, peak {g.true_peak_db(mix):.1f} dBTP"); print("bars", " ".join(f"{r(mix, i):.0f}" for i in range(30))); print("sfx ", " ".join(f"{r(s, i) - r(a, i) + I(a) - 8.5 - I(s):.0f}" for i in range(30)))
+    a = np.zeros((N, 2)); x = np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", sys.argv[1], "-ac", "2", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout, np.float32).reshape(-1, 2)[:N]; a[:len(x)] = x
+    a *= 10 ** (2.7 / 20)  # as loud as in the other two films on this track
+    s = sounds()[:N]; s *= 10 ** ((I(a) - UNDER - I(s)) / 20); mix = (a + s) * np.clip((DUR - np.arange(N) / SR) / .085, 0, 1)[:, None]
+    mix = g.limit(mix, ceil_db=-2.0)
+    g.write_wav24(sys.argv[2], mix); r = lambda x, k: 20 * np.log10(np.sqrt((x[int(k * 4 * BEAT * SR):int((k + 1) * 4 * BEAT * SR)] ** 2).mean()) + 1e-9)
+    print(f"track {I(a):.1f}, mix {I(mix):.1f} LUFS, peak {g.true_peak_db(mix):.1f} dBTP"); print("bars       ", " ".join(f"{r(mix, k):.0f}" for k in range(24))); print("sfx - track", " ".join(f"{r(s, k) - r(a, k):.0f}" for k in range(24)))

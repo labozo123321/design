@@ -1,4 +1,4 @@
-"""37 shots. Something lands on every beat."""
+"""The shots. Something lands on every beat."""
 from cast13 import *
 
 RAGE_ = dict(open=.75, worry=-1.1, brow=(-.9, -.9), squint=.5, frown=.4)
@@ -209,8 +209,8 @@ def warsky(seed=2):
 def tanks_(d, T0):
     c = camera(6); warsky(2); K = [Tank("#5a625e", True, seed=2, load=False), Tank("#4e564e", True, seed=3, load=False)]; X_ = [Blast((-2.2, 7.5, 1.2), 1.7, 13, 3, e=1100), Blast((2.0, 5.0, .4), 1.4, 13, 4, e=900)]; G = [german(0, ("flat", "flat")), german(2, ("flat", "flat"))]
     def fr(f, t):
-        u = u_(); y = 5.4 - 1.0 * u; K[0].key(f, T(-.35, y, 0) @ R(0, 0, .10), 1.0 * u, go(-.45, .35), -.06, hitat(1) if NOW["j"] else hitat(0), .05 * NOW["J"], dusty=.8, now=.8 + t); K[1].key(f, T(1.5, y + 5.6, 0), 1.0 * u, .1, -.05, 99, .04 * NOW["J"])
-        X_[0].key(f, at_(0)); X_[1].key(f, at_(1))
+        u = u_(); y = 5.6 - .62 * u; K[0].key(f, T(-.35, y, 0) @ R(0, 0, .10), 1.0 * u, go(-.45, .35, .35, -.30), -.06, hitat((0, 1, 1, 3)[NOW["j"]]), .05 * NOW["J"], dusty=.8, now=.8 + t); K[1].key(f, T(1.5, y + 5.6, 0), 1.0 * u, .1, -.05, hitat(2) if NOW["j"] >= 2 else 99, .04 * NOW["J"])
+        X_[0].key(f, at_(0 if NOW["j"] < 2 else 2)); X_[1].key(f, at_(1 if NOW["j"] < 3 else 3))
         for i, g in enumerate(G):
             runner(g, f, T0 + env(t), ((-1.75, 1.75)[i], 4.6 - 1.2 * u + .5 * i, 0), 0, 2.4, .8, .4 * i, **YELL)
         ride(c, f, (.4, -2.4, .75), (.1, -2.0, .85), (0, 3, 1.55), (0, 3, 1.70), 25, focus=(0, 2.5, 1.2), sh=1.6)
@@ -416,7 +416,7 @@ def fogged(d, T0):
             put(p, T(*p.location) @ R(0, .25 * u_() * 0 + .5, 0), f)
         for i, q in enumerate(F_):
             q.key(f, 1.5 + NOW["t"] * .55, ((-2, 2.4, 0)[i], (6.0, 7.5, 3.6)[i], (.6, .9, .1)[i]), reach=((3.6, -3.6, 4.5)[i], -.8, .8), size=(.9, 2.3 if i < 2 else 1.2), life=7, spread=(2.6, 1.6, .4), a=(.55, .55, .35)[i])
-        k = go(0, 1, 0, 1); s = go(0, 0, 1, .2); G[1].key(f, at=(.62, 2.6, 0), face=-.55, bend=(.10 * k, 0, 0), handR=("c", *mix_((-.30, -.20, 1.05), (-.16, -.40, 1.24), k)), handL=("c", *mix_((.32, -.12, 1.0), (.30, -.26, 1.14), k)), poleR=(-1, .3, -.5), poleL=(1, .3, -.5), headr=(.06 * NOW["J"], 0, go(.2, .5, .4, .2)), **RAGE_); G[0].key(f, at=(-.58, 2.7, 0), face=.40, handR=("c", *mix_((-.28, -.1, .95), (-.44, -.18, 1.22), s)), handL=("c", *mix_((.28, -.1, .95), (.44, -.18, 1.22), s)), poleR=(-1, .5, -.3), poleL=(1, .5, -.3), shrug=.6 * s, headr=(go(-.15, 0, 0, .1), .14 * s, go(-.4, .1, .2, .1)), **mix(dict(worry=.5, brow=(.3, .3), squint=.3, press=.3), dict(worry=.7, brow=(.8, .8), frown=.4), s))
+        k = go(0, 1, 0, 1); s = go(0, 1); G[1].key(f, at=(.62, 2.6, 0), face=-.55, bend=(.10 * k, 0, 0), handR=("c", *mix_((-.30, -.20, 1.05), (-.16, -.40, 1.24), k)), handL=("c", *mix_((.32, -.12, 1.0), (.30, -.26, 1.14), k)), poleR=(-1, .3, -.5), poleL=(1, .3, -.5), headr=(.06 * NOW["J"], 0, go(.2, .5, .4, .2)), **RAGE_); G[0].key(f, at=(-.58, 2.7, 0), face=.40, handR=("c", *mix_((-.28, -.1, .95), (-.44, -.18, 1.22), s)), handL=("c", *mix_((.28, -.1, .95), (.44, -.18, 1.22), s)), poleR=(-1, .5, -.3), poleL=(1, .5, -.3), shrug=.6 * s, headr=(go(-.15, 0, 0, .1), .14 * s, go(-.4, .1, .2, .1)), **mix(dict(worry=.5, brow=(.3, .3), squint=.3, press=.3), dict(worry=.7, brow=(.8, .8), frown=.4), s))
         ride(c, f, (.2, -1.7, 1.2), (0, -1.3, 1.35), (0, 4, 1.45), (0, 4, 1.50), 27, focus=(0, 2.8, 1.5), sh=.6)
     return fr
 
@@ -429,13 +429,13 @@ def train(d, T0):
         cube((1.35 + s * .75, 10, .06), (.09, 50, .12), STEEL(), .01)
     H, O_ = dictator(("fist", "relax")), officer(0, ("relax", "relax")); light("AREA", (-2.4, -1.6, 3.2), (-1.2, 3, 1.2), 420, "#ffd8a0", 1.2); light("AREA", (3, 6, 4), (-1, 3, 1.4), 700, "#ffb060", 1.6); light("AREA", (-4, 7, 3.6), (-1, 3, 1.4), 620, "#6aa8ff", 1.6); light("AREA", (1.4, -2.4, 2.2), (1.4, 3, 1.8), 260, "#ffe0b0", 1.0)
     def fr(f, t):
-        u = u_(); put(e, T(1.35, 7.4 - .35 * go(0, 0, 1, 2), 0), f)
+        u = u_(); put(e, T(1.35, 7.4 - .35 * go(0, 1), 0), f)
         for w, r in W_:
-            put(w, T(*w.location) @ R(.35 * go(0, 0, 1, 2) / r, 0, 0), f)
+            put(w, T(*w.location) @ R(.35 * go(0, 1) / r, 0, 0), f)
         for i, q in enumerate(C2):
-            put(q, T(1.35, 14.6 + 7.4 * i - .35 * go(0, 0, 1, 2), 0), f)
-        st[0].key(f, hitat(0) + .2, (1.35, 4.3, 3.6), reach=(-.8, -.6, 2.4), size=(.4, 1.3), life=2.6, span=.5, spread=(.2, .2, .1), a=.55); st[1].key(f, hitat(2), (.6, 4.0, .4), reach=(-2.4, -1.6, .5), size=(.3, 1.0), life=1.7, span=.15, spread=(.2, .4, .1), a=.45); st[2].key(f, 1 + NOW["t"] * .6, (0, 10, 1.0), reach=(4, 1, 1), size=(1, 2.2), life=6, spread=(3, 2, .5), a=.35)
-        H.key(f, at=(-.98, 3.0 + .42 * u, .56), face=PI - .1, **stride(1.4), headr=(.05, 0, go(0, .0, .8, 0)), **RAGE_ if False else dict(COLD)); O_.key(f, at=(-1.75, 3.6 + .42 * u, .56), face=PI - .05, **stride(1.4, .3), headr=(0, 0, go(0, -.6, 0, -.3)), **COLD)
+            put(q, T(1.35, 14.6 + 7.4 * i - .35 * go(0, 1), 0), f)
+        st[0].key(f, hitat(0) + .2, (1.35, 4.3, 3.6), reach=(-.8, -.6, 2.4), size=(.4, 1.3), life=2.6, span=.5, spread=(.2, .2, .1), a=.55); st[1].key(f, hitat(1), (.6, 4.0, .4), reach=(-2.4, -1.6, .5), size=(.3, 1.0), life=1.7, span=.15, spread=(.2, .4, .1), a=.45); st[2].key(f, 1 + NOW["t"] * .6, (0, 10, 1.0), reach=(4, 1, 1), size=(1, 2.2), life=6, spread=(3, 2, .5), a=.35)
+        H.key(f, at=(-.98, 3.0 + .42 * u, .56), face=PI - .1, **stride(1.4), headr=(.05, 0, go(0, .7)), **RAGE_ if False else dict(COLD)); O_.key(f, at=(-1.75, 3.6 + .42 * u, .56), face=PI - .05, **stride(1.4, .3), headr=(0, 0, go(0, -.6, 0, -.3)), **COLD)
         ride(c, f, (-.35, -1.6, 1.55), (-.15, -1.1, 1.65), (0, 4, 1.85), (.0, 4, 1.92), 25, focus=(-.7, 3.4, 1.8), sh=.8)
     return fr
 
@@ -552,7 +552,7 @@ def stare(d, T0):
         for i, o in enumerate(O_):
             x, y = ((-.50, 1.10), (.50, 1.12))[i]; o.key(f, at=(x, y, 0), face=(.35, -.35, 0)[i], bend=(go(.06, .16, .22, .26), 0, 0), headr=(.16, (.05, -.05, 0)[i], 0), look=(go(-.2, .2, -.2, .0), -.45), **lk)
         h = O_[1].head.e.matrix_world if False else None; a = max(0, hitat(1)); hd = O_[1].headM @ Vector((-.085, -.075, .055 - min(.11, .055 * a * 1.6))); sw.location = hd; sw.keyframe_insert("location", frame=f)
-        P.key(f, at=(0, 1.72, 0), face=0, handR=("c", .06, -.24, 1.16), handL=("c", -.06, -.26, 1.10), headr=(go(.08, .04, 0, -.03), go(0, 0, .06, .08), 0), **mix(dict(CALM), dict(CALM, smile=.4, brow=(.3, -.05)), go(0, 0, 1, 1)))
+        P.key(f, at=(0, 1.72, 0), face=0, handR=("c", .06, -.24, 1.16), handL=("c", -.06, -.26, 1.10), headr=(go(.08, .04, 0, -.03), go(0, 0, .06, .08), 0), **mix(dict(CALM), dict(CALM, smile=.4, brow=(.3, -.05)), go(0, 1)))
         ride(c, f, (.0, -1.5, 1.46), (.02, -1.05, 1.52), (0, .9, 1.46), (0, .9, 1.48), 30, focus=(0, 1.1, 1.5), sh=.45)
     return fr
 
