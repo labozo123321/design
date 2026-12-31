@@ -59,7 +59,7 @@ def hide(d, T0):
         cube((x, y, z), (s, s * .9, s), wd, .02, (0, 0, .1 * x)); cube((x, y - s * .455, z), (s * .9, .02, s * .14), wood("#5a3a1e", .6, 5), .004, (0, 0, .1 * x))
     lights("#3f6ab0", 40, "#5a8aff", 150, "#ff8a4a", 110, "#141c36", .8, .8, 1.1); tl = light("AREA", (.25, -.35, .75), (0, .8, 1.2), 0, "#6ab0ff", .3); D_ = snow(2)
     def fr(f, t):
-        k = go(0, 1); at = (.02, .85, 0); D_.key(f, env(t) * .25); tl.data.energy = 60 * k + 3; tl.data.keyframe_insert("energy", frame=f)
+        k = go(0, 1); at = (.02, .85, 0); D_.key(f, env(t) * .25); tl.data.energy = 36 * k + 3; tl.data.keyframe_insert("energy", frame=f)
         M = T(.20, .42, .98) @ R(-.9 + .1 * k, 0, .25)
         P.key(f, at=at, face=.04, **KNEEL, **tool(TO, M @ T(0, -.08, 0) @ R(PI / 2, 0, 0) @ R(-PI / 2, 0, 0), f, "L"), handR=("c", -.26, -.24, 1.02), headr=(go(.22, -.02), go(.1, -.05), go(-.25, .05)), look=(go(-.5, .1), .1), **mix(dict(worry=.5, wide=.7, brow=(.4, .4)), dict(CALM, wide=.25, smile=.10), k))
         ride(c, f, (.15, -1.35, 1.10), (.05, -.95, 1.14), (.02, .8, 1.24), (.02, .8, 1.26), 32, focus=(0, .72, 1.2), sh=.7)

@@ -8,7 +8,7 @@ import groove
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 W, H = 1080, 1920
-DROP = ("bump", "car", "jump", "ride_", "tank", "dog", "riot", "edge", "truck", "pass_")  # the big hits open with a flash
+DROP = ("tanks_", "planes", "fall1", "fall2", "fast", "clocks", "shut", "talk", "boom", "walk_")  # the big hits open with a flash
 COL = dict(gold=(255, 203, 92), red=(255, 72, 78))
 
 
@@ -65,7 +65,7 @@ def grade(im, n, gain=1.0, white=0.0):
     return Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype("uint8"))
 
 
-LIFT = {s: 1.10 for s in ("mem", "jump", "ride_", "tank", "wake", "dog", "riot", "chase")} | {s: 1.05 for s in ("stroll", "bump", "crowd", "truck", "race", "late", "screen", "down")}
+LIFT = {s: 1.12 for s in ("him", "cars", "ticking", "clocks", "stare", "ask")} | {s: 1.06 for s in ("dig", "hide", "fence", "train")}
 
 
 def frame(d, shot, i, cap):
