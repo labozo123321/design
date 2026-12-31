@@ -390,12 +390,12 @@ def ruin(d, T0):
 
 def gone(d, T0):
     """they lift the beam. there is nobody under it"""
-    c = camera(4); ruins(); O_ = [officer(0, ("hold", "hold")), officer(1, ("hold", "hold")), german(1, ("flat", "relax"))]; bm = cube((0, 0, 0), (2.3, .24, .30), wood("#6a4020", .6, 5), .02); hd = light("SPOT", (0, -.6, 2.6), (0, 2.3, .4), 500, "#ffe8c0", .1, angle=.5, blend=.5); D_ = snow(3, 70, ((-2.4, -.5, .2), (2.4, 5, 4.6)), ("#e8dcc4", "#b8a488"), .014); hat = None
+    c = camera(4); ruins(); O_ = [officer(0, ("hold", "hold")), officer(1, ("hold", "hold")), german(1, ("fist", "relax"))]; bm = cube((0, 0, 0), (2.3, .24, .30), wood("#6a4020", .6, 5), .02); hd = light("SPOT", (0, -.6, 2.6), (0, 2.3, .4), 500, "#ffe8c0", .1, angle=.5, blend=.5); D_ = snow(3, 70, ((-2.4, -.5, .2), (2.4, 5, 4.6)), ("#e8dcc4", "#b8a488"), .014); hat = None
     def fr(f, t):
         D_.key(f, env(t) * .8); k = go(0, 1, 1, 1); z = .75 + .42 * k; M = T(0, 2.15, z); put(bm, M @ R(0, .03 * (1 if NOW["k"] % 2 else -1), 0), f)
         for i in (0, 1):
             sd = (-1, 1)[i]; O_[i].key(f, at=(sd * .92, 2.55, .2), face=-sd * .30, hip=(0, 0, -.22 * (1 - k)), bend=(.42 - .30 * k, 0, 0), handR=M @ Vector((sd * .92 - .20, .06, -.10)), handL=M @ Vector((sd * .92 + .20, .06, -.10)), poleR=(-1, .5, -.4), poleL=(1, .5, -.4), headr=(go(.1, .25, .20, -.02 if i == 0 else .05), 0, go(0, 0, 0, -sd * .55 if i else 0)), look=(0, go(0, -.6, -.6, 0)), **(mix(dict(TIGHT_), dict(wide=1.0, brow=(.9, .9), open=.35, worry=.7), go(0, 0, 1, 1))))
-        O_[2].key(f, at=(.15, 3.5, .55), face=0, handR=("c", *go((-.3, -.1, .9), (-.3, -.1, .9), (-.17, -.10, 1.62), (-.17, -.10, 1.62))), poleR=(-1, .3, -.2), headr=(go(.2, .3, .1, 0), 0, go(0, .3, -.3, 0)), **mix(dict(COLD), dict(FEAR_, open=.2), go(0, 0, 1, 1)))
+        O_[2].key(f, at=(.15, 3.5, .55), face=0, handR=("c", *go((-.3, -.1, .9), (-.3, -.1, .9), (-.03, -.24, 1.36), (-.03, -.24, 1.36))), poleR=(-1, .1, -1.2), headr=(go(.2, .3, .1, 0), 0, go(0, .3, -.3, 0)), **mix(dict(COLD), dict(FEAR_, open=.2), go(0, 0, 1, 1)))
         ride(c, f, (.30, -1.35, 1.55), (0, -.95, 1.52), (0, 2.4, 1.28), (0, 2.4, 1.34), 27, focus=(0, 2.3, 1.4), sh=1.0)
     return fr
 
