@@ -45,7 +45,7 @@ def card(tx, c, q=2):
 YY, XX = np.mgrid[0:H, 0:W].astype(np.float32); SHADE = (1 - np.clip((((XX / W - .5) / .74) ** 2 + ((YY / H - .5) / .80) ** 2), 0, 1.4) ** 1.7 * .26)[..., None]
 R0 = {k: v["start"] for k, v in SH.items()}
 #        frame, white amount: the press of a button, the waterfall, home
-WHITE = [(0, 0), (R0["leap"] + 215, 0), (R0["leap"] + 216, .30), (R0["leap"] + 222, 0), (R0["fly"] + 274, 0), (R0["fly"] + 284, .55), (R0["fly"] + 287, .95), (R0["sit"], .95), (R0["sit"] + 4, .75), (R0["sit"] + 22, 0), (R0["door"] + 172, 0), (TOTAL - 8, 1.0), (TOTAL, 1.0)]
+WHITE = [(0, 0), (R0["leap"] + 215, 0), (R0["leap"] + 216, .30), (R0["leap"] + 222, 0), (R0["fly"] + 274, 0), (R0["fly"] + 284, .55), (R0["fly"] + 287, .95), (R0["sit"], .95), (R0["sit"] + 4, .75), (R0["sit"] + 22, 0), (R0["door"] + 181, 0), (TOTAL - 8, 1.0), (TOTAL, 1.0)]
 
 
 def grade(im, n, white, old):
