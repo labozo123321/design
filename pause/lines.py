@@ -1,0 +1,30 @@
+"""Two Minutes. Who says what, and how it is played. (id, who, text, note to the actor)"""
+CAST = {
+    "mum": "An English woman in her thirties, a mother calling from the next room. Warm, soft, smiling, real. Naturalistic film acting, never theatrical.",
+    "kid": "An eight year old English boy. High, bright, clear real child's voice, excited and out of breath. Like a real child in a film, not a cartoon.",
+    "you": "An English man in his late twenties. Quiet, warm, slightly husky, ordinary voice, close to the microphone, a little tired. Naturalistic film acting.",
+    "ace": "A man in his late thirties with a deep, warm, slightly gravelly baritone voice and a light Scottish accent. An old adventurer, big-hearted and funny, a grin in his voice. Naturalistic film acting, like the best friend in an adventure film. Always a low male voice, also when he shouts.",
+}
+LINES = [
+    ("m1", "mum", "Dinner's ready!", "Calling up the stairs, cheerful, loud, ordinary evening."),
+    ("k1", "kid", "Two minutes, Mum!", "Shouting over his shoulder, busy with his game, laughing, happy."),
+    ("m2", "mum", "It's getting cold, sweetheart. Come and sit with me.", "Calling gently, loving, a smile, no hurry at all. The second sentence is softer and closer, very tender."),
+    ("a1", "ace", "Two minutes?! You said two minutes!", "Shouting in total outrage while falling through the air. Very funny, furious, voice cracking on the second minutes."),
+    ("y1", "you", "I can explain!", "Shouting, panicking, guilty, running."),
+    ("a2", "ace", "Explain later! Run!", "Shouting, urgent, thrilled, out of breath."),
+    ("a3", "ace", "What happened to your hands?", "Shouting while sprinting, baffled, out of breath, glancing down. Comic."),
+    ("y2", "you", "I grew up!", "Shouting while running, apologetic, out of breath."),
+    ("a4", "ace", "Well, that was rude!", "Shouting back, offended, dry, very funny, out of breath."),
+    ("a5", "ace", "Nineteen years! In the middle of a jump!", "Shouting over strong wind while flying, exasperated, comic, half laughing."),
+    ("y3", "you", "Is that a bird's nest?", "Calling over wind, confused, trying not to laugh."),
+    ("a6", "ace", "Her name is Susan.", "Completely serious, dignified, deadpan."),
+    ("y4", "you", "Use both hands!", "Shouting, scared, urgent."),
+    ("a7", "ace", "Can't! This one's busy!", "Shouting over wind, strained, cheerful."),
+    ("a8", "ace", "So. How was dinner?", "Quiet now, sitting down after a long run. Gentle, teasing, catching his breath, kind."),
+    ("y5", "you", "I don't remember.", "Very quiet. A small breath of a laugh that dies. It hurts."),
+    ("y6", "you", "I thought there'd be loads more of them.", "Almost a whisper. Slow, honest, his throat tight, close to tears."),
+    ("a9", "ace", "She was still talking, you know. When you paused it.", "Soft, careful, tender, slow. Telling a friend something important."),
+    ("y7", "you", "What?", "Barely a breath, stunned."),
+    ("a10", "ace", "So I held on to it. For you.", "Very soft and warm, almost a whisper, a small shy smile."),
+    ("y8", "you", "Coming, Mum.", "Whispered, his voice breaking, crying and smiling at the same time."),
+]
