@@ -202,13 +202,13 @@ def mother():
     P = Ace_(S, dict(top="#777", mat=linen("#3f8f86"), pants="#4a3a44", shoe="#3a2418", loose=.96, hem=.55), F.mane(n=760, L=.105, wild=.03), "#4a2814", s=.95, hs=1.13, hands=("relax", "relax"), pockets=False); neckcloth(P, "#f4d98a"); return P
 
 
-def ledge():
-    """the edge of everything, and a pool behind it"""
+def ledge(gap=0.0):
+    """the edge of everything, and a pool behind it. gap: how much of the lip has crumbled away under his knees"""
     m, m2 = stone(ST, 1.6, moss=MOSS), stone(ST2, 1.6, moss=MOSS); r = np.random.default_rng(3)
-    for k in range(11): cube((-4.6 + k * .92 + .1, -.42 + r.uniform(-.02, .02), -.16), (.88, .98, .34), (m, m2)[k % 2], .05, (r.uniform(-.01, .01), 0, 0))
+    for k in range(11): g = gap * (k == 4); cube((-4.6 + k * .92 + .1, -.42 + r.uniform(-.02, .02) - g / 2, -.16), (.88, .98 - g, .34), (m, m2)[k % 2], .05, (r.uniform(-.01, .01), 0, 0))
     for k in range(9): cube((-5 + k * 1.25, -1.5, -.20), (1.2, 1.15, .34), (m2, m)[k % 2], .05)
     for j in range(4):
-        for k in range(7): cube((-4.4 + k * 1.5 + .7 * (j % 2), -.50 + .05 * (j % 2), -.60 - .55 * j), (1.46, 1.0, .53), (m, m2)[(j + k) % 2], .07)
+        for k in range(7): g = gap * (k == 2 or (k == 3 and j % 2 == 0)); cube((-4.4 + k * 1.5 + .7 * (j % 2), -.50 + .05 * (j % 2) - g / 2, -.60 - .55 * j), (1.46, 1.0 - g, .53), (m, m2)[(j + k) % 2], .07)
     for k in range(26):
         x = r.uniform(-4, 4); x = x if abs(x + .4) > 1.1 else x + 2.4; o = dup(base_("tuft", tuft), (x, -.05 - r.uniform(0, .5), 0.0), (0, 0, r.uniform(0, 6)), r.uniform(.7, 1.5))
 
@@ -230,7 +230,7 @@ def evening(c):
 
 def sit(d, T0):
     """how was dinner"""
-    MV0[0] = .20; c = camera(7); A_, W_, SP, PA = evening(c); ledge(); P = ace(("relax", "fist")); P.other("L", "offer"); TL = Tail(L=.55); ad = Me(False, ("relax", "offer")); MT = Motes(34, ((-3, .5, -.5), (3, 7, 3)), "#ffd9a0", (.006, .013), 4, 3, (.05, 0, .08)); WP = Puffs(16, "#fff6f0", 9)
+    MV0[0] = .20; c = camera(7); A_, W_, SP, PA = evening(c); ledge(.27); P = ace(("relax", "fist")); P.other("L", "offer"); TL = Tail(L=.55); ad = Me(False, ("relax", "offer")); MT = Motes(34, ((-3, .5, -.5), (3, 7, 3)), "#ffd9a0", (.006, .013), 4, 3, (.05, 0, .08)); WP = Puffs(16, "#fff6f0", 9)
     hl = light("POINT", (0, 0, 0), (0, 0, 0), 0, "#ffc860", .04); orb = ell_(1.0, glow("#ffbe4a", 3.2)); orb.visible_shadow = False; lf = light("AREA", (-.1, .9, 1.3), (-.9, -.3, .9), 62, "#ffd9ac", 1.1); lk_ = light("AREA", (1.8, -1.6, 1.7), (-.6, -.2, .7), 26, "#a9b4ff", 1.2)
     r = np.random.default_rng(6); sb = ell_(1.0, glow("#ffb640", 3.6)); sb.visible_shadow = False; NV = 64; V_ = [(sb if i == 0 else dup(sb), r.uniform(0, 1), r.normal(0, 1, 3), r.uniform(0, 6.28), r.uniform(.7, 1.3)) for i in range(NV)]
     tO = when("sit", "a10", 17.2) + 1.9; tM = when("sit", "m2b", tO + .7); gl, gk = pane(); JB = bundle(jamb(), "jamb"); BK = bank(); dl = light("AREA", (DOOR.x, DOOR.y - .2, 1.1), (DOOR.x, 0, .6), 0, "#ffc070", 1.2, 2.0)
