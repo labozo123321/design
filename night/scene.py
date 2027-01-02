@@ -33,8 +33,8 @@ C = lambda x, y, z: ("c", x, y, z)
 REST = (C(-.27, -.06, .92), C(.27, -.06, .92))
 HAND = dict(
     rest=REST, chop=(C(-.15, -.43, 1.30), C(.27, -.10, .98)), chopL=(C(-.27, -.10, .98), C(.15, -.43, 1.30)), up=(C(-.17, -.38, 1.50), C(.27, -.10, .98)), upL=(C(-.27, -.10, .98), C(.17, -.38, 1.50)),
-    open=(C(-.40, -.30, 1.20), C(.40, -.30, 1.20)), low=(C(-.30, -.34, 1.06), C(.30, -.34, 1.06)), heart=(C(.03, -.20, 1.27), C(.30, -.16, 1.02)), point=(C(-.06, -.56, 1.40), C(.28, -.12, 1.00)), pointL=(C(-.28, -.12, 1.00), C(.06, -.56, 1.40)),
-    cross=(C(.08, -.36, 1.28), C(-.08, -.40, 1.18)), wide=(C(-.56, -.10, 1.46), C(.56, -.10, 1.46)), roof=(C(-.24, -.18, 1.84), C(.30, -.18, 1.06)), both=(C(-.26, -.16, 1.86), C(.26, -.16, 1.86)), O=(C(-.055, -.10, 1.965), C(.055, -.10, 1.965)), listen=(C(-.17, -.10, 1.60), C(.30, -.24, 1.08)), shrug=(C(-.36, -.30, 1.14), C(.36, -.30, 1.14)))
+    open=(C(-.40, -.30, 1.20), C(.40, -.30, 1.20)), low=(C(-.30, -.34, 1.06), C(.30, -.34, 1.06)), heart=(C(.03, -.265, 1.27), C(.30, -.16, 1.02)), point=(C(-.06, -.56, 1.40), C(.28, -.12, 1.00)), pointL=(C(-.28, -.12, 1.00), C(.06, -.56, 1.40)),
+    cross=(C(.08, -.36, 1.28), C(-.08, -.40, 1.18)), wide=(C(-.56, -.10, 1.46), C(.56, -.10, 1.46)), roof=(C(-.24, -.18, 1.84), C(.30, -.18, 1.06)), both=(C(-.26, -.16, 1.86), C(.26, -.16, 1.86)), O=(C(-.185, -.12, 1.915), C(.185, -.12, 1.915)), listen=(C(-.17, -.10, 1.60), C(.30, -.24, 1.08)), shrug=(C(-.36, -.30, 1.14), C(.36, -.30, 1.14)))
 #         beat, hands
 MOVES = [(0, "rest"), (1, "chop"), (2, "low"), (3, "up"), (4, "chop"), (5, "heart"), (6.5, "open"), (8, "point"), (9, "low"), (10, "wide"), (12, "chop"), (13, "up"), (14, "cross"), (15, "open"), (16.5, "point"), (18, "wide"), (19, "low"), (20, "roof"), (21, "chop"), (21.5, "chopL"), (22.5, "open"), (24, "pointL"), (25, "low"),
          (26, "both"), (27.5, "low"), (28, "roof"), (29, "chop"), (29.5, "chopL"), (30.5, "point"), (32, "heart"), (33.1, "low"), (33.6, "both"), (34.0, "low"), (35, "wide"), (36, "chop"), (37, "chopL"), (37.5, "chop"), (39.5, "point"), (40.5, "open"), (42, "both"), (43, "cross"), (44, "wide"), (45, "cross"), (46, "roof"), (47.5, "low"), (48, "open"), (49, "point"),
@@ -46,7 +46,7 @@ def hands(bt, M, lag=0.0, amp=0.0, flip=False):
     """from one to the next in a third of a beat, a little past it and back, never quite still"""
     b = bt - lag + .18; i = max(0, bisect.bisect_right([m[0] for m in M], b) - 1); a, c = HAND[M[max(0, i - 1)][1]], HAND[M[i][1]]; u = (b - M[i][0]) * BEAT; gap_ = (M[i][0] - M[i - 1][0]) if i else 1; k = sm(u / (.13 if gap_ < .9 else .19)); over = .10 * math.exp(-u / .12) * math.sin(min(PI, u * 17)) if u > 0 else 0; o = []
     for s in (0, 1):
-        p, q = A(a[s][1:]), A(c[s][1:]); v = p + (q - p) * (k + over * (k > .9)); v = v + A((.008 * math.sin(bt * 1.7 + s * 2), -.012 * math.sin(bt * PI), .016 * math.cos(bt * 2 * PI) + .05 * amp)); arc = math.sin(PI * k) * .05 * min(1, np.linalg.norm(q - p) * 3); v[1] -= arc; o.append(v)
+        p, q = A(a[s][1:]), A(c[s][1:]); v = p + (q - p) * (k + over * (k > .9)); v = v + A((.008 * math.sin(bt * 1.7 + s * 2), -.012 * math.sin(bt * PI), .016 * math.cos(bt * 2 * PI) + .05 * amp)); arc = math.sin(PI * k) * (.15 if abs(p[0]) < .12 or abs(q[0]) < .12 else .06) * min(1, np.linalg.norm(q - p) * 3); v[1] -= arc; o.append(v)
     if flip: o = [o[1] * A((-1, 1, 1)), o[0] * A((-1, 1, 1))]
     return dict(handR=C(*o[0]), handL=C(*o[1]), poleR=(-.7, .7, -.35), poleL=(.7, .7, -.35))
 
@@ -71,7 +71,9 @@ def night(d, T0):
     c = camera(4.2); world("#2a3070", .55)
     E = link(bpy.data.objects.new("street", None)); W_ = [Lamp("win%d" % i, srgb(h), 0.0) for i, h in enumerate(("#ffd9a0", "#ffc46a", "#ffb0d8", "#9fd0ff", "#ff6ab8", "#ffcf5a"))]; NE = [Lamp("neon%d" % i, srgb(h), 0.0, True) for i, h in enumerate(("#ff2f86", "#22d3ff", "#ffae1a", "#9a5cff", "#35ff9a"))]
     street(E, W_, NE, -46, 30)
-    H = me(("relax", "relax")); H.beat = .6; PAL = [friend(i) for i in range(4)]
+    was = set(bpy.data.objects); H = me(("relax", "relax")); H.beat = .6
+    for o in set(bpy.data.objects) - was: o["hero"] = 1
+    PAL = [friend(i) for i in range(4)]
     for q in PAL: q.beat = .7
     SPOT = [(-1.18, 1.75), (1.20, 1.60), (1.98, 3.05), (-1.95, 3.15)]
     cars = [Car("#141a3a", lamps=.02), Car("#4a0f1c", lamps=.02)]; hl = Lamp("head", srgb("#fff2d0"), 0.0); ug = [Lamp("under%d" % i, srgb(h), 0.0) for i, h in enumerate(("#22d3ff", "#ff2f86"))]; beams = []
@@ -113,20 +115,20 @@ def night(d, T0):
         for q in beams: pow_(q, f, 260 * hb)
         # ---- light
         h = .80 + .20 * beat; pow_(key, f, (165 - 60 * hush) * (1 - dark)); pow_(fill, f, 62 * (1 - .8 * hush) * (1 - dark), tuple(.35 * col + .65 * A((.55, .62, 1.0))))
-        g = (230, 300, 360, 430, 500, 500)[k] * (.55 + .75 * (beat if bt < DRU else max(kick, .6 * low))) * (1 - .9 * hush) * (1 - dark); pow_(rimL, f, g, tuple(hot)); pow_(rimR, f, g, tuple(.8 * A(srgb("#ff3d9a")) + .2 if full else hot)); pow_(halo, f, (.1 if bt < MEL else 1) * g * 3.2, tuple(hot)); pow_(wash, f, (330 + 170 * kick) * full * (1 - dark), tuple(.35 * col + .65))
-        pow_(topl, f, (1500, 2600, 3400, 4200, 5200, 5200)[k] * (.72 + .5 * (beat if bt < DRU else max(kick, .7 * low))) * (1 - .93 * hush) * (1 - dark), tuple(.62 * col + .38)); skyl.key(f, (.35, .55, .75, .95, 1.15, 1.15)[k] * (.8 + .35 * (beat if bt < DRU else kick)) * (1 - .8 * hush) * (1 - dark), tuple(.8 * col + .05))
+        g = (230, 300, 360, 430, 500, 500)[k] * (.55 + .75 * (beat if bt < DRU else max(kick, .6 * low))) * (1 - .9 * hush) * (1 - dark); pow_(rimL, f, g, tuple(hot)); pow_(rimR, f, g, tuple(.8 * A(srgb("#ff3d9a")) + .2 if full else hot)); pow_(halo, f, (.1 if bt < MEL else 1) * g * 3.2, tuple(hot)); pow_(wash, f, (230 + 170 * kick) * full * (1 - dark), tuple(.35 * col + .65))
+        pow_(topl, f, (1500, 2600, 3300, 3900, 3500, 3500)[k] * (.72 + .5 * (beat if bt < DRU else max(kick, .7 * low))) * (1 - .93 * hush) * (1 - dark), tuple(.62 * col + .38)); skyl.key(f, (.35, .55, .75, .90, .74, .74)[k] * (.8 + .35 * (beat if bt < DRU else kick)) * (1 - .8 * hush) * (1 - dark), tuple(.92 * col + .01))
         # ---- him
         air = 0; cr = 0; z = bt - 33.0
-        if 0 < z < 1: cr = math.sin(PI * min(1, z / .48)) if z < .48 else 0; air = .46 * math.sin(PI * max(0, (z - .42) / .58))
+        if 0 < z < 1: cr = math.sin(PI * min(1, z / .48)) if z < .48 else 0; air = .40 * math.sin(PI * max(0, (z - .42) / .58))
         if bt >= DROP: cr = math.exp(-(bt - DROP) / .55)
-        p = legs(bt, hard=(.55, .75, 1.0, 1.15, 1.3, 1.3)[k] * (1 - .9 * hush)); p["hip"] = (p["hip"][0], p["hip"][1], p["hip"][2] - .19 * cr); p["bend"] = (p["bend"][0] + .24 * cr - .10 * (air > .05), p["bend"][1], p["bend"][2])
+        p = legs(bt, hard=(.55, .75, 1.0, 1.15, 1.3, 1.3)[k] * (1 - .9 * hush)); p["hip"] = (p["hip"][0], p["hip"][1], p["hip"][2] - .19 * cr); p["bend"] = (p["bend"][0] + .10 * cr - .10 * (air > .05), p["bend"][1], p["bend"][2])
         if air > .02:
             w = sm(air / .18); p["footR"] = tuple(x + (y - x) * w for x, y in zip(p["footR"], (-.17, .20, .26))); p["footL"] = tuple(x + (y - x) * w for x, y in zip(p["footL"], (.17, .05, .22))); p["fpR"] = .6 * w; p["fpL"] = .5 * w
         fa = blend_face(FACE, bt); fa = talk(fa, "night", "me", f / 30)
         i = bisect.bisect_right([m[0] for m in MOVES], bt + .18) - 1; cam_h = K(bt, (0, 1.42), (MEL, 1.38), (DRU, 1.25), (BAS, 1.12), (HUSH, 1.12), (HUSH + .9, 1.42), (DROP - .3, 1.3), (DROP + .25, .62), (42, .70), (50, 1.10), (58, .85), (BEATS, .60))
         sw = K(bt, (0, 0), (MEL, -.10), (DRU, .12), (BAS, -.16), (HUSH, 0), (DROP, 0), (42, .42), (50, -.42), (58, .30), (LAST, 0), (BEATS, 0))
         nod = .11 * beat * (1 - hush); tl = .10 * math.sin(bt * PI / 2 + .4); cx = sw; H.swap("R", MOVES[i][1] in ("chop", "roof", "cross", "heart"), f); H.swap("L", MOVES[i][1] in ("chopL", "cross"), f)
-        H.key(f, at=(0, 0, air), face=.10 * math.sin(bt * PI / 4), headr=(nod - .05, tl, .10 * math.sin(bt * PI / 4 + 1)), aim=(cx, -3.2, cam_h * .5 + .78), aimw=.72, gaze=(cx, -3.2, max(1.1, cam_h)), **p, **hands(bt, MOVES, amp=vo), **fa)
+        H.key(f, at=(0, 0, air), face=.10 * math.sin(bt * PI / 4), headr=((nod - .05) * (1 - cr) + .05 * cr, tl, .10 * math.sin(bt * PI / 4 + 1)), aim=(cx, -3.2, cam_h * .5 + .78), aimw=.72 * (1 - .75 * cr), gaze=(cx, -3.2, max(1.1, cam_h)), **p, **hands(bt, MOVES, amp=vo), **fa)
         # ---- the others: there when the lights come back
         for j, q in enumerate(PAL):
             vis = bt >= HUSH + .6
@@ -138,8 +140,8 @@ def night(d, T0):
         for o, (th, v, up) in zip(drop_, dv):
             zz = .03 + up * a - 4.9 * a * a; ok = 0 <= a < .8 and zz > 0; o.location = (math.cos(th) * (.18 + v * a), math.sin(th) * (.18 + v * a), zz) if ok else (0, 40, -3); o.keyframe_insert("location", frame=f)
         # ---- camera: he fills the picture, then there is more and more round him
-        sc = K(bt, (0, 930), (MEL - .3, 900), (MEL + .5, 760), (DRU - .3, 735), (DRU + .5, 640), (BAS - .3, 620), (BAS + .5, 560), (HUSH, 560), (DROP - .2, 720), (DROP + .25, 470), (42, 490), (50, 500), (58, 480), (LAST, 480), (BEATS, 470)); sc *= 1 + (.016 * kick + .012 * beat) * (1 - hush) * (bt >= DRU) + .006 * beat
-        head = 1.80 - .05; top = K(bt, (0, 815), (MEL, 815), (MEL + .6, 845), (DRU, 845), (DRU + .6, 875), (BAS, 875), (BAS + .6, 905), (HUSH, 905), (DROP - .2, 905), (DROP + .3, 950), (BEATS, 950)); D = KX / sc; sh = 26 * math.exp(-max(0, (bt - DROP) * BEAT) / .16) * (bt >= DROP); S = top - 960 + (head - cam_h) * sc + sh * math.sin(f * 2.4)
+        sc = K(bt, (0, 930), (MEL - .3, 900), (MEL + .5, 760), (DRU - .3, 735), (DRU + .5, 640), (BAS - .3, 620), (BAS + .5, 560), (HUSH, 560), (DROP - .2, 600), (DROP + .25, 470), (41.6, 490), (42.3, 540), (49.6, 560), (50.4, 680), (54, 660), (55.4, 500), (58, 480), (LAST, 480), (BEATS, 470)); sc *= 1 + (.016 * kick + .012 * beat) * (1 - hush) * (bt >= DRU) + .006 * beat
+        head = 1.80 - .05; top = K(bt, (0, 815), (MEL, 815), (MEL + .6, 845), (DRU, 845), (DRU + .6, 875), (BAS, 875), (BAS + .6, 905), (HUSH, 905), (HUSH + .9, 985), (DROP - .2, 985), (DROP + .3, 950), (BEATS, 950)); D = KX / sc; sh = 26 * math.exp(-max(0, (bt - DROP) * BEAT) / .16) * (bt >= DROP); S = top - 960 + (head - cam_h) * sc + sh * math.sin(f * 2.4)
         c.location = (cx, -D, cam_h); c.rotation_mode = "QUATERNION"; yaw = math.atan2(cx, D); c.rotation_quaternion = Euler((PI / 2, .012 * math.sin(bt * PI / 4) * (bt >= DRU), yaw)).to_quaternion(); c.data.lens = LENS; c.data.shift_y = S / 1920; c.data.dof.focus_distance = D
         for q, pth in ((c, "location"), (c, "rotation_quaternion"), (c.data, "lens"), (c.data, "shift_y"), (c.data.dof, "focus_distance")): q.keyframe_insert(pth, frame=f)
         # ---- the ring's light

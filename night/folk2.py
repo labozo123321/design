@@ -17,7 +17,7 @@ def locs(n=150, L=.235, r0=.0092, seed=12, part=-.012):
 def me(hands=("relax", "relax")):
     """mid twenties, slim face, long dreads, a little goatee, two gold chains, white hoodie, very clean shoes"""
     S = F.spec(name="nite5", skin="#8f5838", w=.98, long=1.0, jaw=.96, chin=1.02, cheek=.98, nose=.90, nose_w=1.22, iris="#3a2214", brow="#0e0907", brow_w=1.15, bags=.0, stub=2.2, neck=.94, eye_r=.0232, ear=.95, lips=1.28)
-    P = Ace_(S, dict(top="#777", mat=linen("#e9e6e0", dirt=.04), pants="#20222c", shoe="#f4f4f0", sole="#ffffff", loose=1.14, fat=1.0), locs(), "#15100d", s=1.0, hs=1.17, hands=hands, pockets=False)
+    P = Ace_(S, dict(top="#777", mat=linen("#e9e6e0", dirt=.04), pants="#20222c", shoe="#f4f4f0", sole="#ffffff", loose=1.14, fat=1.0), locs(), "#0a0706", s=1.0, hs=1.17, hands=hands, pockets=False)
     tf = tf_of(P); sg = sig_of(P)
     def hood(p):  # thrown back, a roll of cloth round the neck
         a = np.arctan2(p[:, 0], -(p[:, 1] - .030)); z = 1.425 - .035 * np.cos(a); R0 = .104 + .020 * (1 - np.cos(a)) / 2; d = np.hypot(np.hypot(p[:, 0], (p[:, 1] - .030) / 1.05) - R0, (p[:, 2] - z) * .80) - (.024 + .014 * (1 - np.cos(a)) / 2)

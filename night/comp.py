@@ -91,13 +91,17 @@ def label(tx, c):
     return _L[tx]
 
 
-def frame(im, n):
+def frame(im, n, ma=None):
     bt = n / FB; k, u = part(bt); c = np.float32(tint(bt)); im = im.convert("RGB").resize((W, H), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.5, 60, 1)); a = np.asarray(im, np.float32) / 255
     s = cv2.resize(np.clip((a - .58) / .42, 0, 1) ** 1.3, (W // 4, H // 4), interpolation=cv2.INTER_AREA); g = .22 * cv2.GaussianBlur(s, (0, 0), 4) + .26 * cv2.GaussianBlur(s, (0, 0), 16) + .16 * cv2.GaussianBlur(s, (0, 0), 48); a = 1 - (1 - a) * (1 - np.clip(cv2.resize(g, (W, H), interpolation=cv2.INTER_CUBIC), 0, 1))
     a = a * SHADE; lum = a.mean(-1, keepdims=True); a = np.clip(lum + (a - lum) * 1.14, 0, 1); a = a * .80 + .20 * (a * a * (3 - 2 * a))
     dark = np.clip((bt - LAST - .7) / 1.0, 0, 1); a *= 1 - .85 * dark
     G = light_layer(bt); F = np.zeros((H // 4, W // 4, 3), np.float32); F[:RH // 4] = cv2.resize(np.minimum(G, 1.6), (W // 4, RH // 4), interpolation=cv2.INTER_AREA)
-    pul = 1 + .45 * math.exp(-(bt % 1) / .4); gl = (1.0 * cv2.GaussianBlur(F, (0, 0), 3) + 1.1 * cv2.GaussianBlur(F, (0, 0), 10) + 1.7 * cv2.GaussianBlur(F, (0, 0), 34)) * pul; gl = cv2.resize(gl, (W, H), interpolation=cv2.INTER_CUBIC); a = 1 - (1 - a) * np.exp(-np.maximum(gl, 0) * .95)
+    pul = 1 + .45 * math.exp(-(bt % 1) / .4); gl = (1.0 * cv2.GaussianBlur(F, (0, 0), 3) + 1.1 * cv2.GaussianBlur(F, (0, 0), 10) + 1.7 * cv2.GaussianBlur(F, (0, 0), 34)) * pul; gl = cv2.resize(gl, (W, H), interpolation=cv2.INTER_CUBIC); gl = np.maximum(gl, 0) * .95
+    if ma is not None: gl = gl * (1 - .72 * (np.asarray(ma.getchannel("A").resize((W, H), Image.BILINEAR), np.float32) / 255)[..., None])
+    a = 1 - (1 - a) * np.exp(-gl)
+    if ma is not None:  # he stands in front of it: the light only spills round his edges
+        q = np.asarray(ma.getchannel("A").resize((W, H), Image.LANCZOS), np.float32)[:RH, :, None] / 255; G = G * (1 - q)
     al = np.clip(G.max(-1), 0, 1)[..., None]; a[:RH] = np.maximum(a[:RH], a[:RH] * (1 - al) + np.clip(G, 0, 1) * 1.0)
     # the name of the layer: it lands on its beat
     tx, hx = PARTS[k][1], PARTS[k][2]; m = label(tx, hx); e = u * BEAT; z = 1 + .55 * math.exp(-e / .055) + .030 * math.exp(-(bt % 1) / .25); op = min(1, (e + .02) / .05) * (1 - np.clip((bt - LAST - .9) / .6, 0, 1))
@@ -111,12 +115,12 @@ def frame(im, n):
 
 
 if __name__ == "__main__":
-    p = argparse.ArgumentParser(); p.add_argument("frames"); p.add_argument("out"); p.add_argument("--part", default="0/1"); p.add_argument("--still", default=""); p.add_argument("--step", type=int, default=1); p = p.parse_args(); i, n = map(int, p.part.split("/"))
-    op_ = lambda f: Image.open(f"{p.frames}/{f // p.step * p.step:04d}.png")
+    p = argparse.ArgumentParser(); p.add_argument("frames"); p.add_argument("out"); p.add_argument("--part", default="0/1"); p.add_argument("--still", default=""); p.add_argument("--mask", default=""); p = p.parse_args(); i, n = map(int, p.part.split("/"))
+    op_ = lambda f: Image.open(f"{p.frames}/{f:04d}.png"); ms_ = lambda f: Image.open(f"{p.mask}/{f:04d}.png") if p.mask else None
     if p.still:
         os.makedirs(p.out, exist_ok=True)
-        for f in map(int, p.still.split(",")): frame(op_(f), f).save(f"{p.out}/{f:04d}.png")
+        for f in map(int, p.still.split(",")): frame(op_(f), f, ms_(f)).save(f"{p.out}/{f:04d}.png")
     else:
         x = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "15", "-threads", "2", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", p.out], stdin=subprocess.PIPE)
-        for f in range(TOTAL * i // n, TOTAL * (i + 1) // n): x.stdin.write(frame(op_(f), f).tobytes())
+        for f in range(TOTAL * i // n, TOTAL * (i + 1) // n): x.stdin.write(frame(op_(f), f, ms_(f)).tobytes())
         x.stdin.close(); assert x.wait() == 0
