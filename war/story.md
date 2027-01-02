@@ -1,24 +1,37 @@
-# The Answer (working title) - about 60 seconds
+# The Same Night - 51 seconds, cut to the 112 BPM track
 
 ## Idea
-Two stairwells, one night: 2 January 2027. A young person in Tehran and a young
-person in Tel Aviv both run down to shelter. They never meet. Each flash outside
-takes us one step back, then forward, through how it got here. Every side says it
-is answering the last strike.
+Two strangers, one in Tehran and one in Tel Aviv, go down two different stairwells on the same
+night. The film steps back to how it came to this, beat by beat, and ends with both of them typing
+the same message home. Almost every shot is a face. Only four show missiles, and never what they hit.
 
 Neutral: no side is the hero. No blood, no bodies, no real leader's face. Invented people.
 
-## Beats
-1. 0-6 s    Two phones light up in the dark. Two doors. Two people running down stairs.
-2. 6-14 s   7 Oct 2023. Hamas attacks Israel: about 1,200 killed, about 250 taken hostage.
-            Israel goes to war in Gaza. Tens of thousands are killed there. Hezbollah opens fire next day.
-3. 14-22 s  April 2024. Israel is blamed for a strike on Iran's consulate in Damascus. Iran answers
-            with about 300 drones and missiles, its first direct attack on Israel. October: about 180 more.
-4. 22-31 s  June 2025. Israel strikes Iran. Iran answers. The US bombs three nuclear sites. Twelve days, then quiet.
-5. 31-42 s  28 February 2026. The US and Israel strike. Supreme Leader Ali Khamenei is killed.
-            Iran hits back across the region. Hormuz shuts; fuel prices jump. April truce. June deal. July: fighting again.
-6. 42-52 s  Tonight. New strikes on Tehran and other cities. Iran fires at Israel.
-7. 52-60 s  Back in the stairwells. Both type the same message home: "I'm okay. Are you?" Hold. Cut.
+## Captions
+ 1. TWO STRANGERS. SAME NIGHT.
+ 2. ONE IN TEHRAN. ONE IN TEL AVIV.
+ 3. THEY NEVER MET. THEY NEVER CHOSE THIS.
+ 4. SO HOW DID IT COME TO THIS?
+ 5. 7 OCTOBER 2023. HAMAS ATTACKS ISRAEL.
+ 6. ABOUT 1,200 KILLED. 251 TAKEN HOSTAGE.
+ 7. ISRAEL GOES TO WAR IN GAZA.
+ 8. 75,000 KILLED THERE, GAZA'S HEALTH MINISTRY SAYS.
+ 9. HEZBOLLAH JOINS IN. FAMILIES RUN ON BOTH SIDES.
+10. APRIL 2024. ISRAEL IS BLAMED FOR A STRIKE ON IRAN'S CONSULATE.
+11. IRAN FIRES ABOUT 300 DRONES AND MISSILES BACK.
+12. BOTH SIDES SAY THEY'RE JUST ANSWERING.
+13. JUNE 2025. ISRAEL HITS IRAN. THEN AMERICA DOES TOO.
+14. AFTER 12 DAYS IT STOPS. PEOPLE SWEEP UP.
+15. FEBRUARY 2026. THE US AND ISRAEL STRIKE AGAIN.
+16. IRAN'S SUPREME LEADER IS KILLED.
+17. THOUSANDS DIE IN IRAN AND LEBANON. DOZENS IN ISRAEL. 25 US TROOPS.
+18. A KEY OIL ROUTE SHUTS. THE WHOLE WORLD PAYS.
+19. A TRUCE. THEN A DEAL. BOTH FALL APART.
+20. 2 JAN 2027. US AND ISRAEL HIT IRAN. IRAN FIRES BACK.
+21. SO TWO STRANGERS SIT AND COUNT THE BOOMS.
+22. THEY SEND THE SAME TEXT: “I'M OK. ARE YOU?”
+23. NEITHER OF THEM STARTED THIS.
+24. THEY JUST WANT IT TO BE OVER.
 
 ## Changed from the pasted timeline
 - Tel Aviv, 2 Jan 2027: sirens, missiles fired, and fallen munitions being checked by police. No direct
@@ -30,10 +43,11 @@ Neutral: no side is the hero. No blood, no bodies, no real leader's face. Invent
 - War deaths differ a lot by source, so give no single total.
 
 ## Before the final render
-Check beat 6 again (it is still happening), and recheck the 2023-2024 figures against a source:
-those pages could not be opened yet.
+Check caption 20 again: it is still happening.
 
 ## Sources read or searched, 2 Jan 2027
+- https://www.npr.org/2027/01/01/nx-s1-6099077/us-israel-strike-iran
+- https://www.pbs.org/newshour/world/israeli-airstrike-destroys-irans-consulate-in-damascus-occupants-killed-or-wounded-syria-says
 - https://en.wikipedia.org/wiki/2027_Israeli%E2%80%93United_States_strikes_on_Iran
 - https://fox8tv.com/news/nation-world/timeline-key-moments-iran-war-first-strikes-collapsed-deal-operation-epic-fury-strait-of-hormuz-ayotollah-khamenei-memorandum-of-understanding-israel-middle-east-economy-fighting
 - https://www.timesofisrael.com/us-rushed-into-iran-war-and-kept-allies-out-of-loop-leading-to-tragic-missteps-nyt-reports/
