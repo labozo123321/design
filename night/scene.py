@@ -34,12 +34,12 @@ REST = (C(-.27, -.06, .92), C(.27, -.06, .92))
 HAND = dict(
     rest=REST, chop=(C(-.15, -.43, 1.30), C(.27, -.10, .98)), chopL=(C(-.27, -.10, .98), C(.15, -.43, 1.30)), up=(C(-.17, -.38, 1.50), C(.27, -.10, .98)), upL=(C(-.27, -.10, .98), C(.17, -.38, 1.50)),
     open=(C(-.40, -.30, 1.20), C(.40, -.30, 1.20)), low=(C(-.30, -.34, 1.06), C(.30, -.34, 1.06)), heart=(C(.03, -.265, 1.27), C(.30, -.16, 1.02)), point=(C(-.06, -.56, 1.40), C(.28, -.12, 1.00)), pointL=(C(-.28, -.12, 1.00), C(.06, -.56, 1.40)),
-    cross=(C(.08, -.36, 1.28), C(-.08, -.40, 1.18)), wide=(C(-.56, -.10, 1.46), C(.56, -.10, 1.46)), roof=(C(-.24, -.18, 1.84), C(.30, -.18, 1.06)), both=(C(-.26, -.16, 1.86), C(.26, -.16, 1.86)), O=(C(-.185, -.12, 1.915), C(.185, -.12, 1.915)), listen=(C(-.17, -.10, 1.60), C(.30, -.24, 1.08)), shrug=(C(-.36, -.30, 1.14), C(.36, -.30, 1.14)))
+    cross=(C(.08, -.36, 1.28), C(-.08, -.40, 1.18)), wide=(C(-.56, -.10, 1.46), C(.56, -.10, 1.46)), roof=(C(-.35, .03, 1.82), C(.30, -.18, 1.06)), both=(C(-.37, .03, 1.82), C(.37, .03, 1.82)), O=(C(-.29, .03, 1.88), C(.29, .03, 1.88)), roof_=(C(-.24, -.18, 1.84), C(.30, -.18, 1.06)), both_=(C(-.26, -.16, 1.86), C(.26, -.16, 1.86)), listen=(C(-.17, -.10, 1.60), C(.30, -.24, 1.08)), shrug=(C(-.36, -.30, 1.14), C(.36, -.30, 1.14)))
 #         beat, hands
 MOVES = [(0, "rest"), (1, "chop"), (2, "low"), (3, "up"), (4, "chop"), (5, "heart"), (6.5, "open"), (8, "point"), (9, "low"), (10, "wide"), (12, "chop"), (13, "up"), (14, "cross"), (15, "open"), (16.5, "point"), (18, "wide"), (19, "low"), (20, "roof"), (21, "chop"), (21.5, "chopL"), (22.5, "open"), (24, "pointL"), (25, "low"),
          (26, "both"), (27.5, "low"), (28, "roof"), (29, "chop"), (29.5, "chopL"), (30.5, "point"), (32, "heart"), (33.1, "low"), (33.6, "both"), (34.0, "low"), (35, "wide"), (36, "chop"), (37, "chopL"), (37.5, "chop"), (39.5, "point"), (40.5, "open"), (42, "both"), (43, "cross"), (44, "wide"), (45, "cross"), (46, "roof"), (47.5, "low"), (48, "open"), (49, "point"),
          (50, "chop"), (51, "chopL"), (52, "up"), (53, "upL"), (53.5, "open"), (55.5, "pointL"), (56.5, "low"), (58, "wide"), (59, "cross"), (60, "both"), (61, "chop"), (61.5, "chopL"), (62.5, "point"), (63.4, "low"), (64.1, "O")]
-CREW = [(34, "both"), (35, "low"), (36, "wide"), (37, "cross"), (38, "roof"), (39.5, "low"), (40, "chop"), (41, "chopL"), (42, "both"), (43, "cross"), (44, "wide"), (45, "cross"), (46, "roof"), (47.5, "low"), (48, "open"), (49, "cross"), (50, "chop"), (51, "chopL"), (52, "up"), (53, "upL"), (54, "both"), (55.5, "low"), (56, "roof"), (57, "low"), (58, "wide"), (59, "cross"), (60, "both"), (61, "low"), (62, "roof"), (63.4, "low"), (64.1, "both")]
+CREW = [(34, "both_"), (35, "low"), (36, "wide"), (37, "cross"), (38, "roof_"), (39.5, "low"), (40, "chop"), (41, "chopL"), (42, "both_"), (43, "cross"), (44, "wide"), (45, "cross"), (46, "roof_"), (47.5, "low"), (48, "open"), (49, "cross"), (50, "chop"), (51, "chopL"), (52, "up"), (53, "upL"), (54, "both_"), (55.5, "low"), (56, "roof_"), (57, "low"), (58, "wide"), (59, "cross"), (60, "both_"), (61, "low"), (62, "roof_"), (63.4, "low"), (64.1, "both_")]
 
 
 def hands(bt, M, lag=0.0, amp=0.0, flip=False):
@@ -131,7 +131,7 @@ def night(d, T0):
         H.key(f, at=(0, 0, air), face=.10 * math.sin(bt * PI / 4), headr=((nod - .05) * (1 - cr) + .05 * cr, tl, .10 * math.sin(bt * PI / 4 + 1)), aim=(cx, -3.2, cam_h * .5 + .78), aimw=.72 * (1 - .75 * cr), gaze=(cx, -3.2, max(1.1, cam_h)), **p, **hands(bt, MOVES, amp=vo), **fa)
         # ---- the others: there when the lights come back
         for j, q in enumerate(PAL):
-            vis = bt >= HUSH + .6
+            vis = bt >= DROP - .07
             lag = (.05, .0, .10, .07)[j]; x, y = SPOT[j]; j_air = .30 * math.sin(PI * max(0, min(1, (bt - DROP + .55) / .55))) if bt < DROP else 0; cc = math.exp(-(bt - DROP) / .5) if bt >= DROP else 0; pp = legs(bt, lag, hard=1.35); pp["hip"] = (pp["hip"][0], pp["hip"][1], pp["hip"][2] - .16 * cc)
             if not vis: j_air = -12  # under the street, waiting
             b2 = bt - lag; q.key(f, at=(x, y, j_air), face=-.16 * x * .6 + .12 * math.sin(b2 * PI / 4 + j), headr=(.15 * math.exp(-(b2 % 1) / .35), .12 * math.sin(b2 * PI / 2 + j), 0), aim=(0, -3, 1.3), aimw=.45, gaze=(0, -3.2, 1.2), **pp, **hands(bt, CREW, lag, flip=j % 2 == 1), smile=(.55, .35, .2, .5)[j], grin=(.5, .2, .0, .45)[j], brow=((.2, .2), (.3, .0), (-.2, -.2), (.3, .3))[j], open=.25 * (bt % 4 < 1) * (j in (0, 3)))
