@@ -117,7 +117,7 @@ def frame(im, n, ma=None):
         q = np.asarray(ma.getchannel("A").resize((W, H), Image.LANCZOS), np.float32)[:RH, :, None] / 255; G = G * (1 - q)
     al = np.clip(G.max(-1), 0, 1)[..., None]; a[:RH] = np.maximum(a[:RH], a[:RH] * (1 - al) + np.clip(G, 0, 1) * 1.0)
     # the name of the layer: it lands on its beat
-    tx, hx = PARTS[k][1], PARTS[k][2]; m = label(tx, hx); e = u * BEAT; z = 1 + .55 * math.exp(-e / .055) + .030 * math.exp(-(bt % 1) / .25) + sum(.10 * math.exp(-(bt - p) / .22) for p in (42, 50) if bt >= p); op = min(1, (e + .02) / .05) * (1 - np.clip((bt - LAST - .9) / .6, 0, 1))
+    tx, hx = PARTS[k][1], PARTS[k][2]; m = label(tx, hx); e = u * BEAT; z = 1 + .55 * math.exp(-e / .055) + .030 * math.exp(-(bt % 1) / .25) + sum(.10 * math.exp(-(bt - p) / .22) for p in (42, 50) if bt >= p); z = min(z, 1030 / np.ptp(np.flatnonzero(m.max(0) > .02))); op = min(1, (e + .02) / .05) * (1 - np.clip((bt - LAST - .9) / .6, 0, 1))
     if HUSH <= bt < DROP: op *= max(.0, 1 - (bt - HUSH) / .5)
     if op > 0:
         M = np.float32([[z, 0, CX * (1 - z)], [0, z, 130 * (1 - z)]]); q = cv2.warpAffine(m, M, (W, 260), flags=cv2.INTER_LINEAR if z > 1.001 else cv2.INTER_NEAREST) * op; y0 = 5; sh = cv2.GaussianBlur(q, (0, 0), 9)[..., None]; hl = cv2.GaussianBlur(q, (0, 0), 20)[..., None]; r = a[y0:y0 + 260]; r = r * (1 - .55 * sh); r = 1 - (1 - r) * (1 - hl * lin(rgb(hx)) * .75); f = math.exp(-e / .12); col = np.float32(rgb(hx)) * (1 - .35 - .65 * f) + (.35 + .65 * f); a[y0:y0 + 260] = r * (1 - q[..., None]) + col * q[..., None]
