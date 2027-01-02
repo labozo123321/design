@@ -131,7 +131,7 @@ def night(d, T0):
         H.key(f, at=(0, 0, air), face=.10 * math.sin(bt * PI / 4), headr=((nod - .05) * (1 - cr) + .05 * cr, tl, .10 * math.sin(bt * PI / 4 + 1)), aim=(cx, -3.2, cam_h * .5 + .78), aimw=.72 * (1 - .75 * cr), gaze=(cx, -3.2, max(1.1, cam_h)), **p, **hands(bt, MOVES, amp=vo), **fa)
         # ---- the others: there when the lights come back
         for j, q in enumerate(PAL):
-            vis = bt >= DROP - .07
+            vis = bt >= DROP - .02
             lag = (.05, .0, .10, .07)[j]; x, y = SPOT[j]; j_air = .30 * math.sin(PI * max(0, min(1, (bt - DROP + .55) / .55))) if bt < DROP else 0; cc = math.exp(-(bt - DROP) / .5) if bt >= DROP else 0; pp = legs(bt, lag, hard=1.35); pp["hip"] = (pp["hip"][0], pp["hip"][1], pp["hip"][2] - .16 * cc)
             if not vis: j_air = -12  # under the street, waiting
             b2 = bt - lag; q.key(f, at=(x, y, j_air), face=-.16 * x * .6 + .12 * math.sin(b2 * PI / 4 + j), headr=(.15 * math.exp(-(b2 % 1) / .35), .12 * math.sin(b2 * PI / 2 + j), 0), aim=(0, -3, 1.3), aimw=.45, gaze=(0, -3.2, 1.2), **pp, **hands(bt, CREW, lag, flip=j % 2 == 1), smile=(.55, .35, .2, .5)[j], grin=(.5, .2, .0, .45)[j], brow=((.2, .2), (.3, .0), (-.2, -.2), (.3, .3))[j], open=.25 * (bt % 4 < 1) * (j in (0, 3)))

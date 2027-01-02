@@ -16,7 +16,7 @@ _B = [None] * 4 + [216, 257, 297, 335]    # and after the drop, when more of the
 def sm(x): x = min(1, max(0, x)); return x * x * (3 - 2 * x)
 
 
-def q_(b): return round(b * FB) / FB      # the picture nearest to the beat: that is where the touch is drawn
+def q_(b): return math.floor(b * FB + .5 + 1e-9) / FB      # the picture nearest to the beat: that is where the touch is drawn
 
 
 def size(k, bt):

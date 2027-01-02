@@ -5,7 +5,7 @@ import numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt, sosfiltfilt, resample_poly, fftconvolve
 from script import *
 SR = 44100
-T0 = 17.5 * 1.5 + .040 + BEAT / 2   # beat 0 in the recording: the snare is on the beat, not between two
+T0 = 17.5 * 1.5 + .040 + BEAT / 2 - .5 / FPS   # beat 0 in the recording: the snare is on the beat, not between two; half a picture of room, so that what is seen is never later than what is heard
 N = int(TOTAL / FPS * SR)
 bt = np.arange(N) / SR / BEAT
 
