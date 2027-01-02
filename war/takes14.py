@@ -90,12 +90,12 @@ def strangers(d, T0):
 
 def map_(d, T0):
     """who is where"""
-    c = camera(9); O = atlas(); N_ = [("ISRAEL", "Israel", (.80, -.40, .30), .37), ("GAZA", "Palestine", (-.02, -.74, .30), .32), ("LEBANON", "Lebanon", (-1.05, .06, .30), .33), ("IRAN", "Iran", (.15, 4.1, .55), .95)]
+    c = camera(9); O = atlas(); N_ = [("IRAN", "Iran", (.15, 4.1, .55), .95), ("ISRAEL", "Israel", (.80, -.40, .30), .37), ("GAZA", "Palestine", (-.02, -.74, .30), .32), ("LEBANON", "Lebanon", (-1.05, .06, .30), .33)]
     B_ = [sign_(s, p, z) for s, n, p, z in N_]
     def fr(f, t):
         for i, (s, n, p, z) in enumerate(N_):
             a = 1.0 if NOW["j"] > i else (NOW["e"] if NOW["j"] == i else 0.0); q = O[n]; q.scale = (1, 1, max(.35, a * (1.9 + .5 * NOW["J"] * (NOW["j"] == i)))); q.keyframe_insert("scale", frame=f); B_[i].scale = (max(1e-3, a),) * 3; B_[i].keyframe_insert("scale", frame=f)
-        ride(c, f, (0, -2.8, 3.4), (.05, -2.9, 4.9), (0, .9, .0), (.05, 2.35, 0), 28, focus=(0, 1.5, 0), sh=.6)
+        ride(c, f, (-.25, -3.05, 4.75), (.10, -2.85, 4.95), (-.10, 2.30, 0), (.05, 2.38, 0), 28, focus=(0, 1.5, 0), sh=.6)
     return fr
 
 
