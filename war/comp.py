@@ -3,7 +3,7 @@
 import argparse, os, subprocess
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
-from script import SH, LINES, TOTAL, FPS
+from script import SH, LINES, TOTAL, FPS, FACTS, YEARS, WHERE
 import groove
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -40,6 +40,24 @@ def words(s):
     return out.resize((W, 460), Image.LANCZOS)
 
 
+def fact(s):
+    """a small plate near the bottom: the one thing to know about this shot"""
+    q = 2; px = fit(s, 50, 830); f = font(px * q); w = int(f.getlength(s)) + 92 * q; h = 92 * q
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.rounded_rectangle((0, 0, w - 1, h - 1), 18 * q, fill=(8, 10, 16, 225)); d.rounded_rectangle((16 * q, 20 * q, 24 * q, h - 20 * q), 4 * q, fill=(*COL["gold"], 255)); d.text((w / 2 + 8 * q, h / 2), s, font=f, fill=(255, 255, 255, 255), anchor="mm")
+    return im.resize((w // q, h // q), Image.LANCZOS)
+
+
+def line(x, J=0.0):
+    """2023 ... 2027, and where we are"""
+    q = 2; im = Image.new("RGBA", (W * q, 120 * q), (0, 0, 0, 0)); d = ImageDraw.Draw(im); X = lambda i: (150 + 195 * i) * q; y = 88 * q; g = (*COL["gold"], 255)
+    d.rounded_rectangle((X(0) - 62 * q, 4 * q, X(4) + 62 * q, 114 * q), 26 * q, fill=(8, 10, 16, 150)); d.line((X(0), y, X(4), y), fill=(255, 255, 255, 110), width=6 * q); d.line((X(0), y, X(x), y), fill=g, width=8 * q)
+    for i, v in enumerate(YEARS):
+        on = x >= i - .02; now = int(x + .02) == i; r = (11 if on else 8) * q; d.ellipse((X(i) - r, y - r, X(i) + r, y + r), fill=g if on else (190, 190, 196, 255)); d.text((X(i), 40 * q), str(v), font=font((48 if now else 36) * q), fill=g if now else (255, 255, 255, 235 if on else 150), anchor="mm")
+    r = (17 + 7 * J) * q; d.ellipse((X(x) - r, y - r, X(x) + r, y + r), fill=(255, 255, 255, 255)); r = (10 + 4 * J) * q; d.ellipse((X(x) - r, y - r, X(x) + r, y + r), fill=(*COL["red"], 255))
+    return im.resize((W, 120), Image.LANCZOS)
+
+
+PLATE = {}
 YY, XX = np.mgrid[0:H, 0:W].astype(np.float32)
 TOP = np.clip(1 - YY / (H * .34), 0, 1) ** 1.3 * .50  # the words always stand on something dark
 VIG = np.clip((((XX / W - .5) / .74) ** 2 + ((YY / H - .52) / .80) ** 2), 0, 1.4) ** 1.7 * .30
@@ -80,7 +98,13 @@ def frame(d, shot, i, cap):
     c = cap if s == 1 else cap.resize((int(W * s), int(460 * s)), Image.BICUBIC)
     if u < 1:
         c = c.copy(); c.putalpha(c.getchannel("A").point(lambda v: int(v * (.25 + .75 * u))))
-    im.paste(c, (int((W - c.width) / 2), 176 - int((c.height - 460) / 2)), c)
+    im.paste(c, (int((W - c.width) / 2), 184 - int((c.height - 460) / 2)), c)
+    if shot not in PLATE:
+        PLATE.clear(); PLATE[shot] = fact(FACTS[shot])
+    p = PLATE[shot]; z = min(1.0, (i + 2) / 4) * (1 + .05 * J); p = p.resize((int(p.width * z), int(p.height * z)), Image.BICUBIC) if abs(z - 1) > .004 else p
+    im.paste(p, (int((W - p.width) / 2), int(1560 - p.height / 2)), p)
+    if v["card"] in WHERE:
+        x1, x0 = WHERE[v["card"]], WHERE.get(v["card"] - 1, 0); b = line(x0 + (x1 - x0) * min(1, groove.snap((k + 1) / FPS)), J); im.paste(b, (0, 92), b)
     if g >= TOTAL - 6:  # out on the last clink
         im = Image.eval(im, lambda v: int(v * max(0, (TOTAL - 1 - g) / 6)))
     return im
