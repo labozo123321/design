@@ -51,6 +51,19 @@ def dusk_(c="#1a2c58", top="#04060f", g="#3a5a9a", **k):
     return wall(c, top, y=50, w=110, h=60, z=14, glow=g, gx=k.get("gx", 0), gz=k.get("gz", 4), gr=k.get("gr", 12), mid=.36)
 
 
+def window(x, y, z, w=1.1, h=2.4, rot=0.0, c="#8fb8d8", e=1.6):
+    """no two bars in the same plane: where they met, the ink saw a hole"""
+    M = T(x, y, z) @ R(0, 0, rot); fr = pbr("#e8dcc0", .6)
+    def bx(c_, s_, m, b=.01):
+        o = cube((0, 0, 0), s_, m, b); o.matrix_world = M @ T(*c_)
+    bx((0, .02, 0), (w, .04, h), glow(c, e), 0); bx((0, 0, h / 2 + .06), (w + .24, .17, .12), fr); bx((0, 0, -h / 2 - .06), (w + .30, .24, .12), fr)
+    for s in (-1, 1):
+        bx((s * (w / 2 + .05), 0, 0), (.10, .14, h + .1), fr)
+    bx((0, -.010, 0), (.05, .06, h), fr, 0)
+    for q in (-.25, .15):
+        bx((0, -.014, q * h), (w, .061, .05), fr, 0)
+
+
 def pane(x, y, z, w, h, c="#16264a", e=1.0, fr="#e8e2d4", rot=0.0):
     """a plain modern window"""
     window(x, y, z, w, h, rot, c, e)

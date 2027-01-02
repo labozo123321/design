@@ -3,11 +3,11 @@ import argparse, json, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.makedirs(os.environ.get("BELL_TEX", "/tmp/bell-tex"), exist_ok=True)
 from script import SH, FPS
-import takes14 as scenes, groove
+import takes14 as scenes, groove, ink
 from who14 import *
 
 a = argparse.ArgumentParser()
-a.add_argument("shot"); a.add_argument("out"); a.add_argument("--pct", type=int, default=75); a.add_argument("--spp", type=int, default=6); a.add_argument("--frames", default=""); a.add_argument("--pre", default="ACCURATE"); a.add_argument("--q", default="BALANCED")
+a.add_argument("shot"); a.add_argument("out"); a.add_argument("--pct", type=int, default=75); a.add_argument("--spp", type=int, default=6); a.add_argument("--frames", default=""); a.add_argument("--pre", default="ACCURATE"); a.add_argument("--q", default="BALANCED"); a.add_argument("--keep", action="store_true")
 a = a.parse_args()
 card = a.shot
 s = SH[card]; n = s["frames"]
@@ -34,12 +34,14 @@ t2 = time.time()
 sc = settings(a.pct, a.spp, FPS, blur=False)
 sc.cycles_curves.shape = "THICK"
 sc.cycles.denoising_prefilter, sc.cycles.denoising_quality = a.pre, a.q
+ink.passes(sc)
 print(a.shot, "build", round(t1 - t0, 1), "keys", round(t2 - t1, 1), flush=True)
 for f in fs:
     sc.frame_set(f)
-    tmp = f"{a.out}/tmp_{f:04d}.png"
+    tmp = f"{a.out}/tmp_{f:04d}.exr"
     sc.render.filepath = tmp
     t = time.time()
     bpy.ops.render.render(write_still=True)
-    os.replace(tmp, f"{a.out}/{f:04d}.png")
+    ink.convert(tmp, f"{a.out}/{f:04d}.png", size=(1080, 1920) if a.pct > 50 else (540, 960))
+    (a.keep and print("kept", tmp)) or os.remove(tmp)
     print(a.shot, f, round(time.time() - t, 1), flush=True)

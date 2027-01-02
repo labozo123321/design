@@ -84,6 +84,7 @@ def grade(im, n, gain=1.0, white=0.0):
 
 
 LIFT = {}
+LOW = dict(map_=1120)  # where the fact sits, when its usual place is taken
 
 
 def frame(d, shot, i, cap):
@@ -102,7 +103,7 @@ def frame(d, shot, i, cap):
     if shot not in PLATE:
         PLATE.clear(); PLATE[shot] = fact(FACTS[shot])
     p = PLATE[shot]; z = min(1.0, (i + 2) / 4) * (1 + .05 * J); p = p.resize((int(p.width * z), int(p.height * z)), Image.BICUBIC) if abs(z - 1) > .004 else p
-    im.paste(p, (int((W - p.width) / 2), int(1560 - p.height / 2)), p)
+    im.paste(p, (int((W - p.width) / 2), int(LOW.get(shot, 1560) - p.height / 2)), p)
     if v["card"] in WHERE:
         x1, x0 = WHERE[v["card"]], WHERE.get(v["card"] - 1, 0); b = line(x0 + (x1 - x0) * min(1, groove.snap((k + 1) / FPS)), J); im.paste(b, (0, 92), b)
     if g >= TOTAL - 6:  # out on the last clink

@@ -20,7 +20,7 @@ def stride(sp=1.1, ph=0.0, amp=1.0, cad=2 * BEAT, arms=True):
 
 def motes(seed=1, n=50, box_=((-1.4, -.5, .2), (1.4, 2.4, 2.8)), c=("#d8c8a8", "#c8b48c"), s=.007):
     from gear import Confetti
-    return Confetti(n, box_, c, seed, s)
+    return Confetti(1, box_, c, seed, .00002)  # dust reads as ink blots on a drawn page: none of it
 
 
 HUG = dict(handR=("c", -.045, -.31, 1.16), handL=("c", .05, -.32, 1.10), poleR=(-.9, .2, -.6), poleL=(.9, .2, -.6))
@@ -449,7 +449,7 @@ def father(d, T0):
     """her room"""
     c = camera(2.6); cube((0, 2.2, 1.7), (7, .1, 3.5), pbr("#d88a9a", .85, bump=(5, .3, .01), var=.06), 0); plane((0, 1, 0), 7, 6, wood("#8a6a4a", .5, 6)); window(-.72, 2.12, 1.85, .75, 1.05, 0, "#7a90c8", 1.5); cube((0, 1.45, .30), (2.0, .95, .30), wood("#f2ead8", .5, 5), .02); cube((0, 1.40, .46), (1.96, .95, .18), linen("#8ac0d8"), .05); cube((.70, 1.55, .60), (.46, .34, .14), linen("#fbf4e4"), .05); r = np.random.default_rng(2)
     for i, (x, z, cc) in enumerate(((.35, 1.95, "#f6c83a"), (.78, 1.75, "#58b0d8"), (.62, 2.22, "#e85a6a"))):
-        cube((x, 2.13, z), (.30, .008, .38), pbr("#fbf7ee", .8), .002, (0, (-.06, .05, .03)[i], 0)); q = ell_(1, pbr(cc, .8)); q.scale = (.085, .006, .085); q.location = (x, 2.122, z + .04); cube((x, 2.122, z - .11), (.18, .006, .04), pbr("#4a8a5a", .8), 0)
+        cube((x, 2.13 - .006 * i, z), (.30, .008, .38), pbr("#fbf7ee", .8), .002, (0, (-.06, .05, .03)[i], 0)); q = ell_(1, pbr(cc, .8)); q.scale = (.085, .006, .085); q.location = (x, 2.122 - .006 * i, z + .04); cube((x, 2.122 - .006 * i, z - .11), (.18, .006, .04), pbr("#4a8a5a", .8), 0)
     P = dad(("relax", "relax"), "#4a5a78", "dadt", "#d09870", "#1c120c"); B_ = teddy(); world("#3a3a54", .8); light("AREA", (-1.6, 1.0, 2.5), (0, 1.0, 1.0), 110, "#b8ccff", .8); light("AREA", (1.2, -1.6, 2.1), (0, 1.0, 1.1), 48, "#ffd8b8", .9); light("AREA", (1.9, 1.6, 2.2), (0, 1, 1.1), 90, "#ff9a90", .7); D_ = motes(5, 50, ((-1, -.3, .5), (1, 1.8, 2.5)))
     def fr(f, t):
         D_.key(f, env(t) * .25); BM = T(0, .56, .90 + .03 * go(0, 1)) @ R(-.45, 0, go(.12, -.05)); put(B_, BM, f); P.key(f, at=(0, 1.02, 0), face=0, **dict(SIT, hip=(0, .06, -.28)), handR=BM @ Vector((-.115, .02, .0)), handL=BM @ Vector((.115, .02, .0)), poleR=(-1, .2, -.5), poleL=(1, .2, -.5), bend=(.16, 0, 0), headr=(go(.12, .20), go(.06, -.03), 0), look=(0, -.45), blink=go(0, 1), **dict(PAIN, frown=.75, worry=1.1))
