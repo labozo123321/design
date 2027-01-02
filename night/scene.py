@@ -38,13 +38,13 @@ HAND = dict(
 #         beat, hands
 MOVES = [(0, "rest"), (1, "chop"), (2, "low"), (3, "up"), (4, "chop"), (5, "heart"), (6.5, "open"), (8, "point"), (9, "low"), (10, "wide"), (12, "chop"), (13, "up"), (14, "cross"), (15, "open"), (16.5, "point"), (18, "wide"), (19, "low"), (20, "roof"), (21, "chop"), (21.5, "chopL"), (22.5, "open"), (24, "pointL"), (25, "low"),
          (26, "both"), (27.5, "low"), (28, "roof"), (29, "chop"), (29.5, "chopL"), (30.5, "point"), (32, "heart"), (33.1, "low"), (33.6, "both"), (34.0, "low"), (35, "wide"), (36, "chop"), (37, "chopL"), (37.5, "chop"), (39.5, "point"), (40.5, "open"), (42, "both"), (43, "cross"), (44, "wide"), (45, "cross"), (46, "roof"), (47.5, "low"), (48, "open"), (49, "point"),
-         (50, "chop"), (51, "chopL"), (52, "up"), (53, "upL"), (53.5, "open"), (55.5, "pointL"), (56.5, "low"), (58, "wide"), (59, "cross"), (60, "both"), (61, "chop"), (61.5, "chopL"), (62.5, "point"), (63.4, "low"), (64.1, "O")]
-CREW = [(34, "both_"), (35, "low"), (36, "wide"), (37, "cross"), (38, "roof_"), (39.5, "low"), (40, "chop"), (41, "chopL"), (42, "both_"), (43, "cross"), (44, "wide"), (45, "cross"), (46, "roof_"), (47.5, "low"), (48, "open"), (49, "cross"), (50, "chop"), (51, "chopL"), (52, "up"), (53, "upL"), (54, "both_"), (55.5, "low"), (56, "roof_"), (57, "low"), (58, "wide"), (59, "cross"), (60, "both_"), (61, "low"), (62, "roof_"), (63.4, "low"), (64.1, "both_")]
+         (50, "chop"), (51, "chopL"), (52, "up"), (53, "upL"), (53.5, "open"), (55.5, "pointL"), (56.5, "low"), (58, "wide"), (59, "cross"), (60, "both"), (61, "chop"), (61.5, "chopL"), (62.5, "point"), (63.4, "low"), (64, "O")]
+CREW = [(34, "both_"), (35, "low"), (36, "wide"), (37, "cross"), (38, "roof_"), (39.5, "low"), (40, "chop"), (41, "chopL"), (42, "both_"), (43, "cross"), (44, "wide"), (45, "cross"), (46, "roof_"), (47.5, "low"), (48, "open"), (49, "cross"), (50, "chop"), (51, "chopL"), (52, "up"), (53, "upL"), (54, "both_"), (55.5, "low"), (56, "roof_"), (57, "low"), (58, "wide"), (59, "cross"), (60, "both_"), (61, "low"), (62, "roof_"), (63.4, "low"), (64, "both_")]
 
 
 def hands(bt, M, lag=0.0, amp=0.0, flip=False):
     """from one to the next in a third of a beat, a little past it and back, never quite still"""
-    b = bt - lag + .18; i = max(0, bisect.bisect_right([m[0] for m in M], b) - 1); a, c = HAND[M[max(0, i - 1)][1]], HAND[M[i][1]]; u = (b - M[i][0]) * BEAT; gap_ = (M[i][0] - M[i - 1][0]) if i else 1; k = sm(u / (.13 if gap_ < .9 else .19)); over = .10 * math.exp(-u / .12) * math.sin(min(PI, u * 17)) if u > 0 else 0; o = []
+    b = bt - lag + .36; i = max(0, bisect.bisect_right([m[0] for m in M], b) - 1); a, c = HAND[M[max(0, i - 1)][1]], HAND[M[i][1]]; u = (b - M[i][0]) * BEAT; gap_ = (M[i][0] - M[i - 1][0]) if i else 1; k = sm(u / (.13 if gap_ < .9 else .19)); over = .10 * math.exp(-u / .12) * math.sin(min(PI, u * 17)) if u > 0 else 0; o = []
     for s in (0, 1):
         p, q = A(a[s][1:]), A(c[s][1:]); v = p + (q - p) * (k + over * (k > .9)); v = v + A((.008 * math.sin(bt * 1.7 + s * 2), -.012 * math.sin(bt * PI), .016 * math.cos(bt * 2 * PI) + .05 * amp)); arc = math.sin(PI * k) * (.15 if abs(p[0]) < .12 or abs(q[0]) < .12 else .06) * min(1, np.linalg.norm(q - p) * 3); v[1] -= arc; o.append(v)
     if flip: o = [o[1] * A((-1, 1, 1)), o[0] * A((-1, 1, 1))]
@@ -64,7 +64,7 @@ def legs(bt, lag=0.0, spd=1.0, hard=1.0):
 
 
 TIGHT = dict(worry=-.45, brow=(-.28, -.28), squint=.28, sleepy=.16); EASY = dict(smile=.40, brow=(.05, .0), sleepy=.30); HYPE = dict(smile=.60, grin=.5, worry=-.20, brow=(.10, .10), squint=.15, sleepy=.08); MEAN = dict(worry=-.65, brow=(-.48, -.48), squint=.32, sleepy=.10, smile=.12); SLY = dict(smile=.50, worry=-.25, brow=(.40, -.25), squint=.20, sleepy=.24)
-FACE = [(0, EASY), (2, TIGHT), (5, SLY), (8, TIGHT), (10, HYPE), (12, SLY), (14, TIGHT), (18, HYPE), (20, MEAN), (24, SLY), (26, MEAN), (30, HYPE), (32, dict(SLY, brow=(.3, .3))), (33.6, HYPE), (34.2, MEAN), (37, HYPE), (40, TIGHT), (42, HYPE), (46, SLY), (48, MEAN), (52, HYPE), (55, SLY), (58, MEAN), (61, HYPE), (63.5, SLY), (64.2, HYPE)]
+FACE = [(0, EASY), (2, TIGHT), (5, SLY), (8, TIGHT), (10, HYPE), (12, SLY), (14, TIGHT), (18, HYPE), (20, MEAN), (24, SLY), (26, MEAN), (30, HYPE), (32, dict(SLY, brow=(.3, .3))), (33.6, HYPE), (34.2, MEAN), (37, HYPE), (40, TIGHT), (42, HYPE), (46, SLY), (48, MEAN), (52, HYPE), (55, SLY), (58, MEAN), (61, HYPE), (63.5, SLY), (63.8, HYPE)]
 
 
 def night(d, T0):
@@ -125,7 +125,7 @@ def night(d, T0):
         if air > .02:
             w = sm(air / .18); p["footR"] = tuple(x + (y - x) * w for x, y in zip(p["footR"], (-.17, .20, .26))); p["footL"] = tuple(x + (y - x) * w for x, y in zip(p["footL"], (.17, .05, .22))); p["fpR"] = .6 * w; p["fpL"] = .5 * w
         fa = blend_face(FACE, bt); fa = talk(fa, "night", "me", f / 30)
-        i = bisect.bisect_right([m[0] for m in MOVES], bt + .18) - 1; cam_h = K(bt, (0, 1.42), (MEL, 1.38), (DRU, 1.25), (BAS, 1.12), (HUSH, 1.12), (HUSH + .9, 1.42), (DROP - .3, 1.3), (DROP + .25, .62), (42, .70), (50, 1.10), (58, .85), (BEATS, .60))
+        i = bisect.bisect_right([m[0] for m in MOVES], bt + .30) - 1; cam_h = K(bt, (0, 1.42), (MEL, 1.38), (DRU, 1.25), (BAS, 1.12), (HUSH, 1.12), (HUSH + .9, 1.42), (DROP - .3, 1.3), (DROP + .25, .62), (42, .70), (50, 1.10), (58, .85), (BEATS, .60))
         sw = K(bt, (0, 0), (MEL, -.10), (DRU, .12), (BAS, -.16), (HUSH, 0), (DROP, 0), (42, .42), (50, -.42), (58, .30), (LAST, 0), (BEATS, 0))
         nod = .11 * beat * (1 - hush); tl = .10 * math.sin(bt * PI / 2 + .4); cx = sw; H.swap("R", MOVES[i][1] in ("chop", "roof", "cross", "heart"), f); H.swap("L", MOVES[i][1] in ("chopL", "cross"), f)
         H.key(f, at=(0, 0, air), face=.10 * math.sin(bt * PI / 4), headr=((nod - .05) * (1 - cr) + .05 * cr, tl, .10 * math.sin(bt * PI / 4 + 1)), aim=(cx, -3.2, cam_h * .5 + .78), aimw=.72 * (1 - .75 * cr), gaze=(cx, -3.2, max(1.1, cam_h)), **p, **hands(bt, MOVES, amp=vo), **fa)
