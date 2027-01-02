@@ -1,11 +1,11 @@
 """The ball in the ring. Every meeting falls on a beat; the gap always just misses it, until the last one. Units: pixels of a 1080 wide picture, centre of the ring at 0, 0, y up."""
 import math
 import numpy as np
-from script import BEAT, FPS, HITS, OUT, PARTS, TOTAL
+from script import BEAT, BEATS, FPS, HITS, OUT, PARTS, TOTAL
 PI = math.pi
-SIZE = [205, 245, 285, 330, 350, 350]
+SIZE = [200, 232, 264, 298, 335, 335]
 GAP = .40       # half the opening, in radians
-RB = 17
+RB = 18
 
 
 def sm(x): x = min(1, max(0, x)); return x * x * (3 - 2 * x)
@@ -15,17 +15,15 @@ def radius(bt):
     """it grows a step with every layer, with a little spring in it"""
     r = SIZE[0]
     for k in range(1, len(PARTS)):
-        u = (bt - PARTS[k][0] * 4) / .9
+        u = (bt - PARTS[k][0]) / .9
         if u > 0: r += (SIZE[k] - SIZE[k - 1]) * (1 - math.exp(-4.2 * u) * math.cos(7 * u))
     return r
 
 
-def spin(bt):
-    """the middle of the gap"""
-    w = np.interp(bt, [0, 16, 24, 40, 52, 56, 64], [.34, .40, .62, .62, .30, .62, .62]); return None if w is None else w
+def spin(bt): return float(np.interp(bt, [0, 18, 26, 31.5, 32.5, 33.8, 34.2, 58, 66], [.30, .36, .50, .50, .06, .06, .62, .62, .45]))
 
 
-_b = np.linspace(0, 64, 64 * 50 + 1); _w = np.array([spin(x) for x in _b]); _i = np.concatenate([[0], np.cumsum((_w[1:] + _w[:-1]) / 2 * np.diff(_b))])
+_b = np.linspace(0, BEATS, BEATS * 50 + 1); _w = np.array([spin(x) for x in _b]); _i = np.concatenate([[0], np.cumsum((_w[1:] + _w[:-1]) / 2 * np.diff(_b))])
 OUTA = 1.15     # where it leaves: up and to the right
 
 
@@ -36,19 +34,20 @@ def far(a, b): return abs((a - b + PI) % (2 * PI) - PI)
 
 
 def plan():
+    """a path that always moves at about the same speed: a short wait is a short hop along the wall, a long one goes right across"""
     r = np.random.default_rng(11); T = HITS; best = None
-    for trial in range(400):
-        th = [r.uniform(0, 2 * PI)]; ok = far(th[0], gap(T[0])) > GAP + .2; cost = 0
-        for t in T[1:]:
-            c = []
-            for d in np.linspace(.30, 1.15, 12):
+    for trial in range(1500):
+        th = [r.uniform(0, 2 * PI)]; ok = far(th[0], gap(T[0])) > GAP + .2; cost = 0; side = 1
+        for i, t in enumerate(T[1:]):
+            dt = t - T[i]; want = min(1.93, {.5: .80, 1.0: 1.42, 1.5: 1.78}.get(dt, 1.93)); mid = 2 * math.asin(want / 2); c = []
+            for d in np.linspace(-.28, .28, 7):
                 for s in (-1, 1):
-                    a = th[-1] + PI + s * d; f = far(a, gap(t))
-                    if f > GAP + .16: c.append((abs(f - GAP - .28) * .25 + r.uniform(0, .5), a))
+                    a = th[-1] + s * min(PI, mid + d); f = far(a, gap(t))
+                    if f > GAP + .18: c.append((abs(d) * 1.2 + (0 if s == side or dt > .6 else .25) + r.uniform(0, .6), a, s))
             if not c: ok = False; break
-            q = min(c); cost += q[0]; th.append(q[1])
+            q = min(c); cost += q[0]; th.append(q[1]); side = q[2]
         if not ok: continue
-        e = far(OUTA, th[-1] + PI); cost += 6 * e
+        e = far(OUTA, th[-1] + PI); cost += 9 * e
         if best is None or cost < best[0]: best = (cost, th)
     return [float(x) for x in best[1]]
 

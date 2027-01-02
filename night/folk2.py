@@ -6,17 +6,17 @@ def locs(n=150, L=.235, r0=.0092, seed=12, part=-.012):
     """long dreadlocks, parted near the middle, hanging to the collar"""
     def h(S):
         line = lambda p: np.interp(p[:, 1], [-.10, -.06, -.030, 0, .03, .09], [.088, .084, .050, .004, -.036, -.085]); p, r = F.scalp(S, n, seed, line, .003)
-        s = np.where(p[:, 0] > part, 1.0, -1.0); f = np.clip((-p[:, 1] + .01) / .08, 0, 1); comb = np.stack([s * (.10 + .42 * f), .16 * (1 - f) + .16 * f, -1.0 + .12 * f], -1)
+        s = np.where(p[:, 0] > part, 1.0, -1.0); f = np.clip((-p[:, 1] + .01) / .08, 0, 1); comb = np.stack([s * (.14 + .58 * f), .16 * (1 - f) + .16 * f, -1.0 + .12 * f], -1)
         P = F.flow(S, p, r, F.grad(F.skull(S), p) * .9 + comb * .5 + A((0, 0, .30)) * f[:, None], comb, L * r.uniform(.78, 1.10, len(p)), np.full(len(p), .32), k=30, lift=(.003, .018), jit=.07, fall=1.0)
         u = np.linspace(0, 1, 30); ph = r.uniform(0, 6.28, len(p))[:, None]; rad = np.stack([F.taper(30, r0, .55, .2)] * len(p)) if np.ndim(F.taper(30, r0, .55, .2)) == 1 else F.taper(30, r0, .55, .2)
         P[..., 0] += .0035 * np.sin(u * 11 + ph) * u; P[..., 1] += .0030 * np.sin(u * 9 + ph * 1.7) * u
         return P, rad * (1 + .10 * np.sin(u * 62 + ph))  # twisted rope, not string
-    h.key = ("locs3", n, L, r0, seed, part); return h
+    h.key = ("locs4", n, L, r0, seed, part); return h
 
 
 def me(hands=("relax", "relax")):
     """mid twenties, slim face, long dreads, a little goatee, two gold chains, white hoodie, very clean shoes"""
-    S = F.spec(name="nite3", skin="#7d4c30", w=.93, long=1.05, jaw=.96, chin=1.02, cheek=.98, nose=.90, nose_w=1.22, iris="#3a2214", brow="#0e0907", brow_w=1.15, bags=.0, stub=.85, neck=.94, eye_r=.0245, ear=.95, lips=1.28)
+    S = F.spec(name="nite5", skin="#8f5838", w=.98, long=1.0, jaw=.96, chin=1.02, cheek=.98, nose=.90, nose_w=1.22, iris="#3a2214", brow="#0e0907", brow_w=1.15, bags=.0, stub=2.2, neck=.94, eye_r=.0232, ear=.95, lips=1.28)
     P = Ace_(S, dict(top="#777", mat=linen("#e9e6e0", dirt=.04), pants="#20222c", shoe="#f4f4f0", sole="#ffffff", loose=1.14, fat=1.0), locs(), "#15100d", s=1.0, hs=1.17, hands=hands, pockets=False)
     tf = tf_of(P); sg = sig_of(P)
     def hood(p):  # thrown back, a roll of cloth round the neck
@@ -58,3 +58,16 @@ def coat():
     for s in (-1, 1):
         for k in range(4): q = ell_(1.0, m); q.scale = (.050, .052, .046); q.location = (s * (.155 + .012 * k), -.035, .10 - k * .066); P.append(q)
     return bundle(P + [cube((0, -.062, 0), (.012, .006, .36), pbr("#2a2024", .4), .002)], "coat")
+
+
+def friend(i, hands=("relax", "relax")):
+    """his people: dark clothes, loud shoes, no two alike"""
+    S, top, mat, pants, shoe, hair, hc, s, fat = [
+        (dict(skin="#8a5638", w=.98, jaw=1.06, chin=1.0, nose_w=1.22, iris="#3a2214", brow="#0e0907", brow_w=1.3, stub=.6, lips=1.2, neck=1.05), None, "#23252e", "#3d4252", "#ff4a3a", F.coils(n=420, L=.030, r0=.0052, turn=.0078, turns=2.0, seed=8, front=.084), "#120d0a", 1.02, 1.08),
+        (dict(skin="#b07a54", w=.94, jaw=.88, chin=.86, cheek=.95, nose=.78, nose_w=1.0, lips=1.28, lipc="#a8403e", iris="#4a2c16", brow="#1a100b", brow_w=.9, neck=.80, eye_r=.0240), None, "#7a1f35", "#1b1c24", "#ffffff", F.mane(n=520, L=.15, wild=.10), "#1b100b", .93, .95),
+        (dict(skin="#6a4029", w=1.05, jaw=1.10, chin=1.05, fat=.5, nose=1.05, nose_w=1.35, iris="#2a180e", brow="#0c0806", brow_w=1.5, stub=.9, lips=1.25, neck=1.2), None, "#1f3a38", "#22232a", "#ffd24a", F.coils(n=300, L=.014, r0=.0046, turn=.0055, turns=1.4, seed=3, front=.080), "#0d0907", 1.08, 1.22),
+        (dict(skin="#a06a44", w=.96, jaw=.98, chin=.96, nose=.92, nose_w=1.1, iris="#3a2414", brow="#150d09", brow_w=1.2, stub=.4, lips=1.2, neck=.96), None, "#2a2440", "#2b2d36", "#7fe0ff", locs(n=110, L=.15, seed=21), "#15100d", .99, 1.0)][i]
+    P = Ace_(F.spec(name="pal%d" % i, **S), dict(top="#777", mat=linen(mat, dirt=.04), pants=pants, shoe=shoe, sole="#ffffff", loose=1.14, fat=fat), hair, hc, s=s, hs=1.17, hands=hands, pockets=False)
+    if i == 2: cap_flat(P, "#14151a")
+    tf = tf_of(P); sg = sig_of(P); f = lambda p: np.maximum(np.hypot(tf(p) - .012, p[:, 2] - (1.395 - .100 * np.cos(np.arctan2(p[:, 0], -(p[:, 1] - .01))) ** 3)) - .0058 - .0016 * np.sin(np.arctan2(p[:, 0], -(p[:, 1] - .01)) * 64), p[:, 1] + .03)
+    P.on("palchn" + sg, f, (-.16, -.27, 1.20), (.16, .02, 1.46), (gold("#f0b840", .22) if i % 2 else pbr("#d8dce4", .18, 1.0)), ["chest"], h=.0028); return P

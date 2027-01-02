@@ -57,7 +57,7 @@ def wet():
 
 def house(kind, W_):
     """one front, five metres wide, facing +x at x = 0. returns its parts, to be copied"""
-    r = np.random.default_rng(kind * 7 + 3); w = 4.9; h = (9.4, 11.8, 8.2, 13.2, 10.4)[kind]; c = ("#6a3a30", "#4b4654", "#7a5040", "#54443e", "#3f4a58")[kind]
+    r = np.random.default_rng(kind * 7 + 3); w = 4.9; h = (9.4, 11.8, 8.2, 13.2, 10.4)[kind]; c = ("#8a4a3a", "#5d5668", "#96604a", "#6e564c", "#4f6074")[kind]
     P = [cube((-2.5, 0, h / 2), (5.0, w, h), bricks(c, "#2b272c", 1.0, .9, .42, .14, axis="x"), 0)]
     tr, dk, ir, gl = Box(), Box(), Box(), Box(); L = [Box() for _ in range(NWIN)]
     tr.add((.08, 0, h - .1), (.36, w + .05, .34)); tr.add((.05, 0, h - .55), (.18, w, .12)); tr.add((.06, 0, 3.12), (.20, w, .16))
@@ -102,6 +102,18 @@ def sign(s, size, lamp, at, rz, parent, frame=True):
     return o
 
 
+def blade(s, lamp, side, y, z, parent):
+    """a sign that sticks out over the pavement, letters one under the other, so you can read it from down the road"""
+    s = s.replace(" ", ""); n = len(s); h = .46; x = side * 3.98
+    for i, ch in enumerate(s):
+        o = text(ch, .50, lamp.m, Matrix.Identity(4), .014); o.parent = parent; o.matrix_parent_inverse = Matrix.Identity(4); o.matrix_local = T(x, y - .09, z + (n - .5 - i) * h) @ R(PI / 2, 0, 0)
+    b = Box(); b.add((x, y, z + n * h / 2), (.62, .10, n * h + .22)); b.bar((x + side * .3, y, z + .3), (x + side * .75, y, z + .3), .05); b.bar((x + side * .3, y, z + n * h - .3), (x + side * .75, y, z + n * h - .3), .05); q = b.done("plate", pbr("#0d0e13", .45), .02); q.parent = parent
+    g = Box(); w, t = .33, z - .08
+    for sx in (-1, 1): g.add((x + sx * w, y - .055, z + n * h / 2), (.022, .03, n * h + .26))
+    for zz in (t - .05, z + n * h + .13): g.add((x, y - .055, zz), (2 * w + .022, .03, .022))
+    q = g.done("tube", lamp.m); q.parent = parent
+
+
 def street(E, W_, NE, u0, u1, seed=4):
     """houses on both sides from u0 (far behind) to u1. local y = -u"""
     r = np.random.default_rng(seed); K = [house(k, W_) for k in range(5)]; w = 4.95
@@ -117,9 +129,6 @@ def street(E, W_, NE, u0, u1, seed=4):
     q = plane((0, yc, 0), 6.5, L + 30, wet(), name="road"); q.parent = E
     for s in (-1, 1):
         q = cube((s * 4.0, yc, .05), (1.5, L + 30, .15), pbr("#3b3b43", .42, bump=(5, .3, .02), var=.2), .02); q.parent = E; q = cube((s * 3.27, yc, .05), (.14, L + 30, .17), pbr("#55555c", .6), .02); q.parent = E
-    b = Box()
-    for i in range(int(L / 3)): b.add((0, -(u0 + i * 3), .004), (.11, 1.3, .006))
-    q = b.done("dash", pbr("#a89a5a", .55)); q.parent = E
     # street lamps, signs, cars asleep at the kerb
     b, g = Box(), Box()
     for i in range(int(L / 9)):
@@ -127,7 +136,7 @@ def street(E, W_, NE, u0, u1, seed=4):
     q = b.done("posts", pbr("#1a1c22", .45, .5)); q.parent = E; q = g.done("bulbs", W_[0].m); q.parent = E
     names = ("PIZZA", "OPEN", "24 HRS", "LAUNDRY", "BAR", "HOTEL", "NOODLES", "RECORDS", "DINER", "LOANS")
     for i in range(int(L / 7)):
-        y = -(u1 - 4.5 - i * 7); s = -1 if i % 2 else 1; sign(names[i % 10], .42, NE[i % len(NE)], (s * 4.50, y, 3.45), -s * PI / 2, E)
+        y = -(u1 - 4.5 - i * 7); s = -1 if i % 2 else 1; blade(names[i % 10], NE[i % len(NE)], s, y, 3.15 + .5 * (i % 3), E)
     return q
 
 
