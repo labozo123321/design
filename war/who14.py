@@ -19,11 +19,11 @@ def troop(name, skin, m, pants="#33363f", hair=None, hc="#1c120c", s=1.0, hs=1.1
 
 def scarfed(P, c):
     """a head scarf: round the head, closed under the chin, lying on the shoulders"""
-    m = linen(c); S = lambda p: smin(ell(p, (0, .024, .040), (.121, .146, .142)), ell(p, (0, -.004, -.090), (.093, .112, .108)), .05)
+    m = linen(c); S = lambda p: smin(ell(p, (0, .020, .044), (.110, .134, .128)), ell(p, (0, -.010, -.094), (.094, .126, .116)), .05)
     def f(p):
         face_ = (p[:, 0] / np.interp(p[:, 2], [-.15, -.05], [.072, .080])) ** 2 + ((p[:, 2] + .006) / np.where(p[:, 2] > -.006, .090, .134)) ** 2; d = smax(np.abs(S(p)) - .0055, -(np.sqrt(face_) - 1) * .085 * np.where(p[:, 1] < .0, 1, 0) - np.where(p[:, 1] < .0, 0, 9), .006)
         return d - .0016 * np.sin(38 * p[:, 2] + 26 * np.abs(p[:, 0]) + 3 * noise(p, 9, 2)) * np.clip((p[:, 1] + .04) / .06, 0, 1)
-    v, t, _ = mesh("hij5", f, (-.17, -.17, -.22), (.17, .21, .22), .0034); on_head(P, meshobj("hij5", v, t, m))
+    v, t, _ = mesh("hij6", f, (-.17, -.17, -.22), (.17, .21, .22), .0034); on_head(P, meshobj("hij6", v, t, m))
     def neck(p):
         a = np.arctan2(p[:, 0], -(p[:, 1] - .03)); r = np.hypot(p[:, 0] / 1.06, p[:, 1] - .030); z = p[:, 2]
         w = np.interp(z, [1.20, 1.30, 1.38, 1.44, 1.50], [.195, .176, .128, .098, .094]); d = np.abs(r - w) * .8 - .008

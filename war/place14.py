@@ -81,12 +81,12 @@ UPST = lambda u: (.9 + .28 * u, .17 * u)  # where somebody on step u stands
 class Split:
     """two rooms, one wall. she is on the left, he is on the right"""
 
-    def __init__(self, cl=TEAL, cr=PLUM, floor=("#8a6a4a", "#8a8490"), y=2.2, win=("#1c3468", "#2a2458"), we=1.1, h=3.6, divide=True, wz=1.9):
+    def __init__(self, cl=TEAL, cr=PLUM, floor=("#8a6a4a", "#8a8490"), y=2.2, win=("#1c3468", "#2a2458"), we=1.1, h=3.6, divide=True, wz=1.9, front=.12):
         for s, c, fl, wi in ((-1, cl, floor[0], win[0]), (1, cr, floor[1], win[1])):
-            m = pbr(c, .85, bump=(5, .3, .01), var=.08); cube((s * 1.55, y, h / 2), (3.0, .1, h), m, 0); cube((s * 1.55, y - .05, .09), (3.0, .06, .18), pbr("#e8e0d0", .6), .01); plane((s * 1.55, .2, 0), 3.0, 5, wood(fl, .5, 6) if s < 0 else pbr(fl, .45, bump=(3, .2, .01), var=.1)); pane(s * .78, y - .07, wz, .62, .95, wi, we)
+            m = pbr(c, .85, bump=(5, .3, .01), var=.08); cube((s * 1.55, y, h / 2), (3.0, .1, h), m, 0); cube((s * 1.55, y - .05, .09), (3.0, .06, .18), pbr("#e8e0d0", .6), .01); plane((s * 1.53, .2, 0), 3.06, 5, wood(fl, .5, 6) if s < 0 else pbr(fl, .45, bump=(3, .2, .01), var=.1)); pane(s * .78, y - .07, wz, .62, .95, wi, we)
             cube((s * 2.9, .2, h / 2), (.1, 5, h), m, 0)
         if divide:
-            cube((0, .55, h / 2), (.10, 3.5, h), pbr("#ece4d4", .8, bump=(6, .3, .01), var=.05), .006); cube((0, -1.21, h / 2), (.13, .03, h), pbr("#c9a25a", .4, .6), .004)
+            cube((0, (front + 2.3) / 2, h / 2), (.09, 2.3 - front, h), pbr("#ece4d4", .8, bump=(6, .3, .01), var=.05), .006); cube((0, front - .01, h / 2), (.12, .03, h), pbr("#c9a25a", .4, .6), .004)
 
 
 def duo(kl="#bfe6ff", kr="#ffd6b0", e=70, rim=130, amb="#1a2238", a=.75, y=.6, z=1.1):
@@ -139,9 +139,9 @@ def blocks_(mood="night", seed=0, W=6.6, n=3, y0=1.5, tint=(SAND, "#c8b494", "#e
             flat_((x, y0 + n * 4.4 + 4, 0), 3.9, 7.5 + 1.6 * (i % 2), 3, 0, tone(tint[i], k * .9), seed + 30 + i, lit_ if mood == "night" else 0)
 
 
-def far_city(y=24, w=46, seed=1, c="#101a30", win="#ffc46a", h=(2.2, 5.5), z=0.0, lit_=.5, hills=None):
+def far_city(y=24, w=46, seed=1, c="#26335a", win="#ffc46a", h=(2.2, 5.5), z=0.0, lit_=.5, hills=None):
     """the whole city, far away: boxes with a few lights on"""
-    r = np.random.default_rng(seed); G = Group(); m = pbr(c, 1.0, spec=0); wl = glow(win, 2.4); x = -w / 2
+    r = np.random.default_rng(seed); G = Group(); m = pbr(c, 1.0, spec=0) if lit_ < .4 else glow(c, .55); wl = glow(win, 2.4); x = -w / 2
     while x < w / 2:
         a = r.uniform(1.0, 2.4); hh = r.uniform(*h); yy = y + r.uniform(-3, 3); G.box((x + a / 2, yy, z + hh / 2), (a, 1.5, hh), m, 0)
         for _ in range(int(9 * lit_)):
@@ -184,7 +184,7 @@ class Arc:
             p.co = (*q, 1)
         for i, p in enumerate(sp.points):
             p.radius = 1
-        cu.bevel_depth = r; cu.bevel_resolution = 2; cu.materials.append(glow(c, e)); self.o = link(bpy.data.objects.new("arc", cu)); self.o.visible_shadow = False; self.p = [Vector(q) for q in pts]; self.tail = tail; self.h = ell_(r * head, glow("#fff4d8", e * 1.8)); self.h.visible_shadow = False
+        cu.bevel_depth = r; cu.bevel_resolution = 2; cu.materials.append(glow(c, e * .34)); self.o = link(bpy.data.objects.new("arc", cu)); self.o.visible_shadow = False; self.p = [Vector(q) for q in pts]; self.tail = tail; self.h = ell_(r * head, glow("#fff4d8", e * 1.8)); self.h.visible_shadow = False
 
     def at(self, u):
         u = min(1, max(0, u)) * (len(self.p) - 1); i = min(len(self.p) - 2, int(u)); return self.p[i].lerp(self.p[i + 1], u - i)
@@ -202,7 +202,7 @@ class Pop:
     """far up, one of them is stopped"""
 
     def __init__(self, at, r=.5, c="#ffe0a0", e=2200):
-        self.a = Vector(at); self.r = r; self.o = ell_(r, glow(c, 9)); self.o.visible_shadow = False; self.l = light("POINT", at, (0, 0, 0), 0, c, r); self.e = e; self.pf = Puffs(6, "#8a8490", int(abs(at[0] * 7)) % 9)
+        self.a = Vector(at); self.r = r; self.o = ell_(r * .45, glow(c, 14)); self.o.visible_shadow = False; self.l = light("POINT", at, (0, 0, 0), 0, c, r); self.e = e; self.pf = Puffs(6, "#8a8490", int(abs(at[0] * 7)) % 9)
 
     def key(self, f, a):
         k = (1 - math.exp(-(a + 1 / 24) / .03)) * math.exp(-a / .16) if a >= 0 else 0; self.o.location = self.a if k > .02 else (0, 0, -60); self.o.scale = (max(1e-3, k * 1.6),) * 3; self.o.keyframe_insert("location", frame=f); self.o.keyframe_insert("scale", frame=f); key_(self.l, "energy", self.e * k, f)
@@ -210,7 +210,7 @@ class Pop:
 
 
 # ------------------------------------------------------------------------------------------------ the map
-LL0, SC_, ROT_ = (35.0, 31.6), .37, math.radians(50)
+LL0, SC_, ROT_ = (35.0, 31.6), .30, math.radians(80)
 
 
 def ll(lon, lat, z=0.0):
@@ -242,5 +242,5 @@ def atlas():
     return O
 
 
-def sign_(s, at, size=.30, c="#fff4dc", e=1.6, yaw=0.0):
-    o = text(s, size, glow(c, e), T(*at) @ R(0, 0, yaw), .012); return o
+def sign_(s, at, size=.30, c="#fff8ea", e=2.0, lean=-.62):
+    return text(s, size, glow(c, e), T(*at) @ R(lean, 0, 0), .020)

@@ -12,16 +12,16 @@ def chat(k, n):
     fn, who, me, her, c = TX[k]; F = lambda s: ImageFont.truetype(os.path.join(FD, fn), s); im = Image.new("RGB", (W, H), "#10151f"); d = ImageDraw.Draw(im)
     d.rectangle((0, 0, W, 190), fill="#1b2332"); d.ellipse((W - 150, 62, W - 50, 162), fill=c); d.text((W - 175, 112), who, font=F(58), fill="white", anchor="rm", direction="rtl")
     def bub(y, s, left, col):
-        f = F(62); w = d.textlength(s, font=f, direction="rtl") + 70
+        f = F(92); w = d.textlength(s, font=f, direction="rtl") + 70
         while w > W - 60:
             f = F(f.size - 2); w = d.textlength(s, font=f, direction="rtl") + 70
-        x = 30 if left else W - 30 - w; d.rounded_rectangle((x, y, x + w, y + 130), 50, fill=col); d.text((x + w / 2, y + 63), s, font=f, fill="white", anchor="mm", direction="rtl")
+        x = 30 if left else W - 30 - w; d.rounded_rectangle((x, y, x + w, y + 170), 60, fill=col); d.text((x + w / 2, y + 82), s, font=f, fill="white", anchor="mm", direction="rtl")
     if n >= 1:
         bub(420, me, False, c)
     if n == 2:
         d.rounded_rectangle((30, 610, 230, 720), 50, fill="#2c374a"); [d.ellipse((75 + 42 * i, 650, 101 + 42 * i, 676), fill="#b8c4d8") for i in range(3)]
     if n == 3:
-        bub(610, her, True, "#2c374a")
+        bub(630, her, True, "#2c374a")
     d.rounded_rectangle((30, H - 130, W - 30, H - 40), 44, fill="#1b2332"); im.save(f"{O}/chat_{k}{n}.png")
 
 
@@ -35,6 +35,6 @@ for x in range(0, w, 120):
 d.polygon([(360, h), (360, 470), (410, 430), (450, 480), (520, 420), (575, 500), (610, 470), (610, h)], fill=(74, 62, 58))
 sm = Image.new("RGBA", (w, h), (0, 0, 0, 0)); q = ImageDraw.Draw(sm)
 for i in range(90):
-    u = i / 90; rr = 40 + 90 * u; cx, cy = 480 + 210 * u * u + r.normal(0, 40 + 40 * u), 450 - 430 * u; g = int(48 + 46 * u + r.uniform(-10, 10)); q.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=(g, g - 4, g - 6, 90))
+    u = i / 90; rr = 40 + 90 * u; cx, cy = 480 + 210 * u * u + r.normal(0, 40 + 40 * u), 450 - 430 * u; g = int(26 + 34 * u + r.uniform(-8, 8)); q.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=(g, g - 4, g - 6, 150))
 im.paste(sm.filter(ImageFilter.GaussianBlur(9)), (0, 0), sm.filter(ImageFilter.GaussianBlur(9))); d = ImageDraw.Draw(im)
 d.rectangle((0, h - 96, w, h), fill=(178, 30, 34)); d.rectangle((0, h - 104, w, h - 96), fill="white"); d.text((w / 2, h - 50), "DAMASCUS", font=ImageFont.truetype(os.path.join(HERE, "fonts", "Anton.ttf"), 64), fill="white", anchor="mm"); im.save(f"{O}/tv.png")
